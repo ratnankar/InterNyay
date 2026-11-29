@@ -3,7 +3,12 @@
 .attendance-month .btn-outline,
 .attendance-day .btn-outline,
 .attendance-mark__tools .btn-outline { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.attendance-iconbtn { width: 36px; min-width: 36px; height: 36px; padding: 0; font-size: 1.25rem; line-height: 1; }
+.attendance-iconbtn { width: 36px; min-width: 36px; height: 36px; padding: 0 !important; flex: 0 0 auto; color: var(--color-navy); }
+.attendance-iconbtn:disabled { color: var(--color-text-faint); }
+.attendance-chevron { display: block; flex: 0 0 18px; width: 18px; height: 18px; pointer-events: none; }
+/* The shared page-header can stay on one line on phones, which pushes the tools off-screen: let it wrap */
+.attendance-head { flex-wrap: wrap !important; gap: 12px 16px; }
+.attendance-head > div:first-child { flex: 1 1 280px; min-width: 0; }
 .attendance-section { margin-bottom: 1.5rem; }
 .attendance-section-title { margin: 0 0 10px; }
 .attendance-note { margin: 2px 0 0; }
@@ -46,7 +51,7 @@
 .attendance-day__label span { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .attendance-day__pick { display: inline-flex; align-items: center; gap: 8px; }
 .attendance-day__input { width: auto; min-width: 150px; height: 36px; box-sizing: border-box; }
-.attendance-day__save { margin-left: auto; min-height: 36px; min-width: 130px; }
+
 
 .attendance-mark > .form-actions { margin-top: 12px; margin-bottom: 1.25rem; padding-top: 14px; border-top: 1px solid var(--color-gold-border); }
 .attendance-hint {
@@ -271,7 +276,9 @@ button.attendance-code:hover { outline: 1.5px solid var(--color-navy); }
 }
 
 @media (max-width: 760px) {
-  .attendance-header-tools { justify-content: flex-start; width: 100%; }
+  .attendance-head > div:first-child { flex: 1 1 100%; }
+  .attendance-header-tools { flex: 1 1 100%; width: 100%; max-width: 100%; justify-content: space-between; }
+  .attendance-header-tools .attendance-month { flex: 1 1 auto; min-width: 0; width: auto; }
   .attendance-stats .stat-card:last-child { grid-column: 1 / -1; }
   .attendance-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 1rem; }
   .attendance-day__nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; }
@@ -279,7 +286,7 @@ button.attendance-code:hover { outline: 1.5px solid var(--color-navy); }
   .attendance-day__pick { display: grid; grid-template-columns: minmax(0, 1fr); }
   .attendance-day__pick:has(.btn-outline) { grid-template-columns: minmax(0, 1fr) auto; }
   .attendance-day__input { width: 100%; min-width: 0; }
-  .attendance-day__save { margin-left: 0; width: 100%; }
+
   .attendance-mark > :not(.attendance-rows):not(.attendance-day) { margin-left: 1rem; margin-right: 1rem; }
   .attendance-mark > .form-actions { margin-bottom: 1rem; }
   .attendance-mark__tools { flex-direction: column; align-items: stretch; }

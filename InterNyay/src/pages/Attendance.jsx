@@ -15,16 +15,25 @@ const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const SEARCH_THRESHOLD = 6
 
+// Same arrow in every button, drawn in the button's own text colour
+function Chevron({ dir }) {
+  return (
+    <svg className="attendance-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+      <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function MonthNav({ month, onChange }) {
   const currentMonth = monthKeyOf(new Date())
   return (
     <div className="attendance-month">
       <button type="button" className="btn-outline attendance-iconbtn" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))}>
-        ‹
+        <Chevron dir="left" />
       </button>
       <span className="attendance-month__label" aria-live="polite">{monthLabel(month)}</span>
       <button type="button" className="btn-outline attendance-iconbtn" aria-label="Next month" onClick={() => onChange(shiftMonth(month, 1))}>
-        ›
+        <Chevron dir="right" />
       </button>
       {month !== currentMonth && (
         <button type="button" className="btn-outline" onClick={() => onChange(currentMonth)}>This month</button>
@@ -191,7 +200,7 @@ function AdvocateView() {
     setDate(next === current ? today : next > current ? nextDays[0] : nextDays[nextDays.length - 1])
   }
 
-  async function pickDate(value) {
+  async function pickDate(value, { scroll = false } = {}) {
     if (!value) return
     if (value !== date) {
       if (!(await confirmDiscard())) return
@@ -199,7 +208,7 @@ function AdvocateView() {
       setDate(value)
       setMonth(value.slice(0, 7))
     }
-    markCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (scroll) markCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   function setStatus(associateId, status) {
@@ -265,7 +274,7 @@ function AdvocateView() {
 
   return (
     <div>
-      <div className="page-header">
+      <div className="page-header attendance-head">
         <div>
           <h1 className="page-title">Attendance</h1>
           <p className="page-subtitle">Mark who came in each day and see every associate’s month at a glance.</p>
@@ -295,12 +304,12 @@ function AdvocateView() {
           <div className="card attendance-mark" ref={markCardRef}>
             <div className="attendance-day">
               <div className="attendance-day__nav">
-                <button type="button" className="btn-outline attendance-iconbtn" aria-label="Previous day" onClick={() => pickDate(addDays(date, -1))}>‹</button>
+                <button type="button" className="btn-outline attendance-iconbtn" aria-label="Previous day" onClick={() => pickDate(addDays(date, -1))}><Chevron dir="left" /></button>
                 <div className="attendance-day__label">
                   <strong>{WEEKDAY_NAMES[weekdayOf(date)]}</strong>
                   <span>{formatDisplayDate(date)}{date === today ? ' · Today' : ''}</span>
                 </div>
-                <button type="button" className="btn-outline attendance-iconbtn" aria-label="Next day" onClick={() => pickDate(addDays(date, 1))}>›</button>
+                <button type="button" className="btn-outline attendance-iconbtn" aria-label="Next day" onClick={() => pickDate(addDays(date, 1))}><Chevron dir="right" /></button>
               </div>
               <div className="attendance-day__pick">
                 <input
@@ -314,9 +323,6 @@ function AdvocateView() {
                   <button type="button" className="btn-outline" onClick={() => pickDate(today)}>Today</button>
                 )}
               </div>
-              <button type="button" className="btn-gold attendance-day__save" disabled={!dirty || saving} onClick={save}>
-                {saving ? 'Saving…' : dirty ? `Save ${dirtyCount} ${dirtyCount === 1 ? 'change' : 'changes'}` : 'Saved'}
-              </button>
             </div>
 
             {isFuture && (
@@ -498,7 +504,7 @@ function AdvocateView() {
                                   type="button"
                                   title={`${a.name} · ${formatDisplayDate(d)}${info ? ` · ${info.label}` : ''}${rec?.note ? ` · ${rec.note}` : ''}`}
                                   className={`attendance-code${info ? ` attendance-code--${info.tone}` : ''}`}
-                                  onClick={() => pickDate(d)}
+                                  onClick={() => pickDate(d, { scroll: true })}
                                 >
                                   {info ? info.short : '·'}
                                 </button>
@@ -536,7 +542,7 @@ function AssociateView() {
 
   return (
     <div>
-      <div className="page-header">
+      <div className="page-header attendance-head">
         <div>
           <h1 className="page-title">Attendance</h1>
           <p className="page-subtitle">Your attendance as marked by the advocate.</p>
