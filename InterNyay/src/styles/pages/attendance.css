@@ -13,6 +13,12 @@
 .attendance-section-title { margin: 0 0 10px; }
 .attendance-note { margin: 2px 0 0; }
 .attendance-month { display: inline-flex; align-items: center; gap: 10px; }
+.attendance-month__today { white-space: nowrap; }
+.attendance-month__today.is-hidden { visibility: hidden; }
+
+/* While a month loads the page keeps its shape and just dims, so nothing jumps */
+.attendance-stats, .attendance-summary, .attendance-register, .attendance-calendar-card, .attendance-today { transition: opacity 0.18s ease; }
+.is-loading { opacity: 0.55; pointer-events: none; }
 .attendance-month__label { min-width: 140px; text-align: center; font-weight: 600; color: var(--color-navy); }
 
 .attendance-stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
@@ -299,6 +305,7 @@ button.attendance-code:hover { outline: 1.5px solid var(--color-navy); }
   .attendance-status__btn { padding: 8px 2px; font-size: var(--fs-xs); }
   .attendance-month { width: 100%; justify-content: space-between; }
   .attendance-month__label { min-width: 0; flex: 1; }
+  .attendance-month__today { padding: 0 10px; font-size: var(--fs-xs); }
   .attendance-register,
   .attendance-calendar-card { padding: 1rem; }
   .attendance-register__scroll { margin: 12px -1rem 0; padding: 0 1rem 4px; }

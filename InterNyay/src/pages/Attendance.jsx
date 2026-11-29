@@ -26,8 +26,18 @@ function Chevron({ dir }) {
 
 function MonthNav({ month, onChange }) {
   const currentMonth = monthKeyOf(new Date())
+  const isCurrent = month === currentMonth
   return (
     <div className="attendance-month">
+      <button
+        type="button"
+        className={`btn-outline attendance-month__today${isCurrent ? ' is-hidden' : ''}`}
+        onClick={() => onChange(currentMonth)}
+        tabIndex={isCurrent ? -1 : 0}
+        aria-hidden={isCurrent}
+      >
+        This month
+      </button>
       <button type="button" className="btn-outline attendance-iconbtn" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))}>
         <Chevron dir="left" />
       </button>
@@ -35,9 +45,6 @@ function MonthNav({ month, onChange }) {
       <button type="button" className="btn-outline attendance-iconbtn" aria-label="Next month" onClick={() => onChange(shiftMonth(month, 1))}>
         <Chevron dir="right" />
       </button>
-      {month !== currentMonth && (
-        <button type="button" className="btn-outline" onClick={() => onChange(currentMonth)}>This month</button>
-      )}
     </div>
   )
 }
@@ -70,9 +77,9 @@ function Meter({ percent }) {
   )
 }
 
-function SummaryCards({ summary }) {
+function SummaryCards({ summary, loading }) {
   return (
-    <div className="txn-summary-row attendance-stats">
+    <div className={`txn-summary-row attendance-stats${loading ? ' is-loading' : ''}`}>
       <div className="stat-card">
         <p className="stat-card__label">Present</p>
         <p className="stat-card__value stat--active">{summary.present}</p>
@@ -102,13 +109,16 @@ function useMonthRecords(month) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const requestRef = useRef(0)
+  const cacheRef = useRef(new Map())
 
   const load = useCallback(async (silent = false) => {
     const id = ++requestRef.current
     if (!silent) { setLoading(true); setError('') }
     try {
       const rows = await api.attendance.month(month)
-      if (id === requestRef.current) setRecords(Array.isArray(rows) ? rows : [])
+      const list = Array.isArray(rows) ? rows : []
+      cacheRef.current.set(month, list)
+      if (id === requestRef.current) setRecords(list)
     } catch (e) {
       if (!silent && id === requestRef.current) setError(getErrorMessage(e, 'Could not load attendance'))
     } finally {
@@ -116,7 +126,12 @@ function useMonthRecords(month) {
     }
   }, [month])
 
-  useEffect(() => { load() }, [load])
+  // A month seen before shows at once and refreshes quietly; a new month shows an empty (dimmed) layout, so nothing jumps
+  useEffect(() => {
+    const cached = cacheRef.current.get(month)
+    setRecords(cached || [])
+    load(!!cached)
+  }, [load, month])
 
   return { records, setRecords, loading, error, load }
 }
@@ -299,7 +314,7 @@ function AdvocateView() {
         </div>
       ) : (
         <>
-          <SummaryCards summary={monthSummary} />
+          <SummaryCards summary={monthSummary} loading={loading} />
 
           <div className="card attendance-mark" ref={markCardRef}>
             <div className="attendance-day">
@@ -426,10 +441,8 @@ function AdvocateView() {
 
           <section className="attendance-section">
             <h3 className="section-title attendance-section-title">{monthLabel(month)} summary</h3>
-            <div className="card attendance-summary">
-            {loading ? (
-              <p className="profile-note">Loading…</p>
-            ) : error ? (
+            <div className={`card attendance-summary${loading ? ' is-loading' : ''}`}>
+            {error ? (
               <p className="account-modal__error">{error}</p>
             ) : (
               <table className="attendance-table">
@@ -463,8 +476,8 @@ function AdvocateView() {
             </div>
           </section>
 
-          {!loading && !error && (
-            <div className="card attendance-register">
+          {!error && (
+            <div className={`card attendance-register${loading ? ' is-loading' : ''}`}>
               <div className="attendance-register__head">
                 <div>
                   <h3 className="section-title">Register</h3>
@@ -550,8 +563,8 @@ function AssociateView() {
         <MonthNav month={month} onChange={setMonth} />
       </div>
 
-      {isCurrentMonth && !loading && !error && (
-        <div className={`card attendance-today${todayRecord ? ` attendance-today--${statusInfo(todayRecord.status)?.tone}` : ''}`}>
+      {isCurrentMonth && !error && (
+        <div className={`card attendance-today${loading ? ' is-loading' : ''}${todayRecord ? ` attendance-today--${statusInfo(todayRecord.status)?.tone}` : ''}`}>
           <div>
             <p className="attendance-today__label">Today · {formatDisplayDate(today)}</p>
             <p className="attendance-today__status">{todayRecord ? statusInfo(todayRecord.status)?.label : 'Not marked yet'}</p>
@@ -561,16 +574,14 @@ function AssociateView() {
         </div>
       )}
 
-      <SummaryCards summary={summary} />
+      <SummaryCards summary={summary} loading={loading} />
 
-      <div className="card attendance-calendar-card">
+      <div className={`card attendance-calendar-card${loading ? ' is-loading' : ''}`}>
         <div className="attendance-register__head">
           <h3 className="section-title">{monthLabel(month)}</h3>
           <Legend />
         </div>
-        {loading ? (
-          <p className="profile-note">Loading…</p>
-        ) : error ? (
+        {error ? (
           <p className="account-modal__error">{error}</p>
         ) : (
           <ol className="attendance-calendar">
@@ -596,7 +607,7 @@ function AssociateView() {
         )}
       </div>
 
-      {!loading && !error && withNotes.length > 0 && (
+      {!error && withNotes.length > 0 && (
         <section className="attendance-section">
           <h3 className="section-title attendance-section-title">Notes from the advocate</h3>
           <div className="card txn-table-wrap">
