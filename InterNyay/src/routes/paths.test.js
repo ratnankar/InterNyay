@@ -44,7 +44,7 @@ describe('navToPath', () => {
     expect(navToPath('miscapps')).toBe('/misc-applications')
   })
   it('round-trips every page name through its URL', () => {
-    for (const id of ['dashboard', 'cases', 'clients', 'quickaccess', 'judgeleave', 'myplan', 'miscapps', 'contact']) {
+    for (const id of ['dashboard', 'cases', 'clients', 'attendance', 'quickaccess', 'judgeleave', 'myplan', 'miscapps', 'contact']) {
       expect(parseNavPath(navToPath(id)).nav).toBe(id)
     }
     expect(Object.keys(NAV_SLUGS).sort()).toEqual(['judgeleave', 'miscapps', 'myplan', 'quickaccess'])

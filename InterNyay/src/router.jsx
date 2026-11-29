@@ -3,7 +3,7 @@
 //   /                         landing page (signed out) -> dashboard (signed in)
 //   /login /register /forgot-password   sign-in screens (signed out only)
 //   /corporate-login /corporate-register /corporate-forgot-password   the same for corporate accounts
-//   /dashboard /cases /cases/:caseId /clients /clients/:clientId /transactions /expenses /notifications
+//   /dashboard /cases /cases/:caseId /clients /clients/:clientId /transactions /expenses /attendance /notifications
 //   /documents /misc-applications /forms /todos /calculator /quick-access /judges-on-leave /contact /profile /my-plan   (signed in)
 //                             (the old /quickaccess /judgeleave /myplan addresses redirect to the new ones)
 //   /forms/fill/:formId       form-fill screen that opens in its own window (no sidebar)
@@ -19,7 +19,7 @@ import { useApp } from './context/AppContext'
 
 import LandingPage        from './pages/LandingPage'
 import {
-  AuthPage, AppLayout, Dashboard, Cases, CorporateHub, AllottedCases, Clients, TransactionHistory, Expenses, NotificationsPage, Documents, MiscApplications,
+  AuthPage, AppLayout, Dashboard, Cases, CorporateHub, AllottedCases, Clients, TransactionHistory, Expenses, Attendance, NotificationsPage, Documents, MiscApplications,
   LegalForms, TodoList, CourtFeeCalculator, QuickAccess, JudgesOnLeave, ContactUs, Profile, MyPlan, Admin, FillFormPage,
 } from './routes/lazy'
 import { MISC_APP_NAME } from './constants/data'
@@ -110,6 +110,7 @@ const routes = [
               { path: 'clients/:clientId?',  element: page('clients', Clients),          handle: { title: 'Clients' } },
               { path: 'transactions',  element: page('transactions', TransactionHistory), handle: { title: 'Transactions' } },
               { path: 'expenses',      element: page('expenses', Expenses),              handle: { title: 'Expenses' } },
+              { path: 'attendance',    element: page('attendance', Attendance),            handle: { title: 'Attendance' } },
               { path: 'notifications', element: page('notifications', NotificationsPage), handle: { title: 'Notifications' } },
               { path: 'documents',     element: page('documents', Documents),            handle: { title: 'Documents' } },
               { path: 'misc-applications', element: page('miscapps', MiscApplications), handle: { title: MISC_APP_NAME.full } },

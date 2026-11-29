@@ -137,8 +137,12 @@
 /* Search / filter bars that stay in view while the page scrolls */
 @import './styles/components/sticky-bars.css';
 
+@import './styles/pages/attendance.css';
+
 /* Expenses / Transactions: shadow band under the payment card, Year chip shape. Keep last */
 @import './styles/pages/expenses-filters.css';
 
 /* Last responsive pass: very narrow phones and phones held sideways. Keep last */
 @import './styles/responsive/final-fixes.css';
+
+@import './styles/components/hearing-link.css';

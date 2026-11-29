@@ -561,8 +561,6 @@
 }
 
 /* Hearing links, copy button, chips and PDF bar */
-.qa-hearing { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
 .qa-copy-btn {
   border: 1px solid var(--color-gold-border);
   background: var(--color-gold-light);

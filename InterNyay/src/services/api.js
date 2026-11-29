@@ -396,6 +396,11 @@ const officeExpenses = {
   remove:   (id)        => del(`/office-expenses/${id}`),
 }
 
+const attendance = {
+  month:   (month) => get(`/attendance?month=${encodeURIComponent(month)}`),
+  markDay: (body)  => put('/attendance/day', { body }),
+}
+
 // Documents: list, upload, download and preview
 export const documents = {
   list:     (params)    => get('/documents', { params }),
@@ -1115,5 +1120,5 @@ export const corporate = {
   downloadSheet:  (id, fileName)     => saveAs(`/corporate/manage/sheet/${id}`, fileName),
 }
 
-const api = { corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, feeCalculator }
+const api = { corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, attendance, feeCalculator }
 export default api

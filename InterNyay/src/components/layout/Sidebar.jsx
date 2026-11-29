@@ -32,6 +32,7 @@ const NAV_ITEMS = [
   { id: 'miscapps',     icon: 'folders',  label: MISC_APP_NAME.full, shortLabel: MISC_APP_NAME.short },
   { id: 'transactions', icon: 'money',  label: 'Transactions' },
   { id: 'expenses',     icon: 'receipt',  label: 'Expenses' },
+  { id: 'attendance',   icon: 'calendar',  label: 'Attendance' },
   { id: 'documents',    icon: 'file',  label: 'Documents' },
   { id: 'forms',        icon: 'clipboard',  label: 'Legal Forms' },
   { id: 'todos',        icon: 'note',  label: 'To-Do List' },

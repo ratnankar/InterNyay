@@ -2,7 +2,7 @@
 
 // Pages for advocates and associates. The name is also the first URL segment (e.g. 'cases' -> /cases)
 export const NAV_IDS = [
-  'dashboard', 'cases', 'clients', 'transactions', 'expenses', 'notifications',
+  'dashboard', 'cases', 'clients', 'transactions', 'expenses', 'attendance', 'notifications',
   'documents', 'miscapps', 'forms', 'todos', 'calculator', 'quickaccess', 'judgeleave', 'contact', 'profile', 'myplan', 'corporate', 'allotted',
 ]
 

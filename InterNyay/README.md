@@ -68,7 +68,7 @@ Routing uses React Router 6. The URL decides what is on screen.
 | --- | --- | --- |
 | `/` | everyone | Landing page when signed out, redirect to the app when signed in |
 | `/login`, `/register`, `/forgot-password` | signed out | Sign-in tabs |
-| `/dashboard`, `/cases`, `/cases/:caseId`, `/clients`, `/clients/:clientId`, `/transactions`, `/expenses`, `/notifications`, `/documents`, `/misc-applications`, `/forms`, `/todos`, `/calculator`, `/quick-access`, `/judges-on-leave`, `/contact`, `/profile`, `/my-plan` | signed in | App pages inside the sidebar layout |
+| `/dashboard`, `/cases`, `/cases/:caseId`, `/clients`, `/clients/:clientId`, `/transactions`, `/expenses`, `/attendance`, `/notifications`, `/documents`, `/misc-applications`, `/forms`, `/todos`, `/calculator`, `/quick-access`, `/judges-on-leave`, `/contact`, `/profile`, `/my-plan` | signed in | App pages inside the sidebar layout |
 | `/forms/fill/:formId?caseId=` | signed in | Form-fill screen that opens in its own window |
 | `/admin`, `/admin/:tab`, `/admin/profile` | administrators | Admin sign-in and console, one URL per tab |
 | anything else | everyone | "Page not found" |

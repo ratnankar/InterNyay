@@ -213,13 +213,16 @@ public class WhatsAppReminderService {
 
     // Values for the approved hearing reminder template
     private List<String> hearingParams(Case c, Client client, LocalDate date) {
+        String advocate = advocateName(c);
         return List.of(
                 client.getName(),
+                advocate,
                 messageTitle(c),
                 caseNoText(c),
                 date.format(HEARING_DATE),
-                courtLine(c),
-                advocateName(c));
+                courtName(c),
+                courtNoText(c),
+                advocate);
     }
 
     // Values for the payment template, amount in Indian number format
@@ -228,12 +231,14 @@ public class WhatsAppReminderService {
         inr.setMaximumFractionDigits(2);
         inr.setMinimumFractionDigits(0);
 
+        String advocate = advocateName(c);
         return List.of(
                 client.getName(),
+                advocate,
                 messageTitle(c),
                 caseNoText(c),
                 "Rs. " + inr.format(amountDue(c)),
-                advocateName(c));
+                advocate);
     }
 
     // Case number for the message; a Juvenile Justice Board case has none, and a template value cannot be empty
@@ -247,17 +252,24 @@ public class WhatsAppReminderService {
         return title.replaceAll("(?i)\\s+(?:vs\\.?|v/s|v\\.?)\\s+", " v. ");
     }
 
-    // Court name with court number, high courts don't get the word "Court" added
-    private String courtLine(Case c) {
-        String court = c.getCourt() == null ? "" : c.getCourt();
-        String label = courtService.highCourt(court).isPresent() ? court : court + " Court";
-        boolean hasNo = c.getCourtNo() != null && !c.getCourtNo().isBlank();
-        return hasNo ? label + ", Court No. " + c.getCourtNo().trim() : label;
+    // Court name for the message, high courts don't get the word "Court" added
+    private String courtName(Case c) {
+        String court = c.getCourt() == null ? "" : c.getCourt().trim();
+        if (court.isEmpty()) return "-";
+        return courtService.highCourt(court).isPresent() ? court : court + " Court";
     }
 
-    // Advocate's name for the message
+    // Court number for the message, a template value cannot be empty
+    private static String courtNoText(Case c) {
+        return c.getCourtNo() == null || c.getCourtNo().isBlank() ? "-" : c.getCourtNo().trim();
+    }
+
+    // Advocate's name with the "Adv." prefix, added only once
     private String advocateName(Case c) {
-        return c.getUser() != null && c.getUser().getName() != null ? c.getUser().getName() : "your advocate";
+        String name = c.getUser() != null && c.getUser().getName() != null ? c.getUser().getName().trim() : "";
+        if (name.isEmpty()) return "your advocate";
+        String bare = name.replaceFirst("(?i)^(?:advocate|adv)\\.?\\s+", "").trim();
+        return "Adv. " + (bare.isEmpty() ? name : bare);
     }
 
     // Unpaid amount depending on the fee type: date wise, stage wise or one time
