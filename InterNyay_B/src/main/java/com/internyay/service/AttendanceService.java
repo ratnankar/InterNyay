@@ -47,9 +47,6 @@ public class AttendanceService {
     @Transactional
     public List<AttendanceDto> markDay(Long advocateId, Long markerId, AttendanceDayRequest req) {
         LocalDate date = req.getDate();
-        if (date.isAfter(LocalDate.now(INDIA))) {
-            throw new IllegalArgumentException("Attendance cannot be marked for a future date");
-        }
 
         Set<Long> team = userRepo.findByAdvocate_IdOrderByCreatedAtDesc(advocateId).stream()
                 .map(User::getId)
@@ -80,6 +77,9 @@ public class AttendanceService {
         }
 
         AttendanceStatus status = AttendanceStatus.parse(entry.getStatus());
+        if (date.isAfter(LocalDate.now(INDIA)) && status != AttendanceStatus.LEAVE) {
+            throw new IllegalArgumentException("Only leave can be marked for a future date");
+        }
         AssociateAttendance row = existing.orElseGet(AssociateAttendance::new);
         row.setAdvocateId(advocateId);
         row.setAssociateId(entry.getAssociateId());

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { daysOfMonth, indexByAssociate, monthKeyOf, monthLabel, shiftMonth, statusInfo, summarize, weekdayOf } from './attendance'
+import { addDays, buildCsv, daysOfMonth, initials, leadingBlanks, indexByAssociate, monthKeyOf, monthLabel, shiftMonth, statusInfo, summarize, weekdayOf } from './attendance'
 
 describe('month helpers', () => {
   it('builds the key of a date', () => {
@@ -64,5 +64,44 @@ describe('summarize', () => {
   })
   it('ignores unknown statuses', () => {
     expect(summarize([{ status: 'LATE' }]).marked).toBe(0)
+  })
+})
+
+describe('addDays', () => {
+  it('moves across month and year ends', () => {
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
+  })
+})
+
+describe('initials', () => {
+  it('uses the first and last name', () => {
+    expect(initials('Ravi Kumar Singh')).toBe('RS')
+    expect(initials('meena')).toBe('ME')
+    expect(initials('  ')).toBe('?')
+  })
+})
+
+describe('leadingBlanks', () => {
+  it('gives the weekday the month starts on', () => {
+    expect(leadingBlanks('2026-11')).toBe(0)
+    expect(leadingBlanks('2026-12')).toBe(2)
+  })
+})
+
+describe('buildCsv', () => {
+  it('writes one row per associate with codes and totals', () => {
+    const team = [{ id: 1, name: 'Asha, Jr' }]
+    const index = indexByAssociate([
+      { associateId: 1, date: '2026-02-01', status: 'PRESENT' },
+      { associateId: 1, date: '2026-02-02', status: 'ABSENT' },
+    ])
+    const lines = buildCsv('2026-02', team, index).split('\n')
+    expect(lines).toHaveLength(2)
+    expect(lines[0].startsWith('Associate,1,2,3')).toBe(true)
+    expect(lines[0].endsWith('Present,Half day,Leave,Absent,Attendance %')).toBe(true)
+    expect(lines[1].startsWith('"Asha, Jr",P,A,')).toBe(true)
+    expect(lines[1].endsWith(',1,0,0,1,50')).toBe(true)
   })
 })

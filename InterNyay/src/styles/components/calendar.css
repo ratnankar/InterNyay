@@ -420,11 +420,20 @@
 }
 
 /* Quick-pick reasons in the no-hearing reason window */
+.no-hearing-reason .modal__header { align-items: flex-start; gap: 12px; }
+.no-hearing-reason .modal__header .btn-icon { margin: -4px -6px 0 0; }
+.no-hearing-reason .form-label { margin-bottom: 8px; }
 .no-hearing-reason__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.no-hearing-reason__chips .btn-outline {
+  flex: 1 1 auto;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* Reason shown under a crossed-out date */

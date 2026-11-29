@@ -111,6 +111,15 @@ class AttendanceServiceTest {
     }
 
     @Test
+    void allowsLeaveOnAFutureDate() {
+        LocalDate tomorrow = LocalDate.now(ZoneId.of("Asia/Kolkata")).plusDays(1);
+
+        service.markDay(ADVOCATE, ADVOCATE, request(tomorrow, ASSOCIATE, "LEAVE", "Family function"));
+
+        verify(attendanceRepo).save(any(AssociateAttendance.class));
+    }
+
+    @Test
     void refusesAPersonWhoIsNotOnTheTeam() {
         assertThatThrownBy(() -> service.markDay(ADVOCATE, ADVOCATE, request(DAY, STRANGER, "PRESENT", null)))
                 .isInstanceOf(NoSuchElementException.class);

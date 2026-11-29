@@ -7,30 +7,42 @@ import { onLiveRefresh } from '../utils/liveRefresh'
 import { confirmDialog } from '../utils/confirmDialog'
 import { formatDate, formatDisplayDate } from '../utils/dateUtils'
 import {
-  ATTENDANCE_STATUSES, daysOfMonth, indexByAssociate, monthKeyOf, monthLabel, shiftMonth, statusInfo, summarize, weekdayOf,
+  ATTENDANCE_STATUSES, addDays, buildCsv, daysOfMonth, indexByAssociate, initials, leadingBlanks, monthKeyOf, monthLabel,
+  shiftMonth, statusInfo, summarize, weekdayOf,
 } from '../utils/attendance'
 
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const SEARCH_THRESHOLD = 6
 
 function MonthNav({ month, onChange }) {
   const currentMonth = monthKeyOf(new Date())
   return (
     <div className="attendance-month">
-      <button type="button" className="btn-outline btn-outline--sm" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))}>
+      <button type="button" className="btn-outline attendance-iconbtn" aria-label="Previous month" onClick={() => onChange(shiftMonth(month, -1))}>
         ‹
       </button>
-      <span className="attendance-month__label">{monthLabel(month)}</span>
-      <button
-        type="button"
-        className="btn-outline btn-outline--sm"
-        aria-label="Next month"
-        disabled={month >= currentMonth}
-        onClick={() => onChange(shiftMonth(month, 1))}
-      >
+      <span className="attendance-month__label" aria-live="polite">{monthLabel(month)}</span>
+      <button type="button" className="btn-outline attendance-iconbtn" aria-label="Next month" onClick={() => onChange(shiftMonth(month, 1))}>
         ›
       </button>
+      {month !== currentMonth && (
+        <button type="button" className="btn-outline" onClick={() => onChange(currentMonth)}>This month</button>
+      )}
     </div>
+  )
+}
+
+function Legend() {
+  return (
+    <ul className="attendance-legend" aria-label="Legend">
+      {ATTENDANCE_STATUSES.map(s => (
+        <li key={s.key} className="attendance-legend__item">
+          <span className={`attendance-code attendance-code--${s.tone}`}>{s.short}</span>
+          {s.label}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -38,6 +50,15 @@ function StatusBadge({ status }) {
   const info = statusInfo(status)
   if (!info) return <span className="attendance-badge attendance-badge--none">Not marked</span>
   return <span className={`attendance-badge attendance-badge--${info.tone}`}>{info.label}</span>
+}
+
+function Meter({ percent }) {
+  return (
+    <span className="attendance-meter-wrap">
+      <progress className="attendance-meter" max="100" value={percent ?? 0} aria-label="Attendance" />
+      <span>{percent === null ? '—' : `${percent}%`}</span>
+    </span>
+  )
 }
 
 function SummaryCards({ summary }) {
@@ -67,30 +88,13 @@ function SummaryCards({ summary }) {
   )
 }
 
-function AdvocateView() {
-  const { addToast } = useApp()
-  const today = formatDate(new Date())
-  const markCardRef = useRef(null)
-  const requestRef = useRef(0)
-
-  const [month, setMonth] = useState(monthKeyOf(new Date()))
-  const [date, setDate] = useState(today)
-  const [associates, setAssociates] = useState(null)
+function useMonthRecords(month) {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [edits, setEdits] = useState({})
-  const [saving, setSaving] = useState(false)
+  const requestRef = useRef(0)
 
-  const dirty = Object.keys(edits).length > 0
-
-  useEffect(() => {
-    api.auth.associates()
-      .then(rows => setAssociates(Array.isArray(rows) ? rows : []))
-      .catch(e => { setAssociates([]); setError(getErrorMessage(e, 'Could not load your associates')) })
-  }, [])
-
-  const loadMonth = useCallback(async (silent = false) => {
+  const load = useCallback(async (silent = false) => {
     const id = ++requestRef.current
     if (!silent) { setLoading(true); setError('') }
     try {
@@ -103,42 +107,49 @@ function AdvocateView() {
     }
   }, [month])
 
-  useEffect(() => { loadMonth() }, [loadMonth])
-  useEffect(() => onLiveRefresh(() => { if (!dirty) loadMonth(true) }), [loadMonth, dirty])
+  useEffect(() => { load() }, [load])
+
+  return { records, setRecords, loading, error, load }
+}
+
+function AdvocateView() {
+  const { addToast } = useApp()
+  const today = formatDate(new Date())
+  const markCardRef = useRef(null)
+
+  const [month, setMonth] = useState(monthKeyOf(new Date()))
+  const [date, setDate] = useState(today)
+  const [associates, setAssociates] = useState(null)
+  const [edits, setEdits] = useState({})
+  const [openNotes, setOpenNotes] = useState({})
+  const [query, setQuery] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState('')
+
+  const { records, setRecords, loading, error, load } = useMonthRecords(month)
+  const dirtyCount = Object.keys(edits).length
+  const dirty = dirtyCount > 0
+  const isFuture = date > today
+
+  useEffect(() => {
+    api.auth.associates()
+      .then(rows => setAssociates(Array.isArray(rows) ? rows : []))
+      .catch(e => { setAssociates([]); setLoadError(getErrorMessage(e, 'Could not load your associates')) })
+  }, [])
+
+  useEffect(() => onLiveRefresh(() => { if (!dirty) load(true) }), [load, dirty])
+
+  useEffect(() => {
+    if (!dirty) return undefined
+    const warn = e => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   const index = useMemo(() => indexByAssociate(records), [records])
   const team = associates || []
   const monthSummary = useMemo(() => summarize(records), [records])
   const days = useMemo(() => daysOfMonth(month), [month])
-
-  async function confirmDiscard() {
-    if (!dirty) return true
-    return confirmDialog({
-      title: 'Discard changes?',
-      message: 'You have attendance marks that are not saved yet. Discard them?',
-      confirmLabel: 'Discard',
-      danger: true,
-    })
-  }
-
-  async function changeMonth(next) {
-    if (!(await confirmDiscard())) return
-    setEdits({})
-    setMonth(next)
-    const nextDays = daysOfMonth(next)
-    setDate(next === monthKeyOf(new Date()) ? today : nextDays[nextDays.length - 1])
-  }
-
-  async function pickDate(value) {
-    if (!value || value > today) return
-    if (value !== date) {
-      if (!(await confirmDiscard())) return
-      setEdits({})
-      setDate(value)
-      setMonth(value.slice(0, 7))
-    }
-    markCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
 
   function rowFor(associateId) {
     const saved = index.get(associateId)?.get(date)
@@ -147,6 +158,48 @@ function AdvocateView() {
       status: edit && 'status' in edit ? edit.status : saved?.status || '',
       note: edit && 'note' in edit ? edit.note : saved?.note || '',
     }
+  }
+
+  const markedCount = team.filter(a => rowFor(a.id).status).length
+  const unmarkedCount = team.length - markedCount
+  const visibleTeam = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return q ? team.filter(a => a.name.toLowerCase().includes(q)) : team
+  }, [team, query])
+
+  async function confirmDiscard() {
+    if (!dirty) return true
+    return confirmDialog({
+      title: 'Discard changes?',
+      message: `You have ${dirtyCount} unsaved ${dirtyCount === 1 ? 'change' : 'changes'}. Discard them?`,
+      confirmLabel: 'Discard',
+      danger: true,
+    })
+  }
+
+  function resetDay() {
+    setEdits({})
+    setOpenNotes({})
+  }
+
+  async function changeMonth(next) {
+    if (next === month || !(await confirmDiscard())) return
+    resetDay()
+    const nextDays = daysOfMonth(next)
+    const current = monthKeyOf(new Date())
+    setMonth(next)
+    setDate(next === current ? today : next > current ? nextDays[0] : nextDays[nextDays.length - 1])
+  }
+
+  async function pickDate(value) {
+    if (!value) return
+    if (value !== date) {
+      if (!(await confirmDiscard())) return
+      resetDay()
+      setDate(value)
+      setMonth(value.slice(0, 7))
+    }
+    markCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   function setStatus(associateId, status) {
@@ -168,6 +221,16 @@ function AdvocateView() {
     })
   }
 
+  function markRemainingLeave() {
+    setEdits(e => {
+      const next = { ...e }
+      team.forEach(a => {
+        if (!rowFor(a.id).status) next[a.id] = { ...next[a.id], status: 'LEAVE' }
+      })
+      return next
+    })
+  }
+
   async function save() {
     if (!dirty || saving) return
     setSaving(true)
@@ -179,8 +242,8 @@ function AdvocateView() {
       })
       const saved = await api.attendance.markDay({ date, entries })
       setRecords(list => [...list.filter(r => r.date !== date), ...saved])
-      setEdits({})
-      addToast('Attendance saved')
+      resetDay()
+      addToast(`Attendance saved for ${formatDisplayDate(date)}`)
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not save attendance'), 'error')
     } finally {
@@ -188,7 +251,17 @@ function AdvocateView() {
     }
   }
 
-  const unmarkedCount = team.filter(a => !rowFor(a.id).status).length
+  function exportCsv() {
+    const blob = new Blob(['\uFEFF', buildCsv(month, team, index)], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `attendance-${month}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
 
   return (
     <div>
@@ -197,7 +270,12 @@ function AdvocateView() {
           <h1 className="page-title">Attendance</h1>
           <p className="page-subtitle">Mark who came in each day and see every associate’s month at a glance.</p>
         </div>
-        <MonthNav month={month} onChange={changeMonth} />
+        <div className="attendance-header-tools">
+          <MonthNav month={month} onChange={changeMonth} />
+          <button type="button" className="btn-outline" disabled={team.length === 0 || loading} onClick={exportCsv}>
+            <Icon name="download" /> Export CSV
+          </button>
+        </div>
       </div>
 
       {associates !== null && team.length === 0 ? (
@@ -205,7 +283,9 @@ function AdvocateView() {
           <div className="empty-state">
             <div className="empty-state__icon"><Icon name="user" duotone /></div>
             <p className="empty-state__title">No associates yet</p>
-            <p className="empty-state__desc">Share your advocate code from Profile. Associates who register with it will appear here.</p>
+            <p className="empty-state__desc">
+              {loadError || 'Share your advocate code from Profile. Associates who register with it will appear here.'}
+            </p>
           </div>
         </div>
       ) : (
@@ -213,42 +293,90 @@ function AdvocateView() {
           <SummaryCards summary={monthSummary} />
 
           <div className="card attendance-mark" ref={markCardRef}>
-            <div className="attendance-mark__head">
-              <div>
-                <h3 className="section-title">Mark attendance</h3>
-                <p className="profile-note">
-                  {formatDisplayDate(date)} · {WEEKDAY_NAMES[weekdayOf(date)]}
-                </p>
+            <div className="attendance-day">
+              <div className="attendance-day__nav">
+                <button type="button" className="btn-outline attendance-iconbtn" aria-label="Previous day" onClick={() => pickDate(addDays(date, -1))}>‹</button>
+                <div className="attendance-day__label">
+                  <strong>{WEEKDAY_NAMES[weekdayOf(date)]}</strong>
+                  <span>{formatDisplayDate(date)}{date === today ? ' · Today' : ''}</span>
+                </div>
+                <button type="button" className="btn-outline attendance-iconbtn" aria-label="Next day" onClick={() => pickDate(addDays(date, 1))}>›</button>
               </div>
-              <div className="attendance-mark__tools">
+              <div className="attendance-day__pick">
                 <input
                   type="date"
-                  className="form-input attendance-mark__date"
+                  className="form-input attendance-day__input"
                   aria-label="Attendance date"
                   value={date}
-                  max={today}
                   onChange={e => pickDate(e.target.value)}
                 />
-                <button type="button" className="btn-outline btn-outline--sm" disabled={saving || unmarkedCount === 0} onClick={markRemainingPresent}>
+                {date !== today && (
+                  <button type="button" className="btn-outline" onClick={() => pickDate(today)}>Today</button>
+                )}
+              </div>
+              <button type="button" className="btn-gold attendance-day__save" disabled={!dirty || saving} onClick={save}>
+                {saving ? 'Saving…' : dirty ? `Save ${dirtyCount} ${dirtyCount === 1 ? 'change' : 'changes'}` : 'Saved'}
+              </button>
+            </div>
+
+            {isFuture && (
+              <p className="attendance-hint">This day hasn’t come yet — only leave can be marked in advance.</p>
+            )}
+
+            <div className="attendance-mark__tools">
+              {team.length > SEARCH_THRESHOLD && (
+                <div className="attendance-search">
+                  <Icon name="search" />
+                  <input
+                    type="search"
+                    className="form-input"
+                    placeholder="Search associate"
+                    aria-label="Search associate"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                  />
+                </div>
+              )}
+              {!isFuture && (
+                <button type="button" className="btn-outline" disabled={saving || unmarkedCount === 0} onClick={markRemainingPresent}>
                   <Icon name="check" /> Mark remaining present
                 </button>
+              )}
+              {isFuture && (
+                <button type="button" className="btn-outline" disabled={saving || unmarkedCount === 0} onClick={markRemainingLeave}>
+                  Mark remaining on leave
+                </button>
+              )}
+              <div className="attendance-progress">
+                <span className="attendance-progress__text">
+                  {markedCount} of {team.length} marked
+                </span>
+                <progress className="attendance-meter attendance-meter--wide" max={team.length || 1} value={markedCount} aria-label="Marked today" />
               </div>
             </div>
 
             {associates === null ? (
               <p className="profile-note">Loading…</p>
+            ) : visibleTeam.length === 0 ? (
+              <p className="profile-note">No associate matches “{query}”.</p>
             ) : (
               <ul className="attendance-rows">
-                {team.map(a => {
+                {visibleTeam.map(a => {
                   const row = rowFor(a.id)
+                  const info = statusInfo(row.status)
+                  const noteOpen = !!row.note || !!openNotes[a.id]
                   return (
-                    <li key={a.id} className="attendance-row">
-                      <p className="attendance-row__name">{a.name}</p>
+                    <li key={a.id} className={`attendance-row${info ? ` attendance-row--${info.tone}` : ''}${edits[a.id] ? ' is-edited' : ''}`}>
+                      <div className="attendance-row__who">
+                        <span className="attendance-avatar" aria-hidden="true">{initials(a.name)}</span>
+                        <p className="attendance-row__name">{a.name}</p>
+                      </div>
                       <div className="attendance-status" role="group" aria-label={`Attendance of ${a.name}`}>
                         {ATTENDANCE_STATUSES.map(s => (
                           <button
                             key={s.key}
                             type="button"
+                            disabled={isFuture && s.key !== 'LEAVE'}
                             className={`attendance-status__btn attendance-status__btn--${s.tone}${row.status === s.key ? ' is-active' : ''}`}
                             aria-pressed={row.status === s.key}
                             onClick={() => setStatus(a.id, s.key)}
@@ -257,15 +385,23 @@ function AdvocateView() {
                           </button>
                         ))}
                       </div>
-                      <input
-                        className="form-input attendance-row__note"
-                        type="text"
-                        maxLength={255}
-                        placeholder="Note (optional)"
-                        aria-label={`Note for ${a.name}`}
-                        value={row.note}
-                        onChange={e => setNote(a.id, e.target.value)}
-                      />
+                      <div className="attendance-row__note">
+                        {noteOpen ? (
+                          <input
+                            className="form-input"
+                            type="text"
+                            maxLength={255}
+                            placeholder="Note (optional)"
+                            aria-label={`Note for ${a.name}`}
+                            value={row.note}
+                            onChange={e => setNote(a.id, e.target.value)}
+                          />
+                        ) : (
+                          <button type="button" className="attendance-link" onClick={() => setOpenNotes(o => ({ ...o, [a.id]: true }))}>
+                            + Add note
+                          </button>
+                        )}
+                      </div>
                     </li>
                   )
                 })}
@@ -273,7 +409,7 @@ function AdvocateView() {
             )}
 
             <div className="form-actions">
-              <button type="button" className="btn-outline" disabled={!dirty || saving} onClick={() => setEdits({})}>
+              <button type="button" className="btn-outline" disabled={!dirty || saving} onClick={resetDay}>
                 Reset
               </button>
               <button type="button" className="btn-gold" disabled={!dirty || saving} onClick={save}>
@@ -282,22 +418,23 @@ function AdvocateView() {
             </div>
           </div>
 
-          <div className="card txn-table-wrap attendance-summary">
-            <h3 className="section-title">{monthLabel(month)} summary</h3>
+          <section className="attendance-section">
+            <h3 className="section-title attendance-section-title">{monthLabel(month)} summary</h3>
+            <div className="card attendance-summary">
             {loading ? (
               <p className="profile-note">Loading…</p>
             ) : error ? (
               <p className="account-modal__error">{error}</p>
             ) : (
-              <table className="fee-summary__table txn-table">
+              <table className="attendance-table">
                 <thead>
                   <tr>
                     <th>Associate</th>
-                    <th>Present</th>
-                    <th>Half day</th>
-                    <th>Leave</th>
-                    <th>Absent</th>
-                    <th>Attendance</th>
+                    <th className="is-num">Present</th>
+                    <th className="is-num">Half day</th>
+                    <th className="is-num">Leave</th>
+                    <th className="is-num">Absent</th>
+                    <th><span className="attendance-th-long">Attendance</span><span className="attendance-th-short">Rate</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -305,24 +442,30 @@ function AdvocateView() {
                     const s = summarize([...(index.get(a.id)?.values() || [])])
                     return (
                       <tr key={a.id}>
-                        <td>{a.name}</td>
-                        <td>{s.present}</td>
-                        <td>{s.halfDay}</td>
-                        <td>{s.leave}</td>
-                        <td>{s.absent}</td>
-                        <td>{s.percent === null ? '—' : `${s.percent}%`}</td>
+                        <th scope="row">{a.name}</th>
+                        <td className="is-num">{s.present}</td>
+                        <td className="is-num">{s.halfDay}</td>
+                        <td className="is-num">{s.leave}</td>
+                        <td className={`is-num${s.absent ? ' is-bad' : ''}`}>{s.absent}</td>
+                        <td><Meter percent={s.percent} /></td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
             )}
-          </div>
+            </div>
+          </section>
 
           {!loading && !error && (
             <div className="card attendance-register">
-              <h3 className="section-title">Register</h3>
-              <p className="profile-note">Tap a day to mark or change it. P present, H half day, L leave, A absent.</p>
+              <div className="attendance-register__head">
+                <div>
+                  <h3 className="section-title">Register</h3>
+                  <p className="profile-note attendance-note">Tap a day to mark or change it.</p>
+                </div>
+                <Legend />
+              </div>
               <div className="attendance-register__scroll">
                 <table className="attendance-grid">
                   <thead>
@@ -331,38 +474,41 @@ function AdvocateView() {
                       {days.map(d => {
                         const wd = weekdayOf(d)
                         return (
-                          <th key={d} className={`attendance-grid__day${wd === 0 ? ' is-off' : ''}${d === date ? ' is-selected' : ''}`}>
+                          <th key={d} className={`attendance-grid__day${wd === 0 ? ' is-off' : ''}${d === today ? ' is-today' : ''}${d === date ? ' is-selected' : ''}`}>
                             <span>{Number(d.slice(8))}</span>
                             <small>{WEEKDAY_LETTERS[wd]}</small>
                           </th>
                         )
                       })}
+                      <th className="attendance-grid__total">Days</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {team.map(a => (
-                      <tr key={a.id}>
-                        <th scope="row" className="attendance-grid__name">{a.name}</th>
-                        {days.map(d => {
-                          const rec = index.get(a.id)?.get(d)
-                          const info = statusInfo(rec?.status)
-                          const future = d > today
-                          return (
-                            <td key={d} className={`attendance-grid__cell${weekdayOf(d) === 0 ? ' is-off' : ''}${d === date ? ' is-selected' : ''}`}>
-                              <button
-                                type="button"
-                                disabled={future}
-                                title={`${a.name} · ${formatDisplayDate(d)}${info ? ` · ${info.label}` : ''}${rec?.note ? ` · ${rec.note}` : ''}`}
-                                className={`attendance-code${info ? ` attendance-code--${info.tone}` : ''}`}
-                                onClick={() => pickDate(d)}
-                              >
-                                {info ? info.short : '·'}
-                              </button>
-                            </td>
-                          )
-                        })}
-                      </tr>
-                    ))}
+                    {team.map(a => {
+                      const s = summarize([...(index.get(a.id)?.values() || [])])
+                      return (
+                        <tr key={a.id}>
+                          <th scope="row" className="attendance-grid__name">{a.name}</th>
+                          {days.map(d => {
+                            const rec = index.get(a.id)?.get(d)
+                            const info = statusInfo(rec?.status)
+                            return (
+                              <td key={d} className={`attendance-grid__cell${weekdayOf(d) === 0 ? ' is-off' : ''}${d === today ? ' is-today' : ''}${d === date ? ' is-selected' : ''}${d > today ? ' is-future' : ''}`}>
+                                <button
+                                  type="button"
+                                  title={`${a.name} · ${formatDisplayDate(d)}${info ? ` · ${info.label}` : ''}${rec?.note ? ` · ${rec.note}` : ''}`}
+                                  className={`attendance-code${info ? ` attendance-code--${info.tone}` : ''}`}
+                                  onClick={() => pickDate(d)}
+                                >
+                                  {info ? info.short : '·'}
+                                </button>
+                              </td>
+                            )
+                          })}
+                          <td className="attendance-grid__total">{s.present + s.halfDay * 0.5}</td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -375,30 +521,18 @@ function AdvocateView() {
 }
 
 function AssociateView() {
+  const today = formatDate(new Date())
   const [month, setMonth] = useState(monthKeyOf(new Date()))
-  const [records, setRecords] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const requestRef = useRef(0)
+  const { records, loading, error, load } = useMonthRecords(month)
 
-  const load = useCallback(async (silent = false) => {
-    const id = ++requestRef.current
-    if (!silent) { setLoading(true); setError('') }
-    try {
-      const rows = await api.attendance.month(month)
-      if (id === requestRef.current) setRecords(Array.isArray(rows) ? rows : [])
-    } catch (e) {
-      if (!silent && id === requestRef.current) setError(getErrorMessage(e, 'Could not load attendance'))
-    } finally {
-      if (!silent && id === requestRef.current) setLoading(false)
-    }
-  }, [month])
-
-  useEffect(() => { load() }, [load])
   useEffect(() => onLiveRefresh(() => load(true)), [load])
 
   const summary = useMemo(() => summarize(records), [records])
-  const newestFirst = useMemo(() => [...records].sort((a, b) => b.date.localeCompare(a.date)), [records])
+  const byDate = useMemo(() => new Map(records.map(r => [r.date, r])), [records])
+  const days = useMemo(() => daysOfMonth(month), [month])
+  const withNotes = useMemo(() => [...records].filter(r => r.note).sort((a, b) => b.date.localeCompare(a.date)), [records])
+  const isCurrentMonth = month === monthKeyOf(new Date())
+  const todayRecord = byDate.get(today)
 
   return (
     <div>
@@ -410,42 +544,77 @@ function AssociateView() {
         <MonthNav month={month} onChange={setMonth} />
       </div>
 
+      {isCurrentMonth && !loading && !error && (
+        <div className={`card attendance-today${todayRecord ? ` attendance-today--${statusInfo(todayRecord.status)?.tone}` : ''}`}>
+          <div>
+            <p className="attendance-today__label">Today · {formatDisplayDate(today)}</p>
+            <p className="attendance-today__status">{todayRecord ? statusInfo(todayRecord.status)?.label : 'Not marked yet'}</p>
+            {todayRecord?.note && <p className="profile-note">{todayRecord.note}</p>}
+          </div>
+          <Meter percent={summary.percent} />
+        </div>
+      )}
+
       <SummaryCards summary={summary} />
 
-      <div className="card txn-table-wrap">
+      <div className="card attendance-calendar-card">
+        <div className="attendance-register__head">
+          <h3 className="section-title">{monthLabel(month)}</h3>
+          <Legend />
+        </div>
         {loading ? (
           <p className="profile-note">Loading…</p>
         ) : error ? (
           <p className="account-modal__error">{error}</p>
-        ) : newestFirst.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-state__icon"><Icon name="calendar" duotone /></div>
-            <p className="empty-state__title">Nothing marked for {monthLabel(month)}</p>
-            <p className="empty-state__desc">Your attendance shows up here once the advocate marks it.</p>
-          </div>
         ) : (
+          <ol className="attendance-calendar">
+            {WEEKDAY_LETTERS.map((l, i) => <li key={`h${i}`} className="attendance-calendar__head">{l}</li>)}
+            {Array.from({ length: leadingBlanks(month) }, (_, i) => (
+              <li key={`b${i}`} className="attendance-calendar__blank" aria-hidden="true" />
+            ))}
+            {days.map(d => {
+              const rec = byDate.get(d)
+              const info = statusInfo(rec?.status)
+              return (
+                <li
+                  key={d}
+                  className={`attendance-calendar__day${info ? ` attendance-calendar__day--${info.tone}` : ''}${d === today ? ' is-today' : ''}${weekdayOf(d) === 0 ? ' is-off' : ''}`}
+                  title={`${formatDisplayDate(d)}${info ? ` · ${info.label}` : ''}${rec?.note ? ` · ${rec.note}` : ''}`}
+                >
+                  <span className="attendance-calendar__num">{Number(d.slice(8))}</span>
+                  {info && <span className="attendance-calendar__code">{info.short}</span>}
+                </li>
+              )
+            })}
+          </ol>
+        )}
+      </div>
+
+      {!loading && !error && withNotes.length > 0 && (
+        <section className="attendance-section">
+          <h3 className="section-title attendance-section-title">Notes from the advocate</h3>
+          <div className="card txn-table-wrap">
           <table className="fee-summary__table txn-table">
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Day</th>
                 <th>Status</th>
                 <th>Note</th>
               </tr>
             </thead>
             <tbody>
-              {newestFirst.map(r => (
+              {withNotes.map(r => (
                 <tr key={r.id}>
                   <td>{formatDisplayDate(r.date)}</td>
-                  <td>{WEEKDAY_NAMES[weekdayOf(r.date)]}</td>
                   <td><StatusBadge status={r.status} /></td>
-                  <td>{r.note || '—'}</td>
+                  <td>{r.note}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </div>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

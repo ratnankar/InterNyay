@@ -57,3 +57,41 @@ export function summarize(records) {
   if (worked > 0) out.percent = Math.round(((out.present + out.halfDay * 0.5) / worked) * 100)
   return out
 }
+
+export function addDays(dateStr, delta) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const next = new Date(y, m - 1, d + delta)
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`
+}
+
+export function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  const letters = parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]
+  return letters.toUpperCase()
+}
+
+export function leadingBlanks(key) {
+  const [y, m] = key.split('-').map(Number)
+  return new Date(y, m - 1, 1).getDay()
+}
+
+const csvCell = value => {
+  const text = String(value ?? '')
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+export function buildCsv(month, team, index) {
+  const days = daysOfMonth(month)
+  const header = ['Associate', ...days.map(d => Number(d.slice(8))), 'Present', 'Half day', 'Leave', 'Absent', 'Attendance %']
+  const rows = team.map(a => {
+    const byDate = index.get(a.id) || new Map()
+    const s = summarize([...byDate.values()])
+    return [
+      a.name,
+      ...days.map(d => statusInfo(byDate.get(d)?.status)?.short || ''),
+      s.present, s.halfDay, s.leave, s.absent, s.percent === null ? '' : s.percent,
+    ]
+  })
+  return [header, ...rows].map(r => r.map(csvCell).join(',')).join('\n')
+}

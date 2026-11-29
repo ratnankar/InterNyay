@@ -38,7 +38,7 @@ export default function NoHearingReasonModal({ dateStr, initial = '', editing = 
     <ModalPortal>
       <div className="overlay" onClick={onClose}>
         <form
-          className="modal modal--sm"
+          className="modal modal--sm no-hearing-reason"
           role="dialog"
           aria-label="Reason for no hearing"
           onClick={e => e.stopPropagation()}
