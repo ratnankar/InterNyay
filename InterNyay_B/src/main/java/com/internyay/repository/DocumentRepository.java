@@ -25,6 +25,12 @@ public interface DocumentRepository extends JpaRepository<DocumentMeta, String> 
     // All documents of a user, latest first
     List<DocumentMeta> findByUserIdOrderByUploadedAtDesc(Long userId);
 
+    List<DocumentMeta> findByUserIdAndMediationIdIsNullOrderByUploadedAtDesc(Long userId);
+
+    List<DocumentMeta> findByMediationIdOrderByUploadedAtAsc(Long mediationId);
+
+    List<DocumentMeta> findByMediationIdIn(Collection<Long> mediationIds);
+
     // Documents of many cases
     List<DocumentMeta> findByCaseIdIn(Collection<Long> caseIds);
 
@@ -36,6 +42,8 @@ public interface DocumentRepository extends JpaRepository<DocumentMeta, String> 
 
     // Documents not linked to any case or client
     List<DocumentMeta> findByUserIdAndCaseIdIsNullAndClientIdIsNullOrderByUploadedAtDesc(Long userId);
+
+    List<DocumentMeta> findByUserIdAndCaseIdIsNullAndClientIdIsNullAndMediationIdIsNullOrderByUploadedAtDesc(Long userId);
 
     Optional<DocumentMeta> findByUserIdAndClientUploadId(Long userId, String clientUploadId);
 

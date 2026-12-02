@@ -106,15 +106,29 @@ public class DocumentService {
                 .collect(Collectors.groupingBy(d -> d.miscApplicationId, LinkedHashMap::new, Collectors.toList()));
     }
 
+    public List<DocumentDto> listForOwnedMediation(Long mediationId) {
+        return docRepo.findByMediationIdOrderByUploadedAtAsc(mediationId)
+                .stream().map(DocumentDto::from).collect(Collectors.toList());
+    }
+
+    public Map<Long, List<DocumentDto>> mapByMediationIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) return Map.of();
+        return docRepo.findByMediationIdIn(ids).stream()
+                .sorted(Comparator.comparing(DocumentMeta::getUploadedAt,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(DocumentDto::from)
+                .collect(Collectors.groupingBy(d -> d.mediationId, LinkedHashMap::new, Collectors.toList()));
+    }
+
     // Everything the user has uploaded
     public List<DocumentDto> listForUser(Long userId) {
-        return withMiscNames(docRepo.findByUserIdOrderByUploadedAtDesc(userId)
+        return withMiscNames(docRepo.findByUserIdAndMediationIdIsNullOrderByUploadedAtDesc(userId)
                 .stream().map(DocumentDto::from).collect(Collectors.toList()));
     }
 
     // Only advocate level documents (no case, no client)
     public List<DocumentDto> listForAdvocate(Long userId) {
-        return docRepo.findByUserIdAndCaseIdIsNullAndClientIdIsNullOrderByUploadedAtDesc(userId)
+        return docRepo.findByUserIdAndCaseIdIsNullAndClientIdIsNullAndMediationIdIsNullOrderByUploadedAtDesc(userId)
                 .stream().map(DocumentDto::from).collect(Collectors.toList());
     }
 
@@ -170,20 +184,25 @@ public class DocumentService {
     // Writes the file to file storage and saves its details in MySQL
     public DocumentDto store(MultipartFile file, String name, String type,
                              Long caseId, Long clientId, Long userId) throws IOException {
-        return store(file, name, type, caseId, clientId, null, null, userId);
+        return store(file, name, type, caseId, clientId, null, null, null, userId);
     }
 
     // Same, for a document of a misc. application (it also belongs to the application's case)
     public DocumentDto storeForMiscApplication(MultipartFile file, String name, String type,
                                                Long caseId, Long miscApplicationId, String miscRole,
                                                Long userId) throws IOException {
-        return store(file, name, type, caseId, null, miscApplicationId, miscRole, userId);
+        return store(file, name, type, caseId, null, miscApplicationId, miscRole, null, userId);
+    }
+
+    public DocumentDto storeForMediation(MultipartFile file, String name, String type,
+                                         Long mediationId, Long userId) throws IOException {
+        return store(file, name, type, null, null, null, null, mediationId, userId);
     }
 
     // Writes the file to file storage and saves its details in MySQL
     private DocumentDto store(MultipartFile file, String name, String type,
                               Long caseId, Long clientId,
-                              Long miscApplicationId, String miscRole, Long userId) throws IOException {
+                              Long miscApplicationId, String miscRole, Long mediationId, Long userId) throws IOException {
 
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("File is empty");
@@ -213,6 +232,7 @@ public class DocumentService {
                 .clientId(clientId)
                 .miscApplicationId(miscApplicationId)
                 .miscRole(miscRole)
+                .mediationId(mediationId)
                 .userId(userId)
                 .uploadedAt(LocalDateTime.now())
                 .build();
@@ -427,6 +447,11 @@ public class DocumentService {
     @org.springframework.transaction.annotation.Transactional
     public void deleteAllForMiscApplication(Long miscApplicationId) {
         remove(docRepo.findByMiscApplicationIdOrderByUploadedAtAsc(miscApplicationId));
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void deleteAllForMediation(Long mediationId) {
+        remove(docRepo.findByMediationIdOrderByUploadedAtAsc(mediationId));
     }
 
     // Remove all documents of a client

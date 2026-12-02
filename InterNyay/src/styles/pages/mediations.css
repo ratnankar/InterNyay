@@ -1,0 +1,76 @@
+.misc-view-tabs {
+  display: flex;
+  gap: 28px;
+  margin: 0 0 18px;
+  border-bottom: 1.5px solid var(--ctl-line, #c9cfda);
+}
+.misc-view-tab {
+  margin-bottom: -1.5px;
+  padding: 8px 2px 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.misc-view-tab:hover { color: var(--color-navy); }
+.misc-view-tab--active,
+.misc-view-tab--active:hover { color: var(--color-navy); border-bottom-color: var(--color-gold); }
+.misc-view-tab:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 4px; }
+
+.misc-status--settled { --status-color: #2E7D32; --status-bg: rgba(46, 125, 50, 0.14); }
+.misc-status--failed { --status-color: #E67E22; --status-bg: rgba(230, 126, 34, 0.14); }
+
+.mediation-chip--pending { --chip-accent: #0B7A75; }
+.mediation-chip--settled { --chip-accent: #2E7D32; }
+.mediation-chip--disposed { --chip-accent: #C62828; }
+.mediation-chip--failed { --chip-accent: #E67E22; }
+
+.case-card.mediation-card--pending { --case-accent: #0B7A75; }
+.case-card.mediation-card--settled { --case-accent: #2E7D32; }
+.case-card.mediation-card--failed { --case-accent: #E67E22; }
+.case-card.mediation-card--disposed { --case-accent: #6b7385; }
+
+.case-card__hearing-time { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+
+.mediation-form { display: flex; flex-direction: column; gap: 12px; }
+.mediation-step-hint { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
+
+.mediation-case-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: var(--border-input);
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface-alt);
+}
+.mediation-case-line__label { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); }
+.mediation-case-line__name { flex: 1 1 160px; min-width: 0; font-weight: 600; color: var(--color-navy); overflow-wrap: anywhere; }
+
+.mediation-toolbar { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+.mediation-files { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+.mediation-hearings { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.mediation-hearing {
+  padding: 10px 12px;
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface-alt);
+  border: var(--border-default);
+}
+.mediation-hearing--editing { display: flex; flex-direction: column; gap: 10px; }
+.mediation-hearing__head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.mediation-hearing__when { font-weight: 700; color: var(--color-navy); }
+.mediation-hearing__actions { display: flex; gap: 6px; margin-left: auto; }
+.mediation-hearing__line { margin: 6px 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.mediation-hearing__label { margin-right: 6px; font-weight: 700; color: var(--color-text-muted); }
+.mediation-hearing__note { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .misc-view-tabs { gap: 0; }
+  .misc-view-tab { flex: 1 1 0; text-align: center; }
+}

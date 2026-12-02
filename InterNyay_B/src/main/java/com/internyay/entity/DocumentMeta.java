@@ -60,6 +60,9 @@ public class DocumentMeta {
     @Column(name = "misc_role", length = 20)
     private String miscRole;
 
+    @Column(name = "mediation_id")
+    private Long mediationId;
+
     // Serial number of an order document inside a case
     @Column(name = "order_seq")
     private Integer orderSeq;

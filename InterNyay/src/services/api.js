@@ -461,6 +461,27 @@ export const miscApplications = {
   removeDoc: (id, docId) => del(`/misc-applications/${id}/documents/${docId}`),
 }
 
+export const mediations = {
+  list:    (params)   => get('/mediations', { params }),
+  counts:  ()         => get('/mediations/counts'),
+  get:     (id)       => get(`/mediations/${id}`),
+  create:  (body)     => post('/mediations', { body }),
+  update:  (id, body) => put(`/mediations/${id}`, { body }),
+  remove:  (id)       => del(`/mediations/${id}`),
+  proceed: (id, body) => put(`/mediations/${id}/proceed`, { body }),
+  updateHearing: (id, hearingId, body) => put(`/mediations/${id}/hearings/${hearingId}`, { body }),
+  removeHearing: (id, hearingId)       => del(`/mediations/${id}/hearings/${hearingId}`),
+  dispose: (id, outcome, disposedOn) => put(`/mediations/${id}/dispose`, { body: { outcome, ...(disposedOn ? { disposedOn } : {}) } }),
+  reopen:  (id)       => put(`/mediations/${id}/reopen`),
+  uploadDoc: (id, file, name) => {
+    const body = new FormData()
+    body.append('file', file)
+    if (name) body.append('name', name)
+    return postForm(`/mediations/${id}/documents`, body)
+  },
+  removeDoc: (id, docId) => del(`/mediations/${id}/documents/${docId}`),
+}
+
 // Court / bar association notifications
 const notifications = {
   list: (params) => get('/notifications', { params }),
@@ -1120,5 +1141,5 @@ export const corporate = {
   downloadSheet:  (id, fileName)     => saveAs(`/corporate/manage/sheet/${id}`, fileName),
 }
 
-const api = { corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, attendance, feeCalculator }
+const api = { corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, mediations, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, attendance, feeCalculator }
 export default api

@@ -18,6 +18,8 @@ import { hearingBoxPhase } from '../utils/dateUtils'
 import MiscNextHearingModal from '../components/misc/MiscNextHearingModal'
 import SearchInput from '../components/common/SearchInput'
 import usePersistedState from '../hooks/usePersistedState'
+import MiscViewTabs, { MISC_VIEWS } from '../components/misc/MiscViewTabs'
+import MediationsView from '../components/mediation/MediationsView'
 import useSessionState from '../hooks/useSessionState'
 
 // Status filter buttons as [filter value, label]
@@ -34,7 +36,7 @@ const PAGE_SIZE = 20
 const ACCENTS = { Pending: '#0B7A75', Disposed: '#C62828', [MISC_ALLOWED]: '#E67E22', [MISC_DISALLOWED]: '#6b7385' }
 
 // Misc. Application page: applications filed in cases, with search, a status filter, and the add and detail windows
-export default function MiscApplications() {
+function ApplicationsView({ showAdd, setShowAdd }) {
   const { addToast } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
@@ -48,7 +50,6 @@ export default function MiscApplications() {
   const [status, setStatus] = usePersistedState('misc_status', '', FILTERS.map(([v]) => v))
   // Allowed or Disallowed, only used while Disposed Off is chosen
   const [outcome, setOutcome] = usePersistedState('misc_outcome', '', OUTCOME_FILTERS.map(([v]) => v))
-  const [showAdd, setShowAdd] = useState(false)
   // Totals shown on the chips (not affected by the search): { all, pending, disposed, allowed, disallowed }
   const [counts, setCounts] = useState(null)
   const [openId, setOpenId] = useState(null)
@@ -170,14 +171,7 @@ export default function MiscApplications() {
   const opened = items.find(a => a.id === openId) || (extra && extra.id === openId ? extra : null)
 
   return (
-    <div className="misc-page">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title"><FitLabel full={MISC_APP_NAME.full} short={MISC_APP_NAME.short} /></h1>
-          <p className="page-subtitle">Applications filed in your cases, with their hearing dates, orders and documents</p>
-        </div>
-        <button type="button" className="btn-gold" onClick={() => setShowAdd(true)}>+ Add Application</button>
-      </div>
+    <>
 
       {/* Status chips, the same as on the Cases page */}
       <div className="case-filters" ref={chipsRef}>
@@ -297,6 +291,49 @@ export default function MiscApplications() {
           onClose={() => setOpenId(null)}
         />
       )}
+    </>
+  )
+}
+
+export default function MiscApplications() {
+  const location = useLocation()
+  const [view, setView] = usePersistedState('misc_view', 'applications', MISC_VIEWS)
+  const [showAdd, setShowAdd] = useState(false)
+  const openRequested = !!location.state?.openId
+
+  useEffect(() => {
+    if (openRequested) setView('applications')
+  }, [openRequested, setView])
+
+  const current = openRequested ? 'applications' : view
+  const mediations = current === 'mediations'
+
+  function changeView(next) {
+    setShowAdd(false)
+    setView(next)
+  }
+
+  return (
+    <div className="misc-page">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title"><FitLabel full={MISC_APP_NAME.full} short={MISC_APP_NAME.short} /></h1>
+          <p className="page-subtitle">
+            {mediations
+              ? 'Mediations with their hearing dates, mediators, outcomes and documents'
+              : 'Applications filed in your cases, with their hearing dates, orders and documents'}
+          </p>
+        </div>
+        <button type="button" className="btn-gold" onClick={() => setShowAdd(true)}>
+          {mediations ? '+ Add Mediation' : '+ Add Application'}
+        </button>
+      </div>
+
+      <MiscViewTabs view={current} onChange={changeView} />
+
+      {mediations
+        ? <MediationsView showAdd={showAdd} setShowAdd={setShowAdd} />
+        : <ApplicationsView showAdd={showAdd} setShowAdd={setShowAdd} />}
     </div>
   )
 }

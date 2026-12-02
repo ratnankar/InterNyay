@@ -86,6 +86,12 @@ export const MISC_TYPE_MANUAL = 'Other (Type Manually)'
 const MISC_TYPE_BAIL = 'Bail Application'
 export const MISC_APPLICATION_CHOICES = [MISC_TYPE_BAIL, MISC_TYPE_MANUAL]
 
+export const MEDIATION_PENDING = 'Pending'
+export const MEDIATION_DISPOSED = 'Disposed Off'
+export const MEDIATION_SETTLED = 'Settled'
+export const MEDIATION_FAILED = 'Failed'
+export const MEDIATION_OUTCOMES = [MEDIATION_SETTLED, MEDIATION_FAILED]
+
 // Document types for documents attached to a client
 export const CLIENT_DOCUMENT_TYPES = [
   'ID Proof',
