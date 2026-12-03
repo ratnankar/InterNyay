@@ -9,8 +9,6 @@ import {
   SIDE_COMPLAINANT,
   caseTypeOptions,
   composeCaseTitle,
-  titleOurNames,
-  titleOpposingNames,
   isNiAct138Complaint,
   isPoliceChallan,
   reliefOptions,
@@ -153,7 +151,7 @@ function ChequeDetails({ form, setForm }) {
 // Search for and attach one or more clients to the case, or jump to adding a new client.
 // People on our side who are not saved as clients can be added too, and marked as a client later
 function ClientPicker({ ourLabel, allowNonClient }) {
-  const { showAddCase, caseClients, removeCaseClient, unmarkCaseClient, setPrimaryCaseClient, newCaseForm, setNewCaseForm, startMarkAsClient } = useApp()
+  const { showAddCase, caseClients, removeCaseClient, unmarkCaseClient, newCaseForm, setNewCaseForm, startMarkAsClient } = useApp()
 
   // Whether the client search window is open
   const [searchOpen, setSearchOpen] = useState(false)
@@ -167,9 +165,6 @@ function ClientPicker({ ourLabel, allowNonClient }) {
 
   // People on our side who are not saved as clients
   const nonClients = newCaseForm.nonClients
-  // Non-client whose name leads the title, and how many people are on our side
-  const leadKey = nonClients.some(n => n.key === newCaseForm.titleLead) ? newCaseForm.titleLead : null
-  const ourCount = caseClients.length + nonClients.length
 
   // Add a new non-client, or save the changes to one. A new one gets the role that fits our side of the case
   function saveNonClient(d) {
@@ -187,7 +182,6 @@ function ClientPicker({ ourLabel, allowNonClient }) {
     setNewCaseForm(f => ({
       ...f,
       nonClients: f.nonClients.filter(n => n.key !== key),
-      titleLead: f.titleLead === key ? null : f.titleLead,
     }))
   }
 
@@ -195,7 +189,7 @@ function ClientPicker({ ourLabel, allowNonClient }) {
     <div className="case-parties__client">
       {(caseClients.length > 0 || nonClients.length > 0) && (
         <div className="client-selected-list">
-          {caseClients.map((cl, i) => (
+          {caseClients.map(cl => (
             <div key={cl.id} className="client-selected">
               <div className="client-selected__avatar">
                 <Icon name="user" />
@@ -203,9 +197,6 @@ function ClientPicker({ ourLabel, allowNonClient }) {
               <div className="client-selected__info">
                 <p className="client-selected__name">
                   {newCaseForm.clientCaseNames?.[cl.id] || cl.name}
-                  {i === 0 && !leadKey && ourCount > 1 && (
-                    <span className="client-selected__tag">Shown in title</span>
-                  )}
                 </p>
                 <p className="client-selected__email">{cl.email}</p>
                 {newCaseForm.clientCaseNames?.[cl.id] && (
@@ -213,11 +204,6 @@ function ClientPicker({ ourLabel, allowNonClient }) {
                 )}
               </div>
               <div className="client-selected__actions">
-                {(i > 0 || leadKey) && (
-                  <button type="button" className="btn-outline" onClick={() => setPrimaryCaseClient(cl.id)}>
-                    Show in title
-                  </button>
-                )}
                 {newCaseForm.markedParties?.[cl.id] && (
                   <button type="button" className="btn-outline" onClick={() => unmarkCaseClient(cl.id)}>
                     Not a client
@@ -239,20 +225,10 @@ function ClientPicker({ ourLabel, allowNonClient }) {
                 <p className="client-selected__name">
                   {n.name}
                   <span className="client-selected__tag client-selected__tag--muted">Not a client</span>
-                  {leadKey === n.key && <span className="client-selected__tag">Shown in title</span>}
                 </p>
                 <p className="client-selected__email">{partySubText(n) || 'Not saved in your clients'}</p>
               </div>
               <div className="client-selected__actions">
-                {caseClients.length > 0 && leadKey !== n.key && (
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    onClick={() => setNewCaseForm(f => ({ ...f, titleLead: n.key }))}
-                  >
-                    Show in title
-                  </button>
-                )}
                 <button type="button" className="btn-outline" onClick={() => startMarkAsClient(n)}>Mark as client</button>
                 <button type="button" className="btn-outline" onClick={() => setNonClientPopup(n.key)}>Edit</button>
                 <button type="button" className="btn-outline" onClick={() => removeNonClient(n.key)}>Remove</button>
@@ -318,8 +294,6 @@ function OpponentList({ partyLabel }) {
   const { newCaseForm, setNewCaseForm } = useApp()
 
   const opponents = newCaseForm.opponents
-  // The opposite party whose name leads the title: the one picked, otherwise the first
-  const leadKey = opponents.some(o => o.key === newCaseForm.opponentLead) ? newCaseForm.opponentLead : opponents[0]?.key
   // Popup: null when closed, 'new' when adding, or the key of the opponent being edited
   const [popup, setPopup] = useState(null)
 
@@ -339,7 +313,6 @@ function OpponentList({ partyLabel }) {
     setNewCaseForm(f => ({
       ...f,
       opponents: f.opponents.filter(o => o.key !== key),
-      opponentLead: f.opponentLead === key ? null : f.opponentLead,
     }))
   }
 
@@ -355,22 +328,10 @@ function OpponentList({ partyLabel }) {
               <div className="client-selected__info">
                 <p className="client-selected__name">
                   {o.name}
-                  {leadKey === o.key && opponents.length > 1 && (
-                    <span className="client-selected__tag">Shown in title</span>
-                  )}
                 </p>
                 <p className="client-selected__email">{partySubText(o) || 'No other details'}</p>
               </div>
               <div className="client-selected__actions">
-                {opponents.length > 1 && leadKey !== o.key && (
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    onClick={() => setNewCaseForm(f => ({ ...f, opponentLead: o.key }))}
-                  >
-                    Show in title
-                  </button>
-                )}
                 <button type="button" className="btn-outline" onClick={() => setPopup(o.key)}>Edit</button>
                 <button type="button" className="btn-outline" onClick={() => remove(o.key)}>Remove</button>
               </div>
@@ -425,8 +386,8 @@ function PartiesSection() {
   // (clients and non-clients) and the opposite parties
   const autoTitle = courtTitle || composeCaseTitle({
     clientSide: side,
-    ourNames: titleOurNames(caseClients, newCaseForm.nonClients, newCaseForm.titleLead),
-    opposingNames: titleOpposingNames(newCaseForm.opponents, newCaseForm.opponentLead),
+    ourNames: [...caseClients.map(c => c.name), ...newCaseForm.nonClients.map(n => n.name)],
+    opposingNames: newCaseForm.opponents.map(o => o.name),
     withState: isPoliceChallan(newCaseForm.reliefSought),
   })
 

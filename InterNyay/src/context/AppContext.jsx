@@ -17,8 +17,6 @@ import {
   SIDE_COMPLAINANT,
   composeCaseTitle,
   renameInCaseTitle,
-  titleOurNames,
-  titleOpposingNames,
   guessOpposingParty,
   isNiAct138Complaint,
   isPoliceChallan,
@@ -647,9 +645,7 @@ export function AppProvider({ children }) {
     title: '',
     titleEdited: false,
     // Key of the non-client whose name leads our side of the title (null: the main client leads)
-    titleLead: null,
     // Key of the opposite party whose name leads their side of the title (null: the first one leads)
-    opponentLead: null,
     clientSide: SIDE_COMPLAINANT,
 
     // Opposite parties, and people on our side who are not saved as clients (see utils/caseParties.js)
@@ -2023,7 +2019,6 @@ export function AppProvider({ children }) {
           ...f,
           clientCaseNames: names,
           nonClients: f.nonClients.filter(n => n !== gone),
-          titleLead: f.titleLead === gone.key ? null : f.titleLead,
         }
       })
     }
@@ -2033,16 +2028,6 @@ export function AppProvider({ children }) {
         ? prev
         : { ...prev, [client.id]: sideSubType(side, newCaseForm.caseNature) }
     )
-  }
-
-  // Make one of the case's clients the primary (main) client by moving them to the front of the list
-  function setPrimaryCaseClient(id) {
-    setCaseClients(prev => {
-      const picked = prev.find(c => Number(c.id) === Number(id))
-      if (!picked || prev[0] === picked) return prev
-      return [picked, ...prev.filter(c => c !== picked)]
-    })
-    setNewCaseForm(f => (f.titleLead ? { ...f, titleLead: null } : f))
   }
 
   // Remove a client from the case and drop their role
@@ -2145,8 +2130,8 @@ export function AppProvider({ children }) {
         clientSide: side,
         nonClients: ours,
         markedParties: keptMarks,
-        ...(opponentsUntouched ? { opponents: cnrOpponents(f.cnrDetail, side), opponentLead: null } : {}),
-        ...(nonClientsUntouched ? { nonClients: cnrOurSide(f.cnrDetail, side, f.caseNature), titleLead: null } : {}),
+        ...(opponentsUntouched ? { opponents: cnrOpponents(f.cnrDetail, side) } : {}),
+        ...(nonClientsUntouched ? { nonClients: cnrOurSide(f.cnrDetail, side, f.caseNature) } : {}),
       }
     })
     remapClientSubTypes(side, newCaseForm.caseNature, unmarkIds)
@@ -2453,8 +2438,8 @@ export function AppProvider({ children }) {
         ? newCaseForm.title.trim()
         : (!editingCaseId && newCaseForm.addMode === 'CNR' && cnrCaseTitle(newCaseForm.cnrDetail)) || composeCaseTitle({
           clientSide: newCaseForm.clientSide,
-          ourNames: titleOurNames(caseClients, newCaseForm.nonClients, newCaseForm.titleLead),
-          opposingNames: titleOpposingNames(newCaseForm.opponents, newCaseForm.opponentLead),
+          ourNames: [...caseClients.map(c => c.name), ...newCaseForm.nonClients.map(n => n.name)],
+          opposingNames: newCaseForm.opponents.map(o => o.name),
           withState: isPoliceChallan(newCaseForm.reliefSought)
         }),
 
@@ -2472,8 +2457,6 @@ export function AppProvider({ children }) {
     }
 
     delete payload.titleEdited
-    delete payload.titleLead
-    delete payload.opponentLead
     delete payload.cnrDetail
 
     // A Juvenile Justice Board case has no CNR (the case number is optional) and is always added by hand
@@ -2919,6 +2902,11 @@ export function AppProvider({ children }) {
         markedParties: { ...(f.markedParties || {}), [created.id]: { ...nonClient, fromSide: f.clientSide } },
       }))
       selectClient(created)
+      // The name already fetched for this person stays as their name in the case, even when the saved client is called differently
+      const fetchedName = String(nonClient.name || '').trim()
+      if (fetchedName && fetchedName.toLowerCase() !== String(created.name || '').trim().toLowerCase()) {
+        setNewCaseForm(f => ({ ...f, clientCaseNames: { ...(f.clientCaseNames || {}), [created.id]: fetchedName } }))
+      }
       if (nonClient.subType) setCaseClientSubTypes(prev => ({ ...prev, [created.id]: nonClient.subType }))
       return
     }
@@ -2932,6 +2920,8 @@ export function AppProvider({ children }) {
         ? (c.additionalClients || []).map(x => x.id)
         : [...(c.additionalClients || []).map(x => x.id), created.id],
       clientSubTypes: nonClient.subType ? { [created.id]: nonClient.subType } : undefined,
+      // The name already fetched for this person stays as their name in the case (the server ignores it when it equals the client's own name)
+      clientCaseNames: String(nonClient.name || '').trim() ? { [created.id]: String(nonClient.name).trim() } : undefined,
       nonClients: nonClientsOf(c).filter(n => n.id !== nonClient.id).map(toRequestParty),
     })
   }
@@ -4073,7 +4063,6 @@ export function AppProvider({ children }) {
         remapClientSubTypes,
         removeCaseClient,
         unmarkCaseClient,
-        setPrimaryCaseClient,
         resetCaseModal,
         openAddCase,
         openAddCaseForClient,

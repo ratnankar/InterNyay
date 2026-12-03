@@ -216,7 +216,6 @@ export function cnrDetailToForm(detail, { advocateName = '' } = {}) {
     opponents: cnrOpponents(detail, side),
     // The names eCourts lists on our side start as non-clients; the advocate marks the real client(s) from them
     nonClients: cnrOurSide(detail, side, nature),
-    titleLead: null,
 
     // The case title is not set here: in a case added by CNR the form uses cnrCaseTitle(cnrDetail) until the advocate types their own
     title: '',

@@ -262,23 +262,6 @@ export function sideOfSubType(subType) {
   return null
 }
 
-// Names of our side in title order: the clients first, then the non-clients. A non-client picked with "Show in title"
-// (leadKey) comes first instead
-export function titleOurNames(clients, nonClients, leadKey) {
-  const clientNames = (clients || []).map(c => c.name)
-  const lead = leadKey ? (nonClients || []).find(n => n.key === leadKey) : null
-
-  if (!lead) return [...clientNames, ...(nonClients || []).map(n => n.name)]
-  return [lead.name, ...clientNames, ...(nonClients || []).filter(n => n !== lead).map(n => n.name)]
-}
-
-// Names of the opposite parties in title order; the one picked with "Show in title" (leadKey) comes first
-export function titleOpposingNames(opponents, leadKey) {
-  const list = opponents || []
-  const lead = leadKey ? list.find(o => o.key === leadKey) : null
-  return (lead ? [lead, ...list.filter(o => o !== lead)] : list).map(o => o.name)
-}
-
 // Builds the case title as "Party v. Party", placing our side first unless they are the accused/respondent.
 // ourNames are the clients and the non-client parties on our side (the first one is the main client), opposingNames are
 // all the opposite parties. Our side shows only the first name, followed by "& Ors." when there are more

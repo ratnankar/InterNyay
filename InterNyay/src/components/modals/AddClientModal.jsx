@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext'
 import useUnsavedGuard from '../../hooks/useUnsavedGuard'
 import useImageCrop from '../../hooks/useImageCrop'
 import Dropdown from '../common/Dropdown'
+import ModalPortal from '../common/ModalPortal'
 import { starLabel } from '../common/Req'
 import { findClientMatches, relationText, RELATION_TYPES } from '../../utils/clientMatch'
 import { caseClientIds } from '../../utils/caseClients'
@@ -89,7 +90,7 @@ export default function AddClientModal() {
   }
 
   return (
-    <>
+    <ModalPortal>
     <div className={`overlay${stacked ? ' overlay--stacked' : ''}`} {...overlayHandlers}>
       <div className="modal modal--md" onClick={e => e.stopPropagation()}>
         {cropper}
@@ -335,6 +336,6 @@ export default function AddClientModal() {
       </div>
     </div>
     {dialog}
-    </>
+    </ModalPortal>
   )
 }
