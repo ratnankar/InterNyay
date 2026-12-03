@@ -363,8 +363,12 @@ public class CourtService {
         boolean roomOnly = mode.equals("row") && !t.getCourtNo().isEmpty();
 
         if (roomOnly) {
-            count(used, "judges", "SELECT COUNT(*) FROM judges WHERE active = TRUE AND court = ?1 AND district = ?2 AND court_room_no = ?3",
-                    t.getCourt(), t.getDistrict(), t.getCourtNo());
+            // The same court no. can exist in another building or on another floor of the same district, so a judge
+            // only counts when they sit in exactly this room: court, district, building, floor and court no. all match
+            // (a judge's blank building / floor is stored as NULL, the court table keeps it as an empty string)
+            count(used, "judges", "SELECT COUNT(*) FROM judges WHERE active = TRUE AND court = ?1 AND COALESCE(district, '') = ?2"
+                            + " AND COALESCE(building, '') = ?3 AND COALESCE(floor, '') = ?4 AND court_room_no = ?5",
+                    t.getCourt(), t.getDistrict(), t.getBuilding(), t.getFloor(), t.getCourtNo());
             // Court history does not block removal: each history period stores its own court, district, building
             // and court no. as text (no link to this table), so it stays exactly as it was after the row is gone
             return used.isEmpty() ? null : String.join(", ", used);
