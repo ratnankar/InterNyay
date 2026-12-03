@@ -20,6 +20,29 @@
   padding-bottom: 6rem;
 }
 
+/* Desktop: the page scrolls inside .app-main and the sidebar scrolls on its own, never the browser window.
+   Without this, wheel-scrolling over the sidebar (or anything that overflows the shell, like a long Listing page) chains
+   up to the window and drags the whole app upward, leaving a blank strip below it. Pinning the shell to the viewport
+   and containing the scroll keeps the sidebar and the page in place. */
+@media (min-width: 861px) {
+  html:has(.app-shell),
+  html:has(.app-shell) body {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+
+  .app-shell {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+
+  .sidebar,
+  .app-main {
+    overscroll-behavior: contain;
+  }
+}
+
 /* Sidebar and navigation items */
 .sidebar {
   --sidebar-fs: 0.9375rem; 

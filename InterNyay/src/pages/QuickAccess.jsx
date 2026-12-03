@@ -22,6 +22,7 @@ import {
   getDistricts,
   isOwnDistrict,
   isHighCourt,
+  floorRank,
 } from '../constants/courts'
 import usePoliceDirectory from '../hooks/usePoliceDirectory'
 import {
@@ -118,15 +119,6 @@ function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }
 
 // Judges list order and grouping: building, then floor, then court number
 const natural = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-// "Ground" and "Basement" come before the numbered floors; a floor with no number goes last
-function floorRank(floor) {
-  const f = String(floor || '').trim().toLowerCase()
-  if (!f) return 1000
-  if (/basement|lower ground/.test(f)) return -1
-  if (/ground|^g$/.test(f)) return 0
-  const n = f.match(/\d+/)
-  return n ? Number(n[0]) : 999
-}
 // Position of a court complex or district in the court table, so the groups follow the table order
 const rankIn = (list, v) => { const i = list.indexOf(v); return i < 0 ? 9999 : i }
 // Sort by court, district, building (no building last), floor, court number, then the judge's name

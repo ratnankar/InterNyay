@@ -318,6 +318,23 @@ const floorLabel = floor => {
   if (!f) return ''
   return /^floor\b/i.test(f) || /floor$/i.test(f) || /^[a-z]/i.test(f) && !/^\d/.test(f) && !/^[a-z]\d*$/i.test(f) ? f : `Floor ${f}`
 }
+// Position of a floor in a building: basement, ground, then 1, 2, 3 ... (also "First Floor", "Second Floor", "2nd", "II"...);
+// a floor with no number goes last. Used to list floors in sequence.
+const FLOOR_WORDS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
+const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 }
+export function floorRank(floor) {
+  const f = String(floor || '').trim().toLowerCase()
+  if (!f) return 1000
+  if (/basement|lower ground/.test(f)) return -1
+  if (/ground|^g$/.test(f)) return 0
+  const n = f.match(/\d+/)
+  if (n) return Number(n[0])
+  const w = FLOOR_WORDS.findIndex(x => f.includes(x))
+  if (w >= 0) return w + 1
+  const r = f.replace(/\s*floor\s*/g, '').trim()
+  return ROMAN[r] || 999
+}
+
 export const buildingWithFloor = (building, floor) => (building ? (floor ? `${building} (${floorLabel(floor)})` : building) : '')
 
 // Same label for a case

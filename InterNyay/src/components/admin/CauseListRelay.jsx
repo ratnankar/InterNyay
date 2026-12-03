@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import useSessionState from '../../hooks/useSessionState'
 import { useBusyPath } from '../../utils/busyStore'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
@@ -73,7 +74,7 @@ function StatusBadge({ status }) {
 export default function CauseListRelay() {
   const { addToast, currentUser } = useApp()
 
-  const [date, setDate] = useState(tomorrow)
+  const [date, setDate] = useSessionState('admin_causelist_date', tomorrow())
   const refreshKey = `internyay_relay_refresh_all_${currentUser?.id ?? 'admin'}`
   const [refreshAll, setRefreshAllState] = useState(() => {
     try { return localStorage.getItem(refreshKey) === 'true' } catch { return false }

@@ -58,8 +58,12 @@ export function parseNavPath(pathname) {
 }
 
 // URL for a page name. Inside the admin area the profile lives at /admin/profile
+// The admin tab that was open last: the sidebar's Admin Console link goes back to it instead of the overview
+let lastAdminTab = 'overview'
+export function rememberAdminTab(tabId) { lastAdminTab = tabId || 'overview' }
+
 export function navToPath(id, onAdmin = false) {
-  if (id === 'admin') return ADMIN_PATH
+  if (id === 'admin') return adminTabPath(lastAdminTab)
   if (id === 'profile' && onAdmin) return `${ADMIN_PATH}/profile`
   return NAV_IDS.includes(id) ? `/${NAV_SLUGS[id] || id}` : HOME_PATH
 }

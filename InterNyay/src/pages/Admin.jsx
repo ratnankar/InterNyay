@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { adminTabPath } from '../routes/paths'
+import { adminTabPath, rememberAdminTab } from '../routes/paths'
+import { sessionStore } from '../utils/sessionStore'
 import { useApp } from '../context/AppContext'
 import api from '../services/api'
 import { NOTIFICATION_SOURCES } from '../constants/notifications'
@@ -356,6 +357,34 @@ export default function Admin() {
       bar.scrollTo?.({ left: bar.scrollLeft + (r.left + r.width / 2) - (b.left + b.width / 2) })
     })
   }, [tab])
+
+  // Remember the open tab (the sidebar's Admin Console link returns to it) and how far each tab was scrolled,
+  // so coming back from another tab or another page lands in the same place
+  useEffect(() => { rememberAdminTab(tab) }, [tab])
+  useEffect(() => {
+    // Desktop scrolls inside .app-main, phones scroll the window
+    const main = window.matchMedia?.('(max-width: 860px)').matches ? null : document.querySelector('.app-main')
+    const getTop = () => (main ? main.scrollTop : window.scrollY)
+    const setTop = v => { if (main) main.scrollTop = v; else window.scrollTo(0, v) }
+    const key = `${currentUser?.id ?? 'guest'}:admin_scroll:${tab}`
+    const wanted = sessionStore.get(key) || 0
+    let restoring = wanted > 0
+    let tries = 0
+    let timer = 0
+    // The tab may still be loading its data, so retry for a moment until the page is tall enough
+    const restore = () => {
+      if (!restoring) return
+      setTop(wanted)
+      tries += 1
+      if (Math.abs(getTop() - wanted) < 2 || tries >= 15) { restoring = false; return }
+      timer = setTimeout(restore, 100)
+    }
+    if (wanted > 0) restore(); else setTop(0)
+    const onScroll = () => { if (!restoring) sessionStore.set(key, getTop()) }
+    const target = main || window
+    target.addEventListener('scroll', onScroll, { passive: true })
+    return () => { clearTimeout(timer); target.removeEventListener('scroll', onScroll) }
+  }, [tab, currentUser?.id])
 
   // Re-read the plans and the new contact messages when the Overview opens, so its numbers follow changes made in other tabs
   useEffect(() => {
@@ -1139,7 +1168,7 @@ export default function Admin() {
           <button type="button"
             key={g.id}
             className={`admin__tab${activeGroup.id === g.id ? ' admin__tab--active' : ''}`}
-            onClick={() => { setTab(g.tabs[0].id); setSearch('') }}
+            onClick={() => setTab(g.tabs[0].id)}
           >
             <span className="admin__tab-icon"><Icon name={g.icon} /></span>
             {g.label}
@@ -1154,7 +1183,7 @@ export default function Admin() {
             <button type="button"
               key={t.id}
               className={`admin__subtab${tab === t.id ? ' admin__subtab--active' : ''}`}
-              onClick={() => { setTab(t.id); setSearch('') }}
+              onClick={() => setTab(t.id)}
             >
               {t.label}
             </button>
@@ -1164,7 +1193,7 @@ export default function Admin() {
 
       {/* Overview tab */}
       {tab === 'overview' && <Overview stats={stats} plans={planList} newMessages={newMessages} loading={loading}
-        onOpenTab={id => { setTab(id); setSearch('') }} />}
+        onOpenTab={id => setTab(id)} />}
 
       {/* Accounts tab */}
       {tab === 'users' && (

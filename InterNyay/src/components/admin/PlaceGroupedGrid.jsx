@@ -2,17 +2,18 @@ import { Fragment } from 'react'
 import SeeMore from '../common/SeeMore'
 import useSessionState from '../../hooks/useSessionState'
 import useGroupedSeeMore from '../../hooks/useGroupedSeeMore'
-import { isHighCourt, buildingWithFloor } from '../../constants/courts'
+import { isHighCourt, buildingWithFloor, floorRank } from '../../constants/courts'
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-// Orders entries court, then building (no building last), then court no. (1, 2, 10 — not 1, 10, 2)
+// Orders entries court, then building (no building last), then floor (ground, 1, 2, 3...), then court no. (1, 2, 10 — not 1, 10, 2)
 export function sortByPlace(entries) {
   return [...entries].sort((a, b) =>
     collator.compare(a.court || '', b.court || '')
     || collator.compare(a.district || '', b.district || '')
     || (a.building ? 0 : 1) - (b.building ? 0 : 1)
     || collator.compare(a.building || '', b.building || '')
+    || floorRank(a.floor) - floorRank(b.floor)
     || collator.compare(a.courtRoomNo || '', b.courtRoomNo || ''))
 }
 

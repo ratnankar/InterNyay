@@ -6,6 +6,7 @@ import { getErrorMessage } from '../../utils/errorMessages'
 import { formatContactDate } from '../../constants/contact'
 import SearchInput from '../common/SearchInput'
 import usePersistedState from '../../hooks/usePersistedState'
+import useSessionState from '../../hooks/useSessionState'
 
 const PAGE_SIZE = 25
 
@@ -80,16 +81,24 @@ export default function LoginLogAdmin({ user = null }) {
   const [loading, setLoading] = useState(true)
   const [type, setType]       = usePersistedState('admin_login_type', 'ALL')
   const [app, setApp]         = usePersistedState('admin_login_app', 'ALL')
-  const [search, setSearch]   = useState('')
-  const [query, setQuery]     = useState('')
-  const [page, setPage]       = useState(0)
+  // Search text and page are remembered while moving between tabs and pages (the per-account popup keeps its own, per account)
+  const scope = user?.id ?? 'all'
+  const [search, setSearch]   = useSessionState(`admin_login_search_${scope}`, '')
+  const [query, setQuery]     = useState(() => search.trim())
+  const [page, setPage]       = useSessionState(`admin_login_page_${scope}`, 0)
+  const lastQuery = useRef(search.trim())
 
   // Only the newest request may update the screen
   const latest = useRef(0)
 
   // Search text is sent 350 ms after typing stops
   useEffect(() => {
-    const t = setTimeout(() => { setQuery(search.trim()); setPage(0) }, 350)
+    const t = setTimeout(() => {
+      const q = search.trim()
+      // Only a real change of the search goes back to page 1 (reopening the tab keeps the remembered page)
+      if (q !== lastQuery.current) { lastQuery.current = q; setPage(0) }
+      setQuery(q)
+    }, 350)
     return () => clearTimeout(t)
   }, [search])
 

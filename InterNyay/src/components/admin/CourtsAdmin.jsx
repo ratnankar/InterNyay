@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
-import { useCourts, loadCourts } from '../../constants/courts'
+import { useCourts, loadCourts, floorRank } from '../../constants/courts'
 import Dropdown from '../common/Dropdown'
 import CourtNoAdder from './CourtNoAdder'
 import CourtNoMover from './CourtNoMover'
@@ -33,7 +33,8 @@ export default function CourtsAdmin() {
   const { addToast } = useApp()
   const { rows, loaded, courtNames, highCourts, hierarchy } = useCourts()
   const [level, setLevel] = usePersistedState('admin_courts_level', 'court', LEVELS.map(l => l.id))
-  const [form, setForm] = useState(blank)
+  // The half-filled "Add" form is remembered while moving between admin tabs and pages
+  const [form, setForm] = useSessionState('admin_courts_form', blank)
   const [busy, setBusy] = useState(false)
 
   const set = patch => setForm(f => ({ ...f, ...patch }))
@@ -51,7 +52,7 @@ export default function CourtsAdmin() {
     : form.building
   const floors = [...new Set(rows
     .filter(r => r.court === form.court && r.district === form.district && (r.building || '') === (chosenBuilding === NEW_BUILDING ? '' : chosenBuilding) && r.floor)
-    .map(r => r.floor))]
+    .map(r => r.floor))].sort((x, y) => floorRank(x) - floorRank(y) || String(x).localeCompare(String(y), undefined, { numeric: true }))
   const addingFloor = level === 'courtNo' && form.floor === NEW_FLOOR
   const typedFloor = form.newFloor.trim()
   const chosenFloor = addingFloor
@@ -210,7 +211,8 @@ export default function CourtsAdmin() {
   function courtNoChips(nos, high) {
     return (
       <div className="courts-chips">
-        {nos.flatMap(n => [
+        {/* Court numbers in sequence: 1, 2, 3 ... 10 (not 1, 10, 2), with letters such as 5A after 5 */}
+        {[...nos].sort((a, b) => String(a.courtNo).localeCompare(String(b.courtNo), undefined, { numeric: true, sensitivity: 'base' })).flatMap(n => [
           <div key={n.id} className="courts-chip">
             <div className="courts-chip__main">
               <strong className="courts-chip__label">Court No. {n.courtNo}</strong>
@@ -350,7 +352,8 @@ export default function CourtsAdmin() {
                     const buildings = [...d.buildings.values()]
                     const bucketList = buildings.map(b => {
                       const bKey = `${dKey}|${b.building}`
-                      const floorList = [...b.floors.values()]
+                      // Floors in sequence: basement, ground, 1, 2, 3 ...
+                      const floorList = [...b.floors.values()].sort((x, y) => floorRank(x.floor) - floorRank(y.floor) || String(x.floor).localeCompare(String(y.floor), undefined, { numeric: true }))
                       const floorNos = floorList.flatMap(f => f.nos)
                       const total = b.nos.length + floorNos.length
                       return (
