@@ -3,7 +3,7 @@ import { useCourts, caseCourtParts, roomLabel } from '../../constants/courts'
 import { caseClientLabels } from '../../utils/caseClients'
 import { nonClientsOf, opponentsOf, partyText } from '../../utils/caseParties'
 import { caseNatureOf } from '../../utils/caseClassification'
-import { formatDisplayDate } from '../../utils/dateUtils'
+import { formatDisplayDate, isPastDate } from '../../utils/dateUtils'
 import useLastHearingDate from '../../hooks/useLastHearingDate'
 import { formatCurrency } from '../../utils/formatUtils'
 import Linkify from './Linkify'
@@ -37,7 +37,8 @@ export default function CaseFields({ caseItem: c, clients = [], hearing = null, 
 
   // Small helper to build a label/value row for the table
   const row = (label, value, opts = {}) => ({ label, value, ...opts })
-  const vcRow = row('VC Link', vcLink ? <HearingLink href={vcLink} /> : '')
+  // The join link is not shown for hearings dated before today
+  const vcRow = row('VC Link', vcLink && !isPastDate(hearingDate) ? <HearingLink href={vcLink} /> : '')
 
   // People on our side who are not saved as clients, with their role
   const nonClients = nonClientsOf(c).map(n => (n.subType ? `${n.name} (${n.subType})` : n.name))

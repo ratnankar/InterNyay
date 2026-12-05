@@ -3,6 +3,11 @@ export function formatDate(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+// True when a YYYY-MM-DD date is before today (local time); empty or invalid dates are not past
+export function isPastDate(dateStr) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') && dateStr < formatDate(new Date())
+}
+
 // Number of days in a month (month is 0-11)
 export function getDaysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate()

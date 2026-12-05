@@ -6,7 +6,7 @@ import Calendar from '../components/common/Calendar'
 import Notifications from '../components/common/Notifications'
 import CaseHearings from '../components/common/CaseHearings'
 import { isClosedCase, caseAccentColor } from '../constants/data'
-import { formatDisplayDate } from '../utils/dateUtils'
+import { formatDisplayDate, isPastDate } from '../utils/dateUtils'
 import CaseFields from '../components/common/CaseFields'
 import HearingLink from '../components/common/HearingLink'
 import { caseNatureOf } from '../utils/caseClassification'
@@ -212,7 +212,7 @@ export default function Dashboard() {
             )
 
             // WhatsApp reminder toggle and Remind button, for scheduled hearings of open cases
-            const reminderControls = scheduled && !isClosedCase(c) && (
+            const reminderControls = scheduled && !isPastDate(calendarDateKey) && !isClosedCase(c) && (
               <>
                 <button
                   type="button"
@@ -307,7 +307,7 @@ export default function Dashboard() {
                             Judge: <strong>{info.judgeName}</strong>
                           </p>
                         )}
-                        {(info?.vcLink || c.vcLink) && (
+                        {!isPastDate(calendarDateKey) && (info?.vcLink || c.vcLink) && (
                           <p className="hearing-row__vc">
                             VC Link: <HearingLink href={info?.vcLink || c.vcLink} />
                           </p>
