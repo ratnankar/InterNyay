@@ -67,6 +67,32 @@
   margin-left: auto;
 }
 
+/* Father's / husband's name under the client name */
+.client-card__relation {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+/* Most recent case shown on the card: plain text, no box or label */
+.client-card__recent {
+  margin-bottom: 1rem;
+}
+
+.client-card__recent-title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--color-text-mid);
+  overflow-wrap: anywhere;
+}
+
+.client-card__recent-meta {
+  font-size: var(--fs-sm);
+  color: var(--color-text-faint);
+  overflow-wrap: anywhere;
+}
+
 /* Corporate client badge, full width empty state and client photo upload */
 .badge--corporate    {   font-size: var(--fs-xs); }
 .badge--individual   { font-size: var(--fs-xs); }

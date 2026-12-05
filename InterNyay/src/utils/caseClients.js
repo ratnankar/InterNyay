@@ -132,3 +132,17 @@ export function caseClientEntries(c, clients = []) {
     }
   })
 }
+
+
+// Most recent case in the list, by filing date (the day it was added when there is none), the same
+// order as the Cases page "Newest First" sort; null when the list is empty
+export function latestCase(list = []) {
+  const key = c => c.filingDate || String(c.createdAt || '').slice(0, 10) || ''
+  let best = null
+  list.forEach(c => {
+    if (!best) { best = c; return }
+    const diff = key(c).localeCompare(key(best))
+    if (diff > 0 || (diff === 0 && String(c.createdAt || '') > String(best.createdAt || ''))) best = c
+  })
+  return best
+}

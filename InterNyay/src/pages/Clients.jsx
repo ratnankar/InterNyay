@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { caseClientIds, caseHasClient } from '../utils/caseClients'
+import { caseClientIds, caseHasClient, latestCase } from '../utils/caseClients'
+import { relationText } from '../utils/clientMatch'
 import { caseNatureOf } from '../utils/caseClassification'
 import Dropdown from '../components/common/Dropdown'
 import ImageViewer from '../components/common/ImageViewer'
@@ -148,6 +149,9 @@ export default function Clients() {
           // Linked cases and best available phone number for this card
           const clCases  = cases.filter(c => caseHasClient(c, cl.id))
           const phone    = cl.whatsappPhone || cl.additionalPhone || cl.phone || ''
+          // Father's / husband's name and the newest case, so clients with the same name can be told apart
+          const relation = relationText(cl)
+          const recent   = latestCase(clCases)
           return (
             <div
               key={cl.id}
@@ -173,6 +177,7 @@ export default function Clients() {
                 <div>
                   {/* Client name and type badge */}
                   <p className="client-card__name">{cl.name}</p>
+                  {relation && <p className="client-card__relation">{relation}</p>}
                   <span className={`badge badge--${cl.type === 'Corporate' ? 'corporate' : 'individual'}`}>
                     {cl.type}
                   </span>
@@ -185,6 +190,16 @@ export default function Clients() {
                   {cl.email && <p className="client-card__info-row"><Icon name="mail" /> <a className="qa-link" href={`mailto:${cl.email}`} onClick={e => e.stopPropagation()}>{cl.email}</a></p>}
                   {phone && <p className="client-card__info-row"><Icon name="phone" /> <a className="qa-link" href={telLink(phone)} onClick={e => e.stopPropagation()}>{phone}</a></p>}
                   {cl.address && <p className="client-card__address"><Icon name="pin-map" /> {cl.address}</p>}
+                </div>
+              )}
+
+              {/* Most recent case of this client */}
+              {recent && (
+                <div className="client-card__recent">
+                  <p className="client-card__recent-title">{recent.title}</p>
+                  {(recent.caseNo || recent.court) && (
+                    <p className="client-card__recent-meta">{[recent.caseNo, recent.court].filter(Boolean).join(' · ')}</p>
+                  )}
                 </div>
               )}
 
