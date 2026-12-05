@@ -488,89 +488,112 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
   const beforeRects = useRef(null)
   const openCardId = selectedCase?.id ?? null
 
-  // Arriving with a case already open (e.g. "Open in Cases" on the dashboard): bring that card into view
-  // so there is no scrolling to find it. Waits a moment so the page's own scroll-to-top has finished first
+  // Where the opened card's top should rest: just below the pinned search / filter bar, with a little air so the card's
+  // rounded top edge and border are never tucked under the bar (the bar is taller on a phone, where its rows wrap)
+  // The box the page scrolls in: on desktop the content area (.app-main), on phones the window itself (null)
+  function scrollBoxOf(el) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY
+      if (o === 'auto' || o === 'scroll') return p
+    }
+    return null
+  }
+  // Screen position (from the top of the viewport) where the opened card's top should rest. A pinned bar's offset is
+  // measured inside the scroll box's padding, so the bar's bottom edge = box top + padding + offset + bar height
+  function cardTargetTop(el) {
+    const box = scrollBoxOf(el)
+    const boxTop = box ? box.getBoundingClientRect().top : 0
+    const bar = document.querySelector('.app-main .list-toolbar')
+    const cs = bar ? getComputedStyle(bar) : null
+    if (cs && cs.position === 'sticky') {
+      const pad = box ? (parseFloat(getComputedStyle(box).paddingTop) || 0) : 0
+      return boxTop + pad + (parseFloat(cs.top) || 0) + bar.offsetHeight + 8
+    }
+    return boxTop + 80
+  }
+  const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  // True while the open was a click on a card (not arriving on the page with a case already open)
+  const openedByClick = useRef(false)
+
+  // Brings the opened card into view just below the pinned bar, so the case is read from its top.
+  // Clicking a card scrolls there smoothly, alongside the card opening; arriving with a case already open
+  // (e.g. "Open in Cases" on the dashboard) jumps straight to it so there is no scrolling to find it.
   useEffect(() => {
     if (openCardId == null) return
     let cancelled = false
-    // Brings the opened card's top just below the pinned bar, so the case is read from its top
+    const byClick = openedByClick.current
+    openedByClick.current = false
     const alignCard = el => {
       if (cancelled || !el.isConnected) return
-      // The search / filter bar is pinned to the top and is taller on a phone (search, filters and sort wrap onto
-      // several rows), so the card is scrolled to just below it instead of a fixed distance that would hide its title
-      const bar = document.querySelector('.app-main .list-toolbar')
-      const barStyle = bar ? getComputedStyle(bar) : null
-      const clearance = barStyle && barStyle.position === 'sticky'
-        ? (parseFloat(barStyle.top) || 0) + bar.offsetHeight + 12
-        : 72
-      el.style.scrollMarginTop = `${Math.round(clearance)}px`
-      const top = el.getBoundingClientRect().top
-      if (Math.abs(top - clearance) > 8) {
-        // Jumps straight to the card (no visible scrolling), also when the page's CSS asks for smooth scrolling
-        el.scrollIntoView({ behavior: 'instant', block: 'start' })
+      const target = cardTargetTop(el)
+      const box = scrollBoxOf(el)
+      // scroll-margin is measured from the scroll box's edge
+      el.style.scrollMarginTop = `${Math.round(target - (box ? box.getBoundingClientRect().top : 0))}px`
+      if (Math.abs(el.getBoundingClientRect().top - target) > 4) {
+        el.scrollIntoView({ behavior: byClick && !reduceMotion() ? 'smooth' : 'instant', block: 'start' })
       }
     }
+    // Waits a moment so the page's own scroll-to-top has finished first. After a click, also waits for the
+    // card's opening motion and the smooth scroll to settle, then corrects any small leftover offset
     const t = setTimeout(() => {
       const el = cardEls.current.get(openCardId)
       if (!el) return
-      // The card is still gliding into place while it opens, which skews its measured position: wait for that to end
       const running = el.getAnimations ? el.getAnimations() : []
-      if (running.length) Promise.allSettled(running.map(a => a.finished)).then(() => alignCard(el))
-      else alignCard(el)
+      const settle = byClick ? 200 : 0
+      const go = () => setTimeout(() => alignCard(el), settle)
+      if (running.length) Promise.allSettled(running.map(a => a.finished)).then(go)
+      else go()
     }, 80)
     return () => { cancelled = true; clearTimeout(t) }
   }, [openCardId])
+
+  // Runs one card animation with the browser told to prepare for it, then lets that go again
+  function glide(el, frames, timing) {
+    el.style.willChange = 'transform'
+    const a = el.animate(frames, timing)
+    const done = () => { el.style.willChange = '' }
+    a.onfinish = done
+    a.oncancel = done
+    return a
+  }
 
   function noteCardPositions() {
     const rects = new Map()
     cardEls.current.forEach((el, id) => rects.set(id, el.getBoundingClientRect()))
     beforeRects.current = rects
+    openedByClick.current = true
   }
 
   useLayoutEffect(() => {
     const before = beforeRects.current
     beforeRects.current = null
     if (!before || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const timing = { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+    const timing = { duration: 340, easing: 'cubic-bezier(0.22, 0.8, 0.25, 1)' }
+    const vh = window.innerHeight
+    // Opening a card: start scrolling to its final spot right away, so the page glides along with the card
+    // growing instead of jumping once it has finished
+    const openEl = openCardId != null ? cardEls.current.get(openCardId) : null
+    let scrolling = false
+    if (openEl) {
+      const delta = openEl.getBoundingClientRect().top - cardTargetTop(openEl)
+      if (Math.abs(delta) > 4) { scrolling = true; (scrollBoxOf(openEl) || window).scrollBy({ top: delta, behavior: 'smooth' }) }
+    }
     cardEls.current.forEach((el, id) => {
       const from = before.get(id)
-      if (!from || !el.animate) return
+      // The opened card stays put in the page: the smooth scroll above is its motion
+      if (!from || !el.animate || (id === openCardId && scrolling)) return
       const to = el.getBoundingClientRect()
+      // Cards far off screen (before and after) are not animated: only what can be seen costs any work
+      if (id !== openCardId && (from.bottom < -80 && to.bottom < -80 || from.top > vh + 80 && to.top > vh + 80)) return
       const dx = from.left - to.left
       const dy = from.top - to.top
-      const dw = to.width - from.width
-      const dh = to.height - from.height
-      const resized = Math.abs(dw) > 2 || Math.abs(dh) > 2
-
-      if (!resized) {
-        // Same size: the card just glides to its new place
-        if (!dx && !dy) return
-        el.animate(
-          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
-          timing
-        )
-      } else if (dw >= -2 && dh >= -2) {
-        // Growing (opening): the card is already at its final size, a clip grows from the old box to the full card,
-        // so nothing re-wraps while it opens
-        const right = Math.max(0, dw)
-        const bottom = Math.max(0, dh)
-        el.animate(
-          [
-            { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(0px ${right}px ${bottom}px 0px round 14px)` },
-            { transform: 'translate(0, 0)',             clipPath: 'inset(0px 0px 0px 0px round 14px)' },
-          ],
-          timing
-        )
-      } else {
-        // Shrinking (closing): the card eases from its old size down to the new one
-        el.animate(
-          [
-            { transform: `translate(${dx}px, ${dy}px)`, width: `${from.width}px`, height: `${from.height}px` },
-            { transform: 'translate(0, 0)',             width: `${to.width}px`,   height: `${to.height}px` },
-          ],
-          timing
-        )
-      }
+      // Only a slide (transform) is animated: it runs on the graphics card and costs the page nothing per frame.
+      // Resizing the card itself (clip, width or height) would re-draw or re-lay-out the whole case on every frame.
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+      glide(el,
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+        timing
+      )
     })
   }, [openCardId])
 
@@ -1510,7 +1533,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               key={c.id}
               ref={el => { if (el) cardEls.current.set(c.id, el); else cardEls.current.delete(c.id) }}
               className={`card case-card${expanded ? ' case-card--open' : ''}`}
-              style={{ '--case-accent': STATUS_COLORS[c.status] || '#999', scrollMarginTop: 72 }}
+              style={{ '--case-accent': STATUS_COLORS[c.status] || '#999', scrollMarginTop: 80 }}
               onClick={e => {
                 // Clicks inside the expanded details (or in pop-ups opened from them) never toggle the card
                 if (!e.currentTarget.contains(e.target) || e.target.closest('.case-detail')) return
