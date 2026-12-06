@@ -9,4 +9,8 @@
    ========================================================================== */
 @media (min-width: 1200px) and (max-width: 1919px) and (hover: hover) and (pointer: fine) {
   html { font-size: clamp(12.5px, 0.97vw, 16px); }
+
+  /* Client cards carry a lot of text (name, father's name, phone, address, case titles), so they keep the width they had
+     before the laptop scaling instead of squeezing in an extra column */
+  .clients-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
 }
