@@ -1,3 +1,4 @@
+import { canvasDensity } from '../../utils/canvasScale'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { loadPdfjs } from '../../utils/pdfjsLoader'
 
@@ -72,7 +73,7 @@ function FormPage({ pdf, lib, number, width }) {
         setHeight(Math.floor(viewport.height))
 
         // Sharper picture on high density screens
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const dpr = canvasDensity(width, viewport.height)
         const sharp = page.getViewport({ scale: scale * dpr })
         canvas.width = Math.floor(sharp.width)
         canvas.height = Math.floor(sharp.height)
