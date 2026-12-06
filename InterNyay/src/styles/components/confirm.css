@@ -1,14 +1,14 @@
 /* In-app confirmation dialog (replaces the browser's window.confirm). Imported last so it wins over the generic modal rules */
 .overlay.confirm-overlay { z-index: 980; } /* above every modal and the small-screen sidebar, below the toasts (999) */
 
-.modal.confirm-dialog { max-width: 420px; padding: 1.5rem; }
+.modal.confirm-dialog { max-width: 26.25rem; padding: 1.5rem; }
 
-.confirm-dialog__head { display: flex; align-items: center; gap: 12px; margin-bottom: 0.75rem; }
+.confirm-dialog__head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
 .confirm-dialog__title { margin: 0; min-width: 0; }
 
 .confirm-dialog__icon {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; border-radius: 50%; font-size: var(--fs-lg);
+  width: 2.375rem; height: 2.375rem; border-radius: 50%; font-size: var(--fs-lg);
   background: rgba(201, 168, 76, 0.18); color: #8a6a1c;
 }
 .confirm-dialog__icon--danger { background: rgba(163, 45, 45, 0.12); color: var(--color-critical); }
@@ -20,7 +20,7 @@
 }
 .modal.confirm-dialog .confirm-dialog__actions { margin-top: 1.25rem; }
 
-.btn-danger:focus-visible, .btn-outline:focus-visible, .btn-gold:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+.btn-danger:focus-visible, .btn-outline:focus-visible, .btn-gold:focus-visible { outline: 0.125rem solid var(--color-gold); outline-offset: 0.125rem; }
 
 @media (max-width: 640px) {
   /* The generic small-screen rules turn modals into bottom sheets; keep this one compact */
@@ -30,10 +30,10 @@
 }
 
 /* Small shared leftovers that used to be inline styles */
-.checkbox-label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.checkbox-label { display: flex; align-items: center; gap: 0.375rem; cursor: pointer; }
 .text-error { color: var(--color-critical); }
 
 /* Shown in place of a page the user's plan does not include */
-.upgrade-notice { padding: 4rem 1.5rem; text-align: center; max-width: 480px; margin: 0 auto; }
-.upgrade-notice__title { margin-bottom: 8px; }
+.upgrade-notice { padding: 4rem 1.5rem; text-align: center; max-width: 30rem; margin: 0 auto; }
+.upgrade-notice__title { margin-bottom: 0.5rem; }
 .upgrade-notice__text { color: var(--color-text-muted); }

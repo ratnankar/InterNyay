@@ -31,9 +31,9 @@
 
 @media (max-width: 640px) {
   .modal {
-    --mp-top: 18px;
-    --mp-x: 16px;
-    --mp-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    --mp-top: 1.125rem;
+    --mp-x: 1rem;
+    --mp-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 
   .modal.pdf-modal {
@@ -61,13 +61,13 @@
   }
 
   .modal.modal--loglist {
-    --mp-x: 14px;
+    --mp-x: 0.875rem;
   }
 }
 
 @media (max-width: 380px) {
   .modal.misc-modal {
-    --mp-x: 12px;
+    --mp-x: 0.75rem;
   }
 }
 

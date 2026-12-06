@@ -1,7 +1,7 @@
 /* Clients grid */
 .clients-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.38rem), 1fr));
   gap: 1rem;
 }
 
@@ -13,13 +13,13 @@
 .client-card__header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
 .client-card__avatar {
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -30,13 +30,13 @@
 
 .client-card__name {
   font-size: var(--fs-lg);
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
 }
 
 .client-card__info {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 0.3125rem;
   margin-bottom: 1rem;
 }
 
@@ -54,9 +54,9 @@
 
 .client-card__footer {
   border-top: 1px solid var(--color-bg);
-  padding-top: 10px;
+  padding-top: 0.625rem;
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   flex-wrap: wrap;
   align-items: center;
 }
@@ -71,7 +71,7 @@
 .client-card__relation {
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
-  margin-bottom: 6px;
+  margin-bottom: 0.375rem;
   overflow-wrap: anywhere;
 }
 
@@ -103,8 +103,8 @@
 .add-client-photo {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 4px;
+  gap: 0.875rem;
+  margin-bottom: 0.25rem;
 }
 
 .client-card__avatar img,
@@ -130,19 +130,19 @@
 /* Clients page card spacing */
 .clients-page .client-card { padding: 1.4rem; }
 
-.clients-page .client-card__header { gap: 14px; }
+.clients-page .client-card__header { gap: 0.875rem; }
 
 .clients-page .client-card__avatar {
-  width: 54px;
-  height: 54px;
+  width: 3.375rem;
+  height: 3.375rem;
 }
 
 .clients-page .client-card .badge--corporate,
-.clients-page .client-card .badge--individual { font-size: var(--fs-xs); padding: 3px 11px; }
+.clients-page .client-card .badge--individual { font-size: var(--fs-xs); padding: 0.1875rem 0.6875rem; }
 
-.clients-page .client-card .badge--case-type  { font-size: var(--fs-sm);   padding: 3px 11px; }
+.clients-page .client-card .badge--case-type  { font-size: var(--fs-sm);   padding: 0.1875rem 0.6875rem; }
 
-.clients-page .client-card__info { gap: 7px; }
+.clients-page .client-card__info { gap: 0.4375rem; }
 
 @media (max-width: 400px) {
   .clients-grid {

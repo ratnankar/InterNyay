@@ -1,5 +1,5 @@
 .hearings-panel > .hearing-card {
-  margin-top: 12px;
+  margin-top: 0.75rem;
 }
 
 .hearings-panel > .hearings-court + .hearing-card {
@@ -10,7 +10,7 @@
   position: relative;
   background: var(--color-surface);
   border: var(--border-default);
-  border-radius: 14px;
+  border-radius: 0.875rem;
   box-shadow: var(--shadow-sm);
   padding: 0;
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
@@ -21,8 +21,8 @@
 }
 
 .hearing-card > .hearing-row {
-  padding: 14px 16px;
-  border-radius: 13px;
+  padding: 0.875rem 1rem;
+  border-radius: 0.8125rem;
 }
 
 .hearing-card--misc {
@@ -51,7 +51,7 @@
 }
 
 @keyframes hearing-detail-fade {
-  from { opacity: 0; transform: translateY(-4px); }
+  from { opacity: 0; transform: translateY(-0.25rem); }
   to   { opacity: 1; transform: none; }
 }
 
@@ -65,32 +65,32 @@
 .hearing-card--expanded .hearing-row__caret { color: var(--sk-blue, #16386f); }
 
 .hearing-card--expanded > .hearing-row {
-  border-radius: 13px 13px 0 0;
+  border-radius: 0.8125rem 0.8125rem 0 0;
 }
 
 .hearing-card__detail {
-  padding: 12px 16px 16px;
+  padding: 0.75rem 1rem 1rem;
 }
 
 @media (max-width: 640px) {
   .hearings-panel {
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .hearing-card {
-    border-radius: 14px;
+    border-radius: 0.875rem;
   }
 
   .hearing-card > .hearing-row {
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .hearing-card--expanded {
     padding: 0;
-    border-radius: 14px;
+    border-radius: 0.875rem;
   }
 
   .hearing-card__detail {
-    padding: 10px 12px 12px;
+    padding: 0.625rem 0.75rem 0.75rem;
   }
 }

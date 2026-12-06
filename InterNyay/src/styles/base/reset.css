@@ -57,12 +57,12 @@ img {
 }
 
 /* Custom scrollbar */
-::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar        { width: 0.375rem; height: 0.375rem; }
 ::-webkit-scrollbar-track  { background: transparent; }
-::-webkit-scrollbar-thumb  { background: #b8c4d6; border-radius: 3px; }
+::-webkit-scrollbar-thumb  { background: #b8c4d6; border-radius: 0.1875rem; }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-gold); }
 
 /* Keep the scrollbar clear of rounded corners: inside pop-ups, lists, cards and drawers the track starts and ends
    a little in from the edge, so the bar no longer pokes out past the curve. The page's own scrollbar is left as it is */
-:not(html)::-webkit-scrollbar-track:vertical   { margin: 14px 0; }
-:not(html)::-webkit-scrollbar-track:horizontal { margin: 0 14px; }
+:not(html)::-webkit-scrollbar-track:vertical   { margin: 0.875rem 0; }
+:not(html)::-webkit-scrollbar-track:horizontal { margin: 0 0.875rem; }

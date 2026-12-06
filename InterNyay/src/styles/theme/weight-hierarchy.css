@@ -12,7 +12,7 @@
 
    Rule of thumb: the more often a control is the thing you came to click, the heavier it is.
    State is shown with colour or fill, never with weight, so tabs, pills and switches do not change width when pressed.
-   Sizes: on desktop the Level 1 buttons stay at 15px; everything else steps down to 14px or 13px.
+   Sizes: on desktop the Level 1 buttons stay at 0.9375rem; everything else steps down to 0.875rem or 0.8125rem.
    ========================================================================== */
 
 :root {
@@ -197,8 +197,8 @@ select.form-input, .dropdown__input, .doc-filter-select, .form-input.dropdown__i
 :is(.admin__table, .qa-table, .fee-summary__table) td { font-weight: var(--w-regular); }
 
 /* ==========================================================================
-   Desktop sizes that go with the weights: only the main page buttons keep the largest text (15px).
-   Fields, search boxes, dialog buttons and toolbar controls step down to 14px, small buttons to 13px.
+   Desktop sizes that go with the weights: only the main page buttons keep the largest text (0.9375rem).
+   Fields, search boxes, dialog buttons and toolbar controls step down to 0.875rem, small buttons to 0.8125rem.
    Heights are not touched here, so rows of controls still line up.
    ========================================================================== */
 @media (min-width: 769px) and (hover: hover) and (pointer: fine) {

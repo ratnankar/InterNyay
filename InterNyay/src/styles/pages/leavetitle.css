@@ -11,7 +11,7 @@
 }
 /* Same gold fade-out line as the page title bar (see .page-header::after in appskin.css) */
 .leave-cal__day-panel .leave-cal__day-title::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; pointer-events: none;
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.1875rem; border-radius: 0.1875rem; pointer-events: none;
   background: linear-gradient(90deg, #c9a84c 0%, rgba(201, 168, 76, 0.55) 40%, rgba(201, 168, 76, 0) 100%);
 }
 .leave-cal__day-panel .leave-cal__day-title + * { margin-top: 0; }

@@ -1,7 +1,7 @@
 .hearing-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   vertical-align: middle;
   max-width: 100%;
 }
@@ -13,7 +13,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: 1.75rem;
   min-height: 0;
   margin: 0;
   font-family: var(--font-body);
@@ -24,10 +24,10 @@
 }
 
 .hearing-link .hearing-link__join {
-  gap: 6px;
-  padding: 0 12px 0 9px;
+  gap: 0.375rem;
+  padding: 0 0.75rem 0 0.5625rem;
   border: 1px solid rgba(201, 168, 76, 0.65);
-  border-radius: 999px;
+  border-radius: 62.44rem;
   background: var(--color-gold-light);
   color: var(--color-navy);
   font-weight: 600;
@@ -36,8 +36,8 @@
 }
 
 .hearing-link .hearing-link__join .icon {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   color: var(--color-navy);
 }
 
@@ -49,7 +49,7 @@
 }
 
 .hearing-link .hearing-link__copy {
-  width: 28px;
+  width: 1.75rem;
   padding: 0;
   border: 1px solid var(--color-gold-border);
   border-radius: 50%;
@@ -58,8 +58,8 @@
 }
 
 .hearing-link .hearing-link__copy .icon {
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .hearing-link .hearing-link__copy:hover {
@@ -76,8 +76,8 @@
 
 .hearing-link .hearing-link__join:focus-visible,
 .hearing-link .hearing-link__copy:focus-visible {
-  outline: 2px solid var(--color-navy);
-  outline-offset: 2px;
+  outline: 0.125rem solid var(--color-navy);
+  outline-offset: 0.125rem;
 }
 
 .hearing-link__status {
@@ -93,7 +93,7 @@
 }
 
 .hearing-row__vc .hearing-link {
-  margin-left: 4px;
+  margin-left: 0.25rem;
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -101,7 +101,7 @@
   .hearing-link .hearing-link__copy::after {
     content: '';
     position: absolute;
-    inset: -6px -3px;
+    inset: -0.375rem -0.1875rem;
   }
 }
 

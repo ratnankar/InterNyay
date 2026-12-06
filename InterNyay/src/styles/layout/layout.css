@@ -47,11 +47,11 @@
 .sidebar {
   --sidebar-fs: 0.9375rem; 
 
-  flex: 0 0 240px;
+  flex: 0 0 15rem;
   flex-shrink: 0;
-  width: 240px;
-  min-width: 240px;
-  max-width: 240px;
+  width: 15rem;
+  min-width: 15rem;
+  max-width: 15rem;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -61,7 +61,7 @@
 }
 
 .sidebar__brand-row {
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
 }
 
 /* The logo is a button that opens the dashboard, so it must look like plain text and an icon */
@@ -76,7 +76,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.brand-link:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; border-radius: 4px; }
+.brand-link:focus-visible { outline: 0.125rem solid var(--color-gold); outline-offset: 0.1875rem; border-radius: 0.25rem; }
 
 .sidebar__brand-name {
   font-family: var(--font-heading);
@@ -88,7 +88,7 @@
 .sidebar__brand-tag {
   color: var(--color-gold);
   font-size: var(--fs-xs);
-  letter-spacing: 2px;
+  letter-spacing: 0.125rem;
 }
 
 .sidebar__nav {
@@ -98,10 +98,10 @@
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
   cursor: pointer;
   font-size: var(--sidebar-fs);
-  margin-bottom: 2px;
+  margin-bottom: 0.125rem;
   font-family: var(--font-body);
   border: none;
   background: transparent;
@@ -114,7 +114,7 @@
 
 .nav-item__icon {
   font-size: var(--sidebar-fs);
-  width: 23px;
+  width: 1.438rem;
   flex-shrink: 0;
 }
 
@@ -128,8 +128,8 @@
 .sidebar__user-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px;
+  gap: 0.625rem;
+  padding: 0.5rem;
   cursor: pointer;
 }
 
@@ -149,8 +149,8 @@
 }
 
 .sidebar__avatar {
-  width: 39px;
-  height: 39px;
+  width: 2.438rem;
+  height: 2.438rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -199,11 +199,11 @@
 
 .sidebar__user-caret {
   flex: none;
-  width: 7px;
-  height: 7px;
-  margin: 0 4px 2px 0;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: 0 0.25rem 0.125rem 0;
   border: solid rgba(255, 255, 255, 0.55);
-  border-width: 2px 2px 0 0;
+  border-width: 0.125rem 0.125rem 0 0;
   transform: rotate(-45deg);          
   transition: transform 0.15s;
 }
@@ -245,14 +245,14 @@
   .topbar {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 0.75rem;
     position: sticky;
     top: 0;
     left: 0;
     right: 0;
     z-index: 90;
-    height: 56px;
-    padding: 0 16px;
+    height: 3.5rem;
+    padding: 0 1rem;
     padding-top: env(safe-area-inset-top, 0px);
   }
 
@@ -260,7 +260,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
+    gap: 0.25rem;
     border: none;
     background: transparent;
     cursor: pointer;
@@ -269,15 +269,15 @@
 
   .topbar__hamburger span {
     display: block;
-    width: 22px;
-    height: 2px;
-    border-radius: 2px;
+    width: 1.375rem;
+    height: 0.125rem;
+    border-radius: 0.125rem;
   }
 
   .topbar__brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 0.5rem;
     font-family: var(--font-heading);
     font-size: var(--fs-lg);
     font-weight: 700;
@@ -311,8 +311,8 @@
     align-items: center;
     justify-content: center;
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 0.75rem;
+    right: 0.75rem;
     border: none;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.08);
@@ -331,7 +331,7 @@
 
   .page-header {
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 0.625rem;
     margin-bottom: 1.25rem;
   }
 
@@ -349,7 +349,7 @@
   .sidebar {
     width: 74vw;
     min-width: 0;
-    max-width: 270px;
+    max-width: 16.88rem;
     flex-basis: auto;
   }
 }
@@ -367,13 +367,13 @@
 
 .page-header--top .btn-gold,
 .page-header--top .btn-outline {
-  margin-top: 2px;
+  margin-top: 0.125rem;
 }
 
 .page-header__actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .page-title {
@@ -381,18 +381,18 @@
 }
 
 .page-subtitle {
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 
 /* Duotone account pop-up (Profile, My Plan, Contact Us): navy panel, gold icons on a soft gold tile (no icon shadow) */
 .sidebar__user-menu {
-  padding: 5px; gap: 2px;
+  padding: 0.3125rem; gap: 0.125rem;
   background: linear-gradient(170deg, var(--color-navy-mid) 0%, var(--color-navy) 80%);
   border: 1px solid rgba(201, 168, 76, 0.25);
 }
-.sidebar__user-menu-item { padding: 7px 10px; gap: 10px; }
+.sidebar__user-menu-item { padding: 0.4375rem 0.625rem; gap: 0.625rem; }
 .sidebar__user-menu-item .nav-item__icon {
-  width: 29px; height: 29px; border-radius: 8px;
+  width: 1.812rem; height: 1.812rem; border-radius: 0.5rem;
   color: var(--color-gold); background: rgba(201, 168, 76, 0.14);
 }
 .sidebar__user-menu-item .nav-item__icon .icon { width: 1.25em; height: 1.25em; }
@@ -401,16 +401,16 @@
 
 /* Unread-reply badge inside the account pop-up and on the account row */
 .sidebar__user-menu-item.is-active .nav-item__badge { background: var(--color-navy); color: var(--color-gold); }
-.sidebar__user-row .nav-item__badge { margin-left: 0; margin-right: 2px; }
+.sidebar__user-row .nav-item__badge { margin-left: 0; margin-right: 0.125rem; }
 
 /* Switch account section of the account pop-up */
-.sidebar__user-menu-sep { height: 1px; margin: 4px 6px; background: rgba(201, 168, 76, 0.2); }
+.sidebar__user-menu-sep { height: 1px; margin: 0.25rem 0.375rem; background: rgba(201, 168, 76, 0.2); }
 .sidebar__user-menu-label {
-  margin: 2px 10px 2px; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
+  margin: 0.125rem 0.625rem 0.125rem; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
   color: rgba(255, 255, 255, 0.45);
 }
-.sidebar__user-menu-item--account { padding: 6px 10px; }
-.sidebar__user-menu-item--account .sidebar__avatar { flex: none; width: 31px; height: 31px; }
+.sidebar__user-menu-item--account { padding: 0.375rem 0.625rem; }
+.sidebar__user-menu-item--account .sidebar__avatar { flex: none; width: 1.938rem; height: 1.938rem; }
 .sidebar__account-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .sidebar__account-name,
 .sidebar__account-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -425,7 +425,7 @@
    side spacing, so "Add another account" fits whole. The dots (…) only appear when a label is really longer than the space */
 .sidebar__user-menu { left: -0.5rem; right: -0.5rem; }
 .sidebar__user-menu-item,
-.sidebar__user-menu-item--account { padding-left: 8px; padding-right: 8px; gap: 8px; }
+.sidebar__user-menu-item--account { padding-left: 0.5rem; padding-right: 0.5rem; gap: 0.5rem; }
 /* Sidebar entries are real links (so they can open in a new tab): same look as the buttons they replaced */
 a.nav-item,
 a.brand-link,
@@ -436,7 +436,7 @@ a.sidebar__user-menu-item { text-decoration: none; box-sizing: border-box; }
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 0.1875rem;
   background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
   background-size: 40% 100%;
   background-repeat: no-repeat;

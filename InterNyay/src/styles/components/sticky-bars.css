@@ -1,6 +1,6 @@
 /* Sticky bars: the search box, filter and sort row of every list page stays in view while the page scrolls.
    Desktop: the page scrolls inside .app-main, so the bar sticks to its top edge.
-   Phones and tablets (860px and below): the whole window scrolls and the top bar (56px) is itself sticky, so the bar sticks just below it.
+   Phones and tablets (53.75rem and below): the whole window scrolls and the top bar (3.5rem) is itself sticky, so the bar sticks just below it.
    Modal windows have their own sticky header, toolbar and button rows (sticky-windows.css). */
 :root {
   --sticky-gap: 0.75rem;
@@ -10,7 +10,7 @@
 
 @media (max-width: 860px) {
   /* Window scroll: the offset is measured from the screen edge, below the 56px top bar */
-  :root { --sticky-top: calc(56px + var(--sticky-gap)); }
+  :root { --sticky-top: calc(3.5rem + var(--sticky-gap)); }
 
   /* overflow-x: hidden turns .app-main into its own (non scrolling) scroll box, and a sticky bar then sticks to that box
      instead of the window. clip cuts off the sideways overflow the same way without making a scroll box. */
@@ -50,7 +50,7 @@
   top: calc(-1 * var(--sticky-gap) - 1px);
   left: -1px;
   right: -1px;
-  height: calc(var(--sticky-gap) + 24px);
+  height: calc(var(--sticky-gap) + 1.5rem);
   background-image: var(--sk-canvas-image);
   background-color: var(--sk-page, #f4f7fb);
   background-attachment: fixed;
@@ -61,8 +61,8 @@
   box-sizing: border-box;
   background: #fff;
   border: 1px solid #cbd5e4;
-  border-radius: var(--lc-radius, 14px);
-  box-shadow: 0 6px 14px -8px rgba(15, 30, 60, 0.25);
+  border-radius: var(--lc-radius, 0.875rem);
+  box-shadow: 0 0.375rem 0.875rem -0.5rem rgba(15, 30, 60, 0.25);
 }
 
 /* No page-colour shadow strip behind the bars: it showed up as a pale band around the search box. The bars stick flush

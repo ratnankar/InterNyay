@@ -20,8 +20,8 @@ pre, code {
   text-overflow: ellipsis;
 }
 
-.form-input.form-input--prefix { padding-left: 28px; }
-.opposing-field { padding-right: 36px; }
+.form-input.form-input--prefix { padding-left: 1.75rem; }
+.opposing-field { padding-right: 2.25rem; }
 .lp-btn { white-space: nowrap; }
 
 @supports (height: 100dvh) {
@@ -44,7 +44,7 @@ pre, code {
   }
 
   .legal-fill-page .modal.pdf-modal.pdf-modal--fill {
-    --fill-h: calc(100dvh - 12px);
+    --fill-h: calc(100dvh - 0.75rem);
   }
 
   .modal.pdf-field-editor {
@@ -56,7 +56,7 @@ pre, code {
   }
 
   .chat__panel {
-    max-height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 3rem);
   }
 
   .sidebar__user-menu {
@@ -79,23 +79,23 @@ pre, code {
 
 @media (min-width: 641px) {
   .form-template-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
   }
 
   .admin-analytics {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr));
   }
 
   .qa-cards {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.25rem), 1fr));
   }
 
   .judge-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
   }
 
   .clients-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.38rem), 1fr));
   }
 }
 
@@ -114,25 +114,25 @@ pre, code {
   }
 
   .topbar {
-    padding-left: max(12px, env(safe-area-inset-left, 0px));
-    padding-right: max(12px, env(safe-area-inset-right, 0px));
-    height: calc(48px + env(safe-area-inset-top, 0px));
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+    height: calc(3rem + env(safe-area-inset-top, 0px));
   }
 
   .topbar__hamburger {
-    width: 40px;
-    height: 40px;
-    margin-left: -6px;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-left: -0.375rem;
   }
 
   .sidebar__close {
-    width: 36px;
-    height: 36px;
+    width: 2.25rem;
+    height: 2.25rem;
   }
 
   .nav-item,
   .sidebar__user-menu-item {
-    min-height: 40px;
+    min-height: 2.5rem;
   }
 
   .sidebar {
@@ -141,7 +141,7 @@ pre, code {
   }
 
   .sidebar.sidebar--open {
-    box-shadow: 4px 0 24px rgba(10, 22, 40, 0.35);
+    box-shadow: 0.25rem 0 1.5rem rgba(10, 22, 40, 0.35);
   }
 
   .sidebar:not(.sidebar--open) {
@@ -186,7 +186,7 @@ pre, code {
   }
 
   .admin-bar {
-    grid-template-columns: minmax(70px, 110px) 1fr 32px;
+    grid-template-columns: minmax(4.375rem, 6.875rem) 1fr 2rem;
   }
 
   .pdf-field-editor__body {
@@ -208,7 +208,7 @@ pre, code {
   .documents__header {
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 10px;
+    gap: 0.625rem;
   }
 
   .documents__header-actions {
@@ -253,12 +253,12 @@ pre, code {
 @media (pointer: coarse) {
   .picker__option,
   .dropdown__search-btn {
-    min-height: 40px;
+    min-height: 2.5rem;
   }
 
   .admin__tab,
   .courts-row__action {
-    min-height: 34px;
+    min-height: 2.125rem;
   }
 }
 
@@ -282,12 +282,12 @@ pre, code {
     --fs-2xl: 1.25rem;
     --fs-3xl: 1.375rem;
     --fs-4xl: 1.5rem;
-    --space-md: 10px;
-    --space-lg: 14px;
-    --space-xl: 16px;
-    --space-2xl: 20px;
-    --cal-day-size: 34px;
-    --ctl-h: 38px;
+    --space-md: 0.625rem;
+    --space-lg: 0.875rem;
+    --space-xl: 1rem;
+    --space-2xl: 1.25rem;
+    --cal-day-size: 2.125rem;
+    --ctl-h: 2.375rem;
     --grad-surface: #ffffff;
     --grad-surface-glow: #ffffff;
     --shadow-sm: none;
@@ -354,10 +354,10 @@ pre, code {
   }
 
   .app-main {
-    padding-top: 14px;
-    padding-bottom: 24px;
-    padding-left: max(14px, env(safe-area-inset-left, 0px));
-    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    padding-top: 0.875rem;
+    padding-bottom: 1.5rem;
+    padding-left: max(0.875rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.875rem, env(safe-area-inset-right, 0px));
   }
 
   .app-main--chat {
@@ -367,8 +367,8 @@ pre, code {
   .page-header {
     flex-wrap: nowrap;
     align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
   }
 
   .page-header > :first-child {
@@ -385,7 +385,7 @@ pre, code {
   .page-header__actions {
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .page-title {
@@ -406,7 +406,7 @@ pre, code {
   }
 
   .page-subtitle {
-    margin-top: 4px;
+    margin-top: 0.25rem;
     font-size: var(--fs-sm);
     line-height: 1.4;
   }
@@ -418,41 +418,41 @@ pre, code {
   .btn-gold,
   .btn-outline,
   .btn-danger {
-    min-height: 38px;
-    padding: 8px 16px;
+    min-height: 2.375rem;
+    padding: 0.5rem 1rem;
     font-size: 0.8125rem;
     line-height: 1.2;
-    border-radius: 10px;
+    border-radius: 0.625rem;
   }
 
   .btn-outline--sm {
-    min-height: 32px;
-    padding: 5px 12px;
+    min-height: 2rem;
+    padding: 0.3125rem 0.75rem;
     font-size: var(--fs-sm);
   }
 
   .btn-icon {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
     font-size: var(--fs-lg);
   }
 
   .badge {
-    padding: 3px 10px;
+    padding: 0.1875rem 0.625rem;
     font-size: var(--fs-xs);
   }
 
   .card {
-    padding: 14px;
+    padding: 0.875rem;
   }
 
   .stat-card {
     min-height: 0;
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .stat-card__label {
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
     font-size: var(--fs-xs);
     letter-spacing: 0.03em;
     line-height: 1.25;
@@ -466,13 +466,13 @@ pre, code {
   .txn-summary-row,
   .todo-stats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 16px;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
   }
 
   .admin__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 0.625rem;
   }
 
   .admin__stat-label {
@@ -489,15 +489,15 @@ pre, code {
   }
 
   .form-label {
-    margin-bottom: 5px;
+    margin-bottom: 0.3125rem;
     font-size: var(--fs-xs);
     letter-spacing: 0.04em;
   }
 
   .form-input {
-    padding: 9px 12px;
+    padding: 0.5625rem 0.75rem;
     font-size: var(--fs-base);
-    border-radius: 10px;
+    border-radius: 0.625rem;
   }
 
   .dropdown__input {
@@ -516,7 +516,7 @@ pre, code {
   .court-history-editor__form,
   .calc-details-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .form-grid-full,
@@ -527,8 +527,8 @@ pre, code {
 
   .form-actions {
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 16px;
+    gap: 0.625rem;
+    margin-top: 1rem;
   }
 
   .form-actions button {
@@ -538,7 +538,7 @@ pre, code {
   .client-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .client-form > * {
@@ -557,18 +557,18 @@ pre, code {
   .add-client-photo {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .add-client-photo .profile-card__avatar {
-    width: 56px;
-    height: 56px;
+    width: 3.5rem;
+    height: 3.5rem;
     flex: 0 0 auto;
   }
 
   .client-section {
-    padding: 12px;
-    margin-bottom: 14px;
+    padding: 0.75rem;
+    margin-bottom: 0.875rem;
   }
 
   .client-selected {
@@ -576,7 +576,7 @@ pre, code {
   }
 
   .client-selected__info {
-    min-width: calc(100% - 50px);
+    min-width: calc(100% - 3.125rem);
   }
 
   .upload-dropzone {
@@ -595,14 +595,14 @@ pre, code {
     height: auto;
     max-height: 92vh;
     max-height: 92dvh;
-    padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    border-radius: 18px 18px 0 0;
+    padding: 1.125rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 1.125rem 1.125rem 0 0;
     overscroll-behavior: contain;
   }
 
   .modal__header {
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
   }
 
   .modal__title {
@@ -644,9 +644,9 @@ pre, code {
   .case-filters {
     flex-wrap: nowrap;
     overflow-x: auto;
-    gap: 8px;
-    margin: 0 -14px 14px;
-    padding: 0 14px 2px;
+    gap: 0.5rem;
+    margin: 0 -0.875rem 0.875rem;
+    padding: 0 0.875rem 0.125rem;
     scrollbar-width: none;
   }
 
@@ -657,7 +657,7 @@ pre, code {
   .case-filter-btn,
   .qa-filter-btn {
     flex: 0 0 auto;
-    padding: 6px 14px;
+    padding: 0.375rem 0.875rem;
     font-size: 0.8125rem;
     white-space: nowrap;
   }
@@ -665,8 +665,8 @@ pre, code {
   .list-toolbar,
   .doc-filter-row,
   .todo-filter-bar {
-    gap: 8px;
-    margin-bottom: 14px;
+    gap: 0.5rem;
+    margin-bottom: 0.875rem;
   }
 
   .list-toolbar .doc-search-wrap,
@@ -677,18 +677,18 @@ pre, code {
 
   .doc-search-wrap .doc-search-input,
   .form-input.doc-search-input {
-    padding-left: 36px;
-    padding-right: 30px;
+    padding-left: 2.25rem;
+    padding-right: 1.875rem;
   }
 
   .doc-search-icon {
-    left: 12px;
+    left: 0.75rem;
   }
 
   .sort-control {
     flex: 1 1 0;
     min-width: 0;
-    gap: 6px;
+    gap: 0.375rem;
   }
 
   .sort-control .dropdown,
@@ -719,14 +719,14 @@ pre, code {
   .fee-type-toggle:not(.case-parties__toggle) {
     display: flex;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .fee-type-toggle:not(.case-parties__toggle) .fee-type-btn {
     flex: 1 1 0;
     min-width: 0;
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
     text-align: center;
     white-space: nowrap;
     font-size: var(--fs-sm);
@@ -735,7 +735,7 @@ pre, code {
   .case-parties__toggle {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 0.5rem;
     width: 100%;
   }
 
@@ -759,20 +759,20 @@ pre, code {
   .dashboard__grid,
   .dashboard__main,
   .dashboard__side {
-    gap: 16px;
+    gap: 1rem;
   }
 
   .hearings-panel {
-    padding: 14px;
+    padding: 0.875rem;
   }
 
   .hearings-panel__header {
-    gap: 8px;
-    margin-bottom: 4px;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
   }
 
   .hearings-panel__count {
-    padding: 4px 12px;
+    padding: 0.25rem 0.75rem;
     font-size: var(--fs-sm);
     white-space: nowrap;
   }
@@ -789,17 +789,17 @@ pre, code {
   .hearing-row {
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 8px 12px;
-    padding: 14px 0;
+    gap: 0.5rem 0.75rem;
+    padding: 0.875rem 0;
     border-radius: 0;
   }
 
   .hearing-row__bar {
-    min-height: 36px;
+    min-height: 2.25rem;
   }
 
   .hearing-row__body {
-    flex: 1 1 160px;
+    flex: 1 1 10rem;
     min-width: 0;
   }
 
@@ -807,7 +807,7 @@ pre, code {
     flex: 0 0 auto;
     justify-content: flex-end;
     margin-left: auto;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .hearing-row__title {
@@ -816,11 +816,11 @@ pre, code {
   }
 
   .hearing-row__heading {
-    gap: 6px 8px;
+    gap: 0.375rem 0.5rem;
   }
 
   .hearing-row__heading .badge {
-    padding: 2px 9px;
+    padding: 0.125rem 0.5625rem;
     font-size: var(--fs-xs);
   }
 
@@ -840,47 +840,47 @@ pre, code {
   .hearing-row__court-no,
   .hearing-row__cause-list-no,
   .hearing-row__file-no {
-    padding: 2px 10px;
+    padding: 0.125rem 0.625rem;
     font-size: var(--fs-sm);
   }
 
   .hearing-row__chips {
-    gap: 6px 8px;
-    margin-top: 6px;
+    gap: 0.375rem 0.5rem;
+    margin-top: 0.375rem;
   }
 
   .hearing-row__meta,
   .hearing-row__judge,
   .hearing-row__vc,
   .hearing-row__leave {
-    margin-top: 4px;
+    margin-top: 0.25rem;
     font-size: var(--fs-sm);
   }
 
   .hearing-card--expanded {
-    padding: 0 12px;
-    border-radius: 12px;
+    padding: 0 0.75rem;
+    border-radius: 0.75rem;
     background: var(--color-surface-alt);
   }
 
   .hearing-card__detail {
-    padding: 0 0 12px;
+    padding: 0 0 0.75rem;
   }
 
   .hearing-card__footer {
-    gap: 8px;
-    margin-top: 10px;
-    padding-top: 10px;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+    padding-top: 0.625rem;
   }
 
   .hearings-panel .btn-outline--sm {
-    padding: 5px 12px;
+    padding: 0.3125rem 0.75rem;
     font-size: var(--fs-sm);
   }
 
   .hearing-entry {
     flex-direction: column;
-    gap: 4px;
+    gap: 0.25rem;
   }
 
   .hearing-entry__date {
@@ -901,11 +901,11 @@ pre, code {
   }
 
   .calendar {
-    padding: 14px;
+    padding: 0.875rem;
   }
 
   .calendar__header {
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
   }
 
   .calendar__month-label {
@@ -913,25 +913,25 @@ pre, code {
   }
 
   .calendar__days-grid {
-    gap: 2px;
+    gap: 0.125rem;
   }
 
   .calendar__legend {
-    gap: 6px 12px;
+    gap: 0.375rem 0.75rem;
     font-size: var(--fs-xs);
   }
 
   .case-list {
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .card.case-card {
-    padding: 14px;
+    padding: 0.875rem;
   }
 
   .case-card__header {
     flex-direction: column;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .case-card__left {
@@ -939,20 +939,20 @@ pre, code {
   }
 
   .case-card__meta-row {
-    gap: 8px;
-    margin-bottom: 6px;
+    gap: 0.5rem;
+    margin-bottom: 0.375rem;
   }
 
   .case-card__title {
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
     font-size: 1.0625rem;
     line-height: 1.3;
   }
 
   .case-summary-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-    row-gap: 10px;
+    column-gap: 1rem;
+    row-gap: 0.625rem;
     margin-top: 0;
   }
 
@@ -986,8 +986,8 @@ pre, code {
 
   .case-card__hearing {
     width: 100%;
-    margin-top: 12px;
-    padding-top: 12px;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
     border-top: var(--hairline);
   }
 
@@ -1001,7 +1001,7 @@ pre, code {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 4px 12px;
+    gap: 0.25rem 0.75rem;
     text-align: left;
   }
 
@@ -1015,7 +1015,7 @@ pre, code {
 
   .case-card__hearing-date {
     margin-top: 0;
-    padding: 2px 10px;
+    padding: 0.125rem 0.625rem;
     font-size: var(--fs-sm);
   }
 
@@ -1023,7 +1023,7 @@ pre, code {
     display: table;
     table-layout: fixed;
     width: 100%;
-    margin-top: 10px;
+    margin-top: 0.625rem;
   }
 
   .case-fields tbody {
@@ -1037,7 +1037,7 @@ pre, code {
   .case-fields th,
   .case-fields td {
     display: table-cell;
-    padding: 8px 6px;
+    padding: 0.5rem 0.375rem;
     border: none;
     border-bottom: var(--hairline);
     background: none;
@@ -1065,20 +1065,20 @@ pre, code {
   }
 
   .case-fields__section-title {
-    margin-top: 14px;
+    margin-top: 0.875rem;
     font-size: var(--fs-xs);
   }
 
   .card.case-card .case-detail,
   .case-card .case-detail {
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .case-status {
     display: flex;
     flex-wrap: wrap;
     width: 100%;
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .case-status__group {
@@ -1092,7 +1092,7 @@ pre, code {
 
   .case-status__option {
     margin: 0;
-    padding: 8px 4px;
+    padding: 0.5rem 0.25rem;
     min-width: 0;
     border-left: none;
     box-shadow: inset 1px 0 0 var(--color-gold-border), inset 0 1px 0 var(--color-gold-border);
@@ -1108,10 +1108,10 @@ pre, code {
   .case-detail__actions-right {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 0.625rem;
     width: 100%;
     margin-left: 0;
-    margin-top: 10px;
+    margin-top: 0.625rem;
   }
 
   .case-detail__actions-right > * {
@@ -1130,18 +1130,18 @@ pre, code {
 
   .wa-days-toggle__btn {
     flex: 1 1 0;
-    padding-left: 8px;
-    padding-right: 8px;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
 
   .exp-card__head {
-    padding: 12px;
-    gap: 10px;
+    padding: 0.75rem;
+    gap: 0.625rem;
   }
 
   .exp-card__avatar {
-    width: 32px;
-    height: 32px;
+    width: 2rem;
+    height: 2rem;
   }
 
   .exp-card__primary {
@@ -1153,36 +1153,36 @@ pre, code {
   }
 
   .exp-card__body {
-    padding: 4px 12px 12px;
-    gap: 10px;
+    padding: 0.25rem 0.75rem 0.75rem;
+    gap: 0.625rem;
   }
 
   .clients-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .clients-page .client-card,
   .card.client-card {
-    padding: 14px;
+    padding: 0.875rem;
   }
 
   .clients-page .client-card__header,
   .client-card__header {
-    gap: 12px;
-    margin-bottom: 10px;
+    gap: 0.75rem;
+    margin-bottom: 0.625rem;
     align-items: center;
   }
 
   .clients-page .client-card__avatar,
   .client-card .client-card__avatar {
-    width: 42px;
-    height: 42px;
+    width: 2.625rem;
+    height: 2.625rem;
   }
 
   .client-card__name,
   .clients-page .client-card__name {
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
     font-size: var(--fs-md);
     overflow-wrap: anywhere;
   }
@@ -1190,14 +1190,14 @@ pre, code {
   .clients-page .client-card .badge--corporate,
   .clients-page .client-card .badge--individual,
   .clients-page .client-card .badge--case-type {
-    padding: 2px 9px;
+    padding: 0.125rem 0.5625rem;
     font-size: var(--fs-xs);
   }
 
   .clients-page .client-card__info,
   .client-card__info {
-    gap: 4px;
-    margin-bottom: 10px;
+    gap: 0.25rem;
+    margin-bottom: 0.625rem;
   }
 
   .client-card__info-row,
@@ -1207,8 +1207,8 @@ pre, code {
   }
 
   .client-card__footer {
-    padding-top: 10px;
-    gap: 6px;
+    padding-top: 0.625rem;
+    gap: 0.375rem;
   }
 
   .client-card__case-count {
@@ -1216,35 +1216,35 @@ pre, code {
   }
 
   .client-detail__header {
-    gap: 10px;
+    gap: 0.625rem;
   }
 
   .client-detail__header > .btn-outline {
-    padding: 5px 12px;
+    padding: 0.3125rem 0.75rem;
     font-size: var(--fs-sm);
   }
 
   .client-card__avatar--lg {
-    width: 52px;
-    height: 52px;
+    width: 3.25rem;
+    height: 3.25rem;
   }
 
   .qa-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: 0.625rem;
+    margin-bottom: 1rem;
   }
 
   .qa-card {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    padding: 14px;
+    gap: 0.625rem;
+    padding: 0.875rem;
   }
 
   .qa-card .qa-card__icon {
-    width: 38px;
-    height: 38px;
+    width: 2.375rem;
+    height: 2.375rem;
     font-size: var(--fs-xl);
   }
 
@@ -1260,12 +1260,12 @@ pre, code {
 
   .qa-panel {
     border-radius: var(--border-radius-lg);
-    scroll-margin-top: calc(60px + env(safe-area-inset-top, 0px));
+    scroll-margin-top: calc(3.75rem + env(safe-area-inset-top, 0px));
   }
 
   .qa-panel__header {
-    gap: 10px;
-    padding: 12px 14px;
+    gap: 0.625rem;
+    padding: 0.75rem 0.875rem;
   }
 
   .qa-panel__icon {
@@ -1277,23 +1277,23 @@ pre, code {
   }
 
   .qa-panel__sub {
-    margin-top: 2px;
+    margin-top: 0.125rem;
     font-size: var(--fs-xs);
     line-height: 1.3;
   }
 
   .qa-panel__body {
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .qa-row {
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 0.625rem;
+    padding: 0.625rem 0.75rem;
   }
 
   .qa-section-header {
     font-size: var(--fs-xs);
-    margin-bottom: 8px;
+    margin-bottom: 0.5rem;
   }
 
   .qa-table {
@@ -1301,60 +1301,60 @@ pre, code {
   }
 
   .qa-table th {
-    padding: 8px 10px;
+    padding: 0.5rem 0.625rem;
     font-size: var(--fs-xs);
     letter-spacing: 0.04em;
   }
 
   .qa-table td {
-    padding: 10px;
+    padding: 0.625rem;
   }
 
   .qa-jur-cats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .qa-jur-cat {
-    padding: 12px;
-    gap: 8px;
+    padding: 0.75rem;
+    gap: 0.5rem;
     font-size: var(--fs-sm);
   }
 
   .successor__filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .judge-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .judge-card {
-    gap: 12px;
-    padding: 14px;
+    gap: 0.75rem;
+    padding: 0.875rem;
   }
 
   .judge-card__head {
-    gap: 12px;
-    padding-bottom: 12px;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
   }
 
   .judge-card__photo {
-    width: 56px;
-    height: 70px;
+    width: 3.5rem;
+    height: 4.375rem;
   }
 
   .judge-card__name {
-    margin-bottom: 2px;
+    margin-bottom: 0.125rem;
     font-size: var(--fs-md);
   }
 
   .judge-card__designation {
-    margin-bottom: 2px;
+    margin-bottom: 0.125rem;
     font-size: var(--fs-sm);
   }
 
@@ -1365,11 +1365,11 @@ pre, code {
   .judge-card__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 14px;
+    gap: 0.625rem 0.875rem;
   }
 
   .judge-card__field {
-    gap: 2px;
+    gap: 0.125rem;
   }
 
   .judge-card__field dt {
@@ -1382,25 +1382,25 @@ pre, code {
   }
 
   .judge-card__actions {
-    padding-top: 12px;
+    padding-top: 0.75rem;
   }
 
   .qa-pd-card__head {
-    gap: 10px;
-    padding: 12px;
+    gap: 0.625rem;
+    padding: 0.75rem;
   }
 
   .qa-pd-card__head .qa-avatar {
-    width: 34px;
-    height: 34px;
+    width: 2.125rem;
+    height: 2.125rem;
   }
 
   .qa-pd-card__body {
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .qa-pd-officer {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
   }
 
   .qa-pd-line,
@@ -1409,17 +1409,17 @@ pre, code {
   }
 
   .todo-add-form {
-    padding: 14px;
-    margin-bottom: 14px;
+    padding: 0.875rem;
+    margin-bottom: 0.875rem;
   }
 
   .todo-form-title {
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
     font-size: var(--fs-lg);
   }
 
   .todo-sidebar {
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .todo-sidebar__heading,
@@ -1441,8 +1441,8 @@ pre, code {
 
   .todo-sidebar__item {
     flex: 0 0 auto;
-    padding: 6px 12px;
-    min-height: 34px;
+    padding: 0.375rem 0.75rem;
+    min-height: 2.125rem;
   }
 
   .todo-item__title {
@@ -1450,20 +1450,20 @@ pre, code {
   }
 
   .calculator__layout {
-    gap: 14px;
+    gap: 0.875rem;
   }
 
   .calc-type-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .calc-type-btn {
-    padding: 12px;
+    padding: 0.75rem;
   }
 
   .calc-type-btn__icon {
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
     font-size: var(--fs-xl);
   }
 
@@ -1476,16 +1476,16 @@ pre, code {
   }
 
   .txn-period {
-    gap: 6px;
+    gap: 0.375rem;
   }
 
   .txn-period__chips {
-    gap: 6px;
+    gap: 0.375rem;
   }
 
   .txn-period__chips .case-filter-btn,
   .txn-period__chips .dropdown {
-    padding: 5px 12px;
+    padding: 0.3125rem 0.75rem;
     font-size: var(--fs-sm);
   }
 
@@ -1494,19 +1494,19 @@ pre, code {
   }
 
   .txn-timeline-filter {
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   
 
   .form-template-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 0.625rem;
   }
 
   .form-template-card {
-    gap: 8px;
-    padding: 14px;
+    gap: 0.5rem;
+    padding: 0.875rem;
   }
 
   .form-template-card__title {
@@ -1519,26 +1519,26 @@ pre, code {
   }
 
   .form-template-card__actions {
-    gap: 8px;
-    padding-top: 10px;
+    gap: 0.5rem;
+    padding-top: 0.625rem;
   }
 
   .form-template-card__row {
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .form-template-card__actions button {
-    padding: 8px 4px;
+    padding: 0.5rem 0.25rem;
     font-size: var(--fs-sm);
   }
 
   .profile-card {
-    padding: 14px;
+    padding: 0.875rem;
   }
 
   .profile-card__identity {
     flex: 1 1 0;
-    min-width: 120px;
+    min-width: 7.5rem;
   }
 
   .profile-card__edit-btn {
@@ -1553,12 +1553,12 @@ pre, code {
   }
 
   .invoice-modal {
-    padding: 14px;
+    padding: 0.875rem;
   }
 
   .invoice__top {
     flex-direction: column;
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .invoice__meta {
@@ -1576,7 +1576,7 @@ pre, code {
   }
 
   .imp-notif__body {
-    padding: 16px;
+    padding: 1rem;
   }
 
   .imp-notif__title {
@@ -1584,7 +1584,7 @@ pre, code {
   }
 
   .imp-notif__footer {
-    padding: 12px 16px;
+    padding: 0.75rem 1rem;
   }
 
   .sidebar__brand {
@@ -1593,44 +1593,44 @@ pre, code {
   }
 
   .sidebar .nav-item {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
     font-size: var(--fs-md);
   }
 }
 
 @media (max-width: 640px) {
   .admin__tabs {
-    margin-bottom: 14px;
+    margin-bottom: 0.875rem;
   }
 
   .admin__tab {
-    padding: 10px 14px;
+    padding: 0.625rem 0.875rem;
     font-size: var(--fs-sm);
   }
 
   .admin__tab-icon {
-    margin-right: 6px;
+    margin-right: 0.375rem;
   }
 
   .admin__table {
-    min-width: 600px;
+    min-width: 37.5rem;
     font-size: var(--fs-sm);
   }
 
   .admin__table th {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
     font-size: var(--fs-xs);
     letter-spacing: 0.04em;
   }
 
   .admin__table td {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
   }
 
   .admin__table th:first-child,
   .admin__table td:first-child {
-    min-width: 128px;
+    min-width: 8rem;
   }
 
   .admin__hint {
@@ -1641,17 +1641,17 @@ pre, code {
   .pricing-grid,
   .pricing-grid--compact {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    margin-top: 14px;
+    gap: 0.875rem;
+    margin-top: 0.875rem;
   }
 
   .pricing-card {
-    gap: 8px;
-    padding: 22px 16px 16px;
+    gap: 0.5rem;
+    padding: 1.375rem 1rem 1rem;
   }
 
   .pricing-card__head {
-    padding-bottom: 10px;
+    padding-bottom: 0.625rem;
   }
 
   .pricing-card__name {
@@ -1670,11 +1670,11 @@ pre, code {
   }
 
   .pricing-card__features {
-    margin: 4px 0 10px;
+    margin: 0.25rem 0 0.625rem;
   }
 
   .pricing-card__features li {
-    padding-left: 18px;
+    padding-left: 1.125rem;
     font-size: var(--fs-sm);
     line-height: 1.4;
   }
@@ -1690,7 +1690,7 @@ pre, code {
   }
 
   .auth-page {
-    padding: 16px;
+    padding: 1rem;
   }
 
   .auth-container {
@@ -1698,7 +1698,7 @@ pre, code {
   }
 
   .auth-logo {
-    margin-bottom: 16px;
+    margin-bottom: 1rem;
   }
 
   .auth-logo__name {
@@ -1707,16 +1707,16 @@ pre, code {
 
   .auth-logo__tagline {
     font-size: var(--fs-xs);
-    letter-spacing: 2px;
+    letter-spacing: 0.125rem;
   }
 
   .auth-card {
-    padding: 18px;
+    padding: 1.125rem;
   }
 
   .auth-form,
   .auth-form--register {
-    gap: 12px;
+    gap: 0.75rem;
   }
 
   .auth-form--register {
@@ -1734,31 +1734,31 @@ pre, code {
   }
 
   .auth-field-label {
-    margin-bottom: 5px;
+    margin-bottom: 0.3125rem;
     font-size: var(--fs-xs);
   }
 
   .auth-input {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
   }
 
   .auth-btn {
-    padding: 12px 14px;
+    padding: 0.75rem 0.875rem;
     font-size: var(--fs-base);
   }
 
   .auth-tab {
-    padding: 10px;
+    padding: 0.625rem;
     font-size: var(--fs-base);
   }
 
   .auth-account-type__btn {
-    padding: 8px 10px;
+    padding: 0.5rem 0.625rem;
     font-size: var(--fs-sm);
   }
 
   .auth-otp-btn {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
     font-size: var(--fs-sm);
   }
 
@@ -1773,8 +1773,8 @@ pre, code {
   }
 
   .lp-form {
-    padding: 16px;
-    gap: 12px;
+    padding: 1rem;
+    gap: 0.75rem;
   }
 
   .lp-field input,
@@ -1793,15 +1793,15 @@ pre, code {
 
 @media (max-width: 520px) {
   .chat__launcher {
-    right: max(14px, env(safe-area-inset-right, 0px));
-    bottom: max(14px, env(safe-area-inset-bottom, 0px));
-    width: 48px;
-    height: 48px;
+    right: max(0.875rem, env(safe-area-inset-right, 0px));
+    bottom: max(0.875rem, env(safe-area-inset-bottom, 0px));
+    width: 3rem;
+    height: 3rem;
   }
 
   .chat__launcher svg {
-    width: 22px;
-    height: 22px;
+    width: 1.375rem;
+    height: 1.375rem;
   }
 
   .chat__panel {
@@ -1815,13 +1815,13 @@ pre, code {
     max-height: 72vh;
     max-height: 72dvh;
     padding: 0 0 env(safe-area-inset-bottom, 0px);
-    border-radius: 18px 18px 0 0;
+    border-radius: 1.125rem 1.125rem 0 0;
     border-bottom: none;
-    box-shadow: 0 -10px 32px rgba(10, 22, 40, 0.25);
+    box-shadow: 0 -0.625rem 2rem rgba(10, 22, 40, 0.25);
   }
 
   .chat__header {
-    padding: 12px 16px;
+    padding: 0.75rem 1rem;
   }
 
   .chat__title-main {
@@ -1833,16 +1833,16 @@ pre, code {
   }
 
   .chat__icon-btn {
-    padding: 6px 10px;
+    padding: 0.375rem 0.625rem;
   }
 
   .chat__body {
-    padding: 14px;
-    gap: 12px;
+    padding: 0.875rem;
+    gap: 0.75rem;
   }
 
   .chat__welcome {
-    gap: 6px;
+    gap: 0.375rem;
     padding: 0;
   }
 
@@ -1858,12 +1858,12 @@ pre, code {
   .chat__prompts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 6px;
+    gap: 0.5rem;
+    margin-top: 0.375rem;
   }
 
   .chat__prompt {
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
     font-size: var(--fs-sm);
     line-height: 1.35;
   }
@@ -1872,30 +1872,30 @@ pre, code {
 
   .chat__msg {
     max-width: 92%;
-    padding: 10px 12px;
+    padding: 0.625rem 0.75rem;
     font-size: var(--fs-base);
   }
 
   .chat__footer {
-    padding: 10px 14px;
-    gap: 8px;
+    padding: 0.625rem 0.875rem;
+    gap: 0.5rem;
   }
 
   .chat__input {
-    padding: 9px 12px;
+    padding: 0.5625rem 0.75rem;
   }
 
   .chat__send {
-    width: 40px;
-    height: 40px;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   .toast-container {
-    bottom: calc(14px + 48px + 10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(0.875rem + 3rem + 0.625rem + env(safe-area-inset-bottom, 0px));
   }
 
   body:has(.chat__panel) .toast-container {
-    top: calc(12px + env(safe-area-inset-top, 0px));
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
     bottom: auto;
   }
 
@@ -1922,8 +1922,8 @@ pre, code {
 
 @media (max-width: 400px) {
   .app-main {
-    padding-left: max(12px, env(safe-area-inset-left, 0px));
-    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
   }
 
   .page-title {

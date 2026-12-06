@@ -1,11 +1,11 @@
 /* Chat assistant: launcher button, panel, header, welcome prompts, messages and typing indicator */
 .chat__launcher {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 1.5rem;
+  bottom: 1.5rem;
   z-index: 90;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   border: none;
   border-radius: 50%;
   color: var(--color-gold);
@@ -23,20 +23,20 @@
 .chat__send:focus-visible,
 .chat__icon-btn:focus-visible,
 .chat__prompt:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
+  outline: 0.125rem solid var(--color-gold);
+  outline-offset: 0.125rem;
 }
 
 .chat__panel {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 1.5rem;
+  bottom: 1.5rem;
   z-index: 450;
-  width: 400px;
-  max-width: calc(100vw - 32px);
-  height: 600px;
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
+  width: 25rem;
+  max-width: calc(100vw - 2rem);
+  height: 37.5rem;
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
@@ -90,7 +90,7 @@
   background: transparent;
   color: rgba(255, 255, 255, 0.85);
   font-size: var(--fs-sm);
-  padding: 6px 10px;
+  padding: 0.375rem 0.625rem;
   border-radius: var(--border-radius-sm);
   cursor: pointer;
 }
@@ -141,7 +141,7 @@
 
 .chat__prompt {
   text-align: left;
-  padding: 10px 14px;
+  padding: 0.625rem 0.875rem;
   font-family: inherit;
   font-size: var(--fs-base);
   color: var(--color-text);
@@ -164,7 +164,7 @@
 
 .chat__msg {
   max-width: 88%;
-  padding: 10px 14px;
+  padding: 0.625rem 0.875rem;
   border-radius: var(--border-radius-lg);
   font-size: var(--fs-base);
   line-height: var(--lh-base);
@@ -205,23 +205,23 @@
 
 .chat__list {
   margin: 0;
-  padding-left: 20px;
+  padding-left: 1.25rem;
 }
 
 .chat__list li + li {
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 
 .chat__typing {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 14px 16px;
+  gap: 0.3125rem;
+  padding: 0.875rem 1rem;
 }
 
 .chat__typing span {
-  width: 7px;
-  height: 7px;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border-radius: 50%;
   background: var(--color-text-faint);
   animation: chat-bounce 1.2s infinite ease-in-out;
@@ -233,12 +233,12 @@
 /* Typing dots animation */
 @keyframes chat-bounce {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
-  30% { transform: translateY(-5px); opacity: 1; }
+  30% { transform: translateY(-0.3125rem); opacity: 1; }
 }
 
 /* Notice inside the chat */
 .chat__notice {
-  padding: 10px 14px;
+  padding: 0.625rem 0.875rem;
   font-size: var(--fs-sm);
   line-height: var(--lh-base);
   color: var(--color-pending);
@@ -261,8 +261,8 @@
   flex: 1 1 auto;
   min-width: 0;
   resize: none;
-  max-height: 120px;
-  padding: 10px 12px;
+  max-height: 7.5rem;
+  padding: 0.625rem 0.75rem;
   font-family: inherit;
   font-size: var(--fs-base);
   line-height: var(--lh-base);
@@ -285,8 +285,8 @@
 
 .chat__send {
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -303,8 +303,8 @@
 
 @media (max-width: 520px) {
   .chat__launcher {
-    right: 16px;
-    bottom: 16px;
+    right: 1rem;
+    bottom: 1rem;
   }
 
   .chat__panel {
@@ -333,7 +333,7 @@
 .chat__row {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: 0.5rem;
   max-width: 100%;
 }
 
@@ -355,8 +355,8 @@
 /* Small round icon beside each message */
 .chat__avatar {
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
+  width: 1.625rem;
+  height: 1.625rem;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -370,10 +370,10 @@
 .chat__link {
   color: var(--color-navy-mid);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 0.125rem;
   word-break: break-word;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.chat__link:hover { text-decoration-thickness: 2px; }
+.chat__link:hover { text-decoration-thickness: 0.125rem; }
 .chat__msg--user .chat__link { color: inherit; }

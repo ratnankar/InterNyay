@@ -1,0 +1,12 @@
+/* ==========================================================================
+   UI SCALE FOR LAPTOPS. Keep this file last in index.css.
+   Every size in the app is in rem, so changing the root font size scales the whole interface together.
+   On a full-HD (1920px) monitor the root stays at 16px. On narrower mouse-driven screens (laptops, often 1280-1600px
+   after Windows display scaling) it shrinks in proportion to the width, so a laptop shows the same amount of the page
+   as the desktop monitor (same layout, more content on screen) instead of an enlarged one.
+   Below 1200px (small windows, tablets) and on touch screens nothing is scaled.
+   To make a laptop show more or less, change 0.97vw (0.8333vw matches the 1920px monitor exactly; higher is bigger) and the 12.5px floor.
+   ========================================================================== */
+@media (min-width: 1200px) and (max-width: 1919px) and (hover: hover) and (pointer: fine) {
+  html { font-size: clamp(12.5px, 0.97vw, 16px); }
+}

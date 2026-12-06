@@ -1,6 +1,6 @@
 /* ==========================================================================
    DESKTOP SIZES: selectors for the size of every button, field, search box, filter and sort control on a computer
-   (mouse, window wider than 768px). Phones and tablets use unified.css / hierarchy.css and are not touched here.
+   (mouse, window wider than 48rem). Phones and tablets use unified.css / hierarchy.css and are not touched here.
    The sizes (--d-ctl, --d-pill, --d-sub, --d-row ...) are defined only in desktop-larger.css. Change them there.
 
      --d-ctl      page buttons (New Case, Add Client, Upload, Add Task, Save...), fields, search boxes, Filter and sort
@@ -45,7 +45,7 @@
     box-sizing: border-box;
     height: var(--d-ctl);
     min-height: var(--d-ctl);
-    padding: 0 20px;
+    padding: 0 1.25rem;
     font-size: var(--d-ctl-fs);
     line-height: 1.2;
     border-radius: var(--d-radius);
@@ -57,12 +57,12 @@
     box-sizing: border-box;
     height: var(--d-pill);
     min-height: var(--d-pill);
-    padding: 0 16px;
+    padding: 0 1rem;
     font-size: var(--d-pill-fs);
     line-height: 1.2;
     border-radius: var(--ctl-radius-pill);
   }
-  .txn-year-select, .txn-period__chips .txn-year-select { padding-left: 10px; padding-right: 22px; }
+  .txn-year-select, .txn-period__chips .txn-year-select { padding-left: 0.625rem; padding-right: 1.375rem; }
 
   /* ---------- Small buttons and sub-filter pills ---------- */
   :is(.admin, .app-main, .modal, .drawer) :is(button, a):is(.btn-outline--sm, .qa-filter-btn--sub):not([data-compact] > *, table *),
@@ -73,7 +73,7 @@
     box-sizing: border-box;
     height: var(--d-sub);
     min-height: var(--d-sub);
-    padding: 0 14px;
+    padding: 0 0.875rem;
     font-size: var(--d-sub-fs);
     line-height: 1.2;
     border-radius: var(--d-radius);
@@ -87,7 +87,7 @@
     box-sizing: border-box;
     height: var(--d-row);
     min-height: var(--d-row);
-    padding: 0 12px;
+    padding: 0 0.75rem;
     font-size: var(--d-row-fs);
     line-height: 1.2;
   }
@@ -96,10 +96,10 @@
   .pricing-switch button {
     box-sizing: border-box;
     min-height: var(--d-pill);
-    padding: 0 18px;
+    padding: 0 1.125rem;
     font-size: var(--d-pill-fs);
   }
 
   /* Rows of controls line up in the middle */
-  .admin .admin__toolbar, .list-toolbar, .doc-filter-row, .todo-filters { align-items: center; gap: 10px 12px; }
+  .admin .admin__toolbar, .list-toolbar, .doc-filter-row, .todo-filters { align-items: center; gap: 0.625rem 0.75rem; }
 }

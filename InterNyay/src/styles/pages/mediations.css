@@ -1,14 +1,14 @@
 .misc-view-tabs {
   display: flex;
-  gap: 28px;
-  margin: 0 0 18px;
-  border-bottom: 1.5px solid var(--ctl-line, #c9cfda);
+  gap: 1.75rem;
+  margin: 0 0 1.125rem;
+  border-bottom: 0.09375rem solid var(--ctl-line, #c9cfda);
 }
 .misc-view-tab {
-  margin-bottom: -1.5px;
-  padding: 8px 2px 10px;
+  margin-bottom: -0.09375rem;
+  padding: 0.5rem 0.125rem 0.625rem;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 0.1875rem solid transparent;
   background: none;
   font: inherit;
   font-weight: 600;
@@ -18,7 +18,7 @@
 .misc-view-tab:hover { color: var(--color-navy); }
 .misc-view-tab--active,
 .misc-view-tab--active:hover { color: var(--color-navy); border-bottom-color: var(--color-gold); }
-.misc-view-tab:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 4px; }
+.misc-view-tab:focus-visible { outline: 0.125rem solid var(--color-gold); outline-offset: 0.125rem; border-radius: 0.25rem; }
 
 .misc-status--settled { --status-color: #2E7D32; --status-bg: rgba(46, 125, 50, 0.14); }
 .misc-status--failed { --status-color: #E67E22; --status-bg: rgba(230, 126, 34, 0.14); }
@@ -35,40 +35,40 @@
 
 .case-card__hearing-time { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
 
-.mediation-form { display: flex; flex-direction: column; gap: 12px; }
+.mediation-form { display: flex; flex-direction: column; gap: 0.75rem; }
 .mediation-step-hint { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
 
 .mediation-case-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 10px;
-  padding: 10px 12px;
+  gap: 0.5rem 0.625rem;
+  padding: 0.625rem 0.75rem;
   border: var(--border-input);
   border-radius: var(--border-radius-md);
   background: var(--color-surface-alt);
 }
 .mediation-case-line__label { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); }
-.mediation-case-line__name { flex: 1 1 160px; min-width: 0; font-weight: 600; color: var(--color-navy); overflow-wrap: anywhere; }
+.mediation-case-line__name { flex: 1 1 10rem; min-width: 0; font-weight: 600; color: var(--color-navy); overflow-wrap: anywhere; }
 
-.mediation-toolbar { display: flex; justify-content: flex-end; margin-top: 10px; }
+.mediation-toolbar { display: flex; justify-content: flex-end; margin-top: 0.625rem; }
 
-.mediation-files { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.mediation-files { display: flex; flex-direction: column; align-items: flex-start; gap: 0.375rem; }
 
-.mediation-hearings { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.mediation-hearings { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 0.5rem; }
 .mediation-hearing {
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
   border-radius: var(--border-radius-md);
   background: var(--color-surface-alt);
   border: var(--border-default);
 }
-.mediation-hearing--editing { display: flex; flex-direction: column; gap: 10px; }
-.mediation-hearing__head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.mediation-hearing--editing { display: flex; flex-direction: column; gap: 0.625rem; }
+.mediation-hearing__head { display: flex; align-items: center; flex-wrap: wrap; gap: 0.375rem 0.625rem; }
 .mediation-hearing__when { font-weight: 700; color: var(--color-navy); }
-.mediation-hearing__actions { display: flex; gap: 6px; margin-left: auto; }
-.mediation-hearing__line { margin: 6px 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.mediation-hearing__label { margin-right: 6px; font-weight: 700; color: var(--color-text-muted); }
-.mediation-hearing__note { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mediation-hearing__actions { display: flex; gap: 0.375rem; margin-left: auto; }
+.mediation-hearing__line { margin: 0.375rem 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.mediation-hearing__label { margin-right: 0.375rem; font-weight: 700; color: var(--color-text-muted); }
+.mediation-hearing__note { margin: 0.375rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
   .misc-view-tabs { gap: 0; }

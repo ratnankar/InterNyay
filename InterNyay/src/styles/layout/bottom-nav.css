@@ -18,17 +18,17 @@
 
 .bottom-nav__item[aria-current="page"] .bottom-nav__icon {
   animation: bottomNavIconPop 320ms cubic-bezier(.2, .8, .2, 1) both;
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 12%));
+  filter: drop-shadow(0 0.125rem 0.25rem rgb(0 0 0 / 12%));
 }
 
 @keyframes bottomNavIconPop {
-  0% { transform: translateY(2px) scale(.82); }
-  65% { transform: translateY(-2px) scale(1.12); }
+  0% { transform: translateY(0.125rem) scale(.82); }
+  65% { transform: translateY(-0.125rem) scale(1.12); }
   100% { transform: translateY(0) scale(1); }
 }
 
 @media (hover: hover) {
-  .bottom-nav__item:hover .bottom-nav__icon { transform: translateY(-2px); }
+  .bottom-nav__item:hover .bottom-nav__icon { transform: translateY(-0.125rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,7 +10,7 @@
 
 .txn-gate__card {
   width: 100%;
-  max-width: 420px;
+  max-width: 26.25rem;
   padding: 2rem;
   text-align: center;
 }
@@ -105,5 +105,5 @@
 /* Profile: label above the boxes, both centred in the card */
 .pin-field { margin-top: 1rem; text-align: center; }
 .pin-field .form-label { display: block; margin-bottom: 0.4rem; }
-.pin-field--password { max-width: 420px; margin-inline: auto; }
+.pin-field--password { max-width: 26.25rem; margin-inline: auto; }
 .pin-field--password .form-input { text-align: left; }

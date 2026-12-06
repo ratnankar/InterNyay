@@ -147,3 +147,6 @@
 @import './styles/responsive/final-fixes.css';
 
 @import './styles/components/hearing-link.css';
+
+/* Scale the whole interface up on large screens (laptops at 1920px, 2K/4K monitors) */
+@import './styles/theme/ui-scale.css';

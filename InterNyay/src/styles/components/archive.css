@@ -16,7 +16,7 @@
   align-items: center;
   gap: var(--space-md);
   width: 100%;
-  min-height: 48px;
+  min-height: 3rem;
   padding: var(--space-md) var(--space-lg);
   background: none;
   border: none;
@@ -51,9 +51,9 @@
 
 .archive__count {
   flex-shrink: 0;
-  min-width: 24px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  min-width: 1.5rem;
+  padding: 1px 0.5rem;
+  border-radius: 62.44rem;
   background: var(--color-surface-2);
   border: var(--border-default);
   font-size: var(--fs-xs);
@@ -64,10 +64,10 @@
 
 .archive__chevron {
   flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 0.125rem solid currentColor;
+  border-bottom: 0.125rem solid currentColor;
   transform: rotate(-45deg);
   transition: transform 0.15s ease;
 }

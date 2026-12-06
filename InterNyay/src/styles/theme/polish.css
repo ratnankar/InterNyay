@@ -10,15 +10,15 @@
   --grad-navy:        linear-gradient(160deg, #0d2347 0%, #0a1628 60%, #07101f 100%);
   /* The stat card look: surface gradient plus a gold glow in the top-right corner.
      The glow is sized as a share of the component itself (farthest-corner = its diagonal), not in pixels,
-     so it stays in proportion on a 96px stat card and on a big card, panel or popup alike.
-     27% of the diagonal gives the glow the same size the stat card had (about 54px on a 200 x 96 card).
+     so it stays in proportion on a 6rem stat card and on a big card, panel or popup alike.
+     27% of the diagonal gives the glow the same size the stat card had (about 3.375rem on a 200 x 96 card).
      Raise --glow-size for a bigger glow everywhere, lower it for a smaller one. */
   --grad-danger:      linear-gradient(135deg, #c24141 0%, #A32D2D 100%);
 
   --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --glow-gold: 0 0 0 3px rgba(201, 168, 76, 0.22);
+  --glow-gold: 0 0 0 0.1875rem rgba(201, 168, 76, 0.22);
 }
 
 /* ---------- Keyframes ---------- */
@@ -62,10 +62,10 @@
 .sidebar__brand-tag { animation: px-fade 0.8s 0.2s both; }
 
 .nav-item { position: relative; transition: background 0.2s, color 0.2s, transform 0.2s var(--ease-out), box-shadow 0.2s; }
-.nav-item:hover { transform: translateX(3px); }
+.nav-item:hover { transform: translateX(0.1875rem); }
 .nav-item.active {
   background: var(--grad-gold);
-  box-shadow: 0 4px 14px rgba(201, 168, 76, 0.35);
+  box-shadow: 0 0.25rem 0.875rem rgba(201, 168, 76, 0.35);
 }
 .nav-item.active:hover { transform: none; }
 .nav-item--danger:hover { background: linear-gradient(90deg, rgba(255, 80, 80, 0.18), rgba(255, 80, 80, 0.03)); }
@@ -82,10 +82,10 @@
 }
 .page-title::after {
   content: '';
-  height: 3px;
-  width: 56px;
-  margin-top: 6px;
-  border-radius: 3px;
+  height: 0.1875rem;
+  width: 3.5rem;
+  margin-top: 0.375rem;
+  border-radius: 0.1875rem;
   background: var(--grad-gold);
   transform-origin: left;
   animation: px-bar 0.6s 0.15s var(--ease-out) both;
@@ -137,7 +137,7 @@
 .btn-outline--danger:hover { background: linear-gradient(135deg, #fbeaea, #f6d6d6); }
 
 .btn-danger { background: var(--grad-danger); transition: transform 0.2s var(--ease-out), box-shadow 0.2s, opacity 0.2s; }
-.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(163, 45, 45, 0.35); }
+.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 0.375rem 1rem rgba(163, 45, 45, 0.35); }
 .btn-danger:active { transform: scale(0.98); }
 
 .btn-icon:hover { transform: scale(1.12); }
@@ -183,7 +183,7 @@
   position: relative;
   background: linear-gradient(145deg, #12305f 0%, #0a1628 100%);
   color: #f1dc9a;
-  border: 2px solid var(--color-gold);
+  border: 0.125rem solid var(--color-gold);
   box-sizing: border-box;
 }
 /* The small avatars (sidebar, sign-in saved accounts, selected client) get a thin ring; the larger ones keep 2px */
@@ -223,7 +223,7 @@
 .dropdown__list { animation: px-pop 0.16s var(--ease-out) both; transform-origin: top center; }
 
 .upload-dropzone { transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease-out); }
-.upload-dropzone:hover { transform: translateY(-2px); }
+.upload-dropzone:hover { transform: translateY(-0.125rem); }
 
 /* ---------- Modals, overlays, toasts ---------- */
 .overlay { animation: px-fade 0.2s ease both; }
@@ -236,7 +236,7 @@
   background: var(--grad-navy);
   transition: transform 0.2s var(--ease-spring), background 0.2s;
 }
-.chat__launcher:hover { transform: translateY(-3px) scale(1.06); animation-play-state: paused; }
+.chat__launcher:hover { transform: translateY(-0.1875rem) scale(1.06); animation-play-state: paused; }
 .chat__panel  { animation: px-pop 0.3s var(--ease-out) both; transform-origin: bottom right; }
 .chat__header { background: var(--grad-navy); }
 .chat__msg--user { background: linear-gradient(135deg, #1d4ed8 0%, #16386f 100%); color: #fff; }
@@ -254,14 +254,14 @@
 .admin__tab { transition: background 0.2s, color 0.2s, transform 0.2s var(--ease-out), box-shadow 0.2s, filter 0.2s; }
 .admin__tab:hover { transform: translateY(-1px); }
 /* The open tab is a gold button like .btn-gold: same gradient, same clean 8px edges (no outline or bevel),
-   with the same lift, glow and light sweep on hover. The 2px transparent bottom edge keeps every tab the same height */
+   with the same lift, glow and light sweep on hover. The 0.125rem transparent bottom edge keeps every tab the same height */
 .admin__tab--active {
   position: relative;
   overflow: hidden;
   isolation: isolate;
   background: var(--grad-gold);
   border: none;
-  border-bottom: 2px solid transparent;
+  border-bottom: 0.125rem solid transparent;
   box-shadow: none;
 }
 .admin__tab--active:hover {
@@ -292,12 +292,12 @@
   content: '';
   position: absolute;
   border-radius: 50%;
-  filter: blur(70px);
+  filter: blur(4.375rem);
   pointer-events: none;
   animation: px-orb 14s ease-in-out infinite;
 }
-.auth-page::before { width: 340px; height: 340px; top: -90px; left: -80px; }
-.auth-page::after  { width: 420px; height: 420px; bottom: -140px; right: -100px; background: rgba(59, 109, 200, 0.28); animation-delay: -6s; }
+.auth-page::before { width: 21.25rem; height: 21.25rem; top: -5.625rem; left: -5rem; }
+.auth-page::after  { width: 26.25rem; height: 26.25rem; bottom: -8.75rem; right: -6.25rem; background: rgba(59, 109, 200, 0.28); animation-delay: -6s; }
 .auth-container { position: relative; z-index: 1; animation: px-rise 0.6s var(--ease-out) both; }
 .auth-logo__name {
   background: linear-gradient(90deg, #ffffff, #f1dc9a 60%, #C9A84C);
@@ -309,11 +309,11 @@
   animation: px-pop 0.6s 0.1s var(--ease-out) both;
 }
 .auth-tab { transition: background 0.25s, color 0.25s, box-shadow 0.25s; }
-.auth-tab--active { background: var(--grad-gold); box-shadow: 0 4px 12px rgba(201, 168, 76, 0.35); }
+.auth-tab--active { background: var(--grad-gold); box-shadow: 0 0.25rem 0.75rem rgba(201, 168, 76, 0.35); }
 .auth-btn { transition: transform 0.2s var(--ease-out), box-shadow 0.2s; }
 .lp-btn { transition: filter 0.15s, background 0.15s, transform 0.2s var(--ease-out), box-shadow 0.2s; }
 .lp-btn--gold { background: var(--grad-gold); }
-.lp-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.lp-btn:hover:not(:disabled) { transform: translateY(-0.125rem); }
 
 /* Sidebar: soft sheen behind the user block */
 .sidebar__user { background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.04)); }
@@ -350,9 +350,9 @@
 /* ---------- Set-password panel (Google sign-ups without a password) ---------- */
 .profile-setpw {
   display: flex;
-  gap: 16px;
+  gap: 1rem;
   align-items: flex-start;
-  padding: 18px;
+  padding: 1.125rem;
   border-radius: var(--border-radius-lg);
   border: 1px solid var(--color-gold-border);
   background: linear-gradient(135deg, #fffdf6 0%, #fdf6e3 100%);
@@ -360,9 +360,9 @@
 }
 .profile-setpw__icon {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -371,13 +371,13 @@
   background: linear-gradient(145deg, #12305f 0%, #0a1628 100%);
 }
 .profile-setpw__body { flex: 1; min-width: 0; }
-.profile-setpw__title { font-weight: 700; color: var(--color-navy); font-size: var(--fs-md); margin-bottom: 4px; }
-.profile-setpw__text { color: var(--color-text-mid); font-size: var(--fs-base); line-height: 1.55; margin-bottom: 12px; }
+.profile-setpw__title { font-weight: 700; color: var(--color-navy); font-size: var(--fs-md); margin-bottom: 0.25rem; }
+.profile-setpw__text { color: var(--color-text-mid); font-size: var(--fs-base); line-height: 1.55; margin-bottom: 0.75rem; }
 
 /* Remove-photo link in the client detail header */
 .client-detail__header .avatar-upload__remove {
   display: block;
-  margin: 6px 0 0;
+  margin: 0.375rem 0 0;
   color: var(--color-critical);
 }
 .client-detail__header .avatar-upload__remove:hover { filter: brightness(0.85); }
@@ -387,15 +387,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   flex-wrap: wrap;
   margin-top: 1rem;
-  padding: 12px 14px;
+  padding: 0.75rem 0.875rem;
   border-radius: var(--border-radius-md);
   border: 1px solid var(--color-gold-border);
   background: var(--grad-gold-soft);
 }
-.profile-email-row .form-label { margin-bottom: 2px; }
+.profile-email-row .form-label { margin-bottom: 0.125rem; }
 
 /* ==========================================================================
    Tables: rounded edges, navy gradient header, zebra rows, gold hover
@@ -411,14 +411,14 @@
 /* Header: navy gradient with a light top edge, gold text, faint column dividers and a gold underline */
 .admin__table th, .qa-table th, .fee-summary__table th {
   text-align: left;
-  padding: 14px 16px;
+  padding: 0.875rem 1rem;
   white-space: nowrap;
 }
 .qa-table th:first-child, .qa-table th:last-child { border-radius: 0; }
 
 /* Body cells: roomy padding, soft dividers */
 .admin__table td, .qa-table td, .fee-summary__table td {
-  padding: 12px 16px;
+  padding: 0.75rem 1rem;
   color: var(--color-text);
   vertical-align: middle;
   transition: background 0.15s;
@@ -427,7 +427,7 @@
 .fee-summary__table tbody tr:last-child td { border-bottom: none; }
 
 /* Highlighted Quick Access row keeps its own colour */
-.qa-table tbody tr.qa-table-row--highlight td { background: var(--grad-gold-soft); box-shadow: inset 3px 0 0 var(--color-gold); }
+.qa-table tbody tr.qa-table-row--highlight td { background: var(--grad-gold-soft); box-shadow: inset 0.1875rem 0 0 var(--color-gold); }
 
 /* Totals row */
 .fee-summary__table tfoot td {
@@ -468,13 +468,13 @@
 :is(.btn-gold, .btn-outline, .btn-danger, .btn-icon, .auth-btn, .lp-btn, .calc-submit-btn,
     .pricing-card__cta, .qa-filter-btn, .qa-year-btn, .qa-copy-btn, .qa-jur-cat, .qa-retry-btn,
     .qa-close, .profile-reset-link, .avatar-upload__remove):focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
+  outline: 0.125rem solid var(--color-gold);
+  outline-offset: 0.125rem;
 }
 .btn-danger:focus-visible, .btn-outline--danger:focus-visible { outline-color: var(--color-critical); }
 .nav-item:focus-visible, .sidebar__user-row:focus-visible, .sidebar__user-menu-item:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: -2px;
+  outline: 0.125rem solid var(--color-gold);
+  outline-offset: -0.125rem;
 }
 
 /* Disabled buttons look disabled and don't react to hover */
@@ -501,7 +501,7 @@
     align-items: center;
     justify-content: center;
   }
-  .btn-outline--sm { padding-left: 12px; padding-right: 12px; }
+  .btn-outline--sm { padding-left: 0.75rem; padding-right: 0.75rem; }
 }
 
 /* Keep the buttons still for people who prefer reduced motion */
@@ -528,14 +528,14 @@
 
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 0.625rem;
   width: 100%;
   box-sizing: border-box;
   margin: 0.75rem 0;
-  padding: 10px 14px 10px 12px;
+  padding: 0.625rem 0.875rem 0.625rem 0.75rem;
   background: var(--alert-bg);
   border: 1px solid var(--alert-border);
-  border-left: 4px solid var(--alert-accent);
+  border-left: 0.25rem solid var(--alert-accent);
   border-radius: var(--border-radius-md);
   color: var(--alert-text);
   font-size: var(--fs-sm);
@@ -551,9 +551,9 @@
 .crop-error::before,
 .file-numbers__note--error::before {
   content: '';
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 1.125rem;
+  width: 1.125rem;
+  height: 1.125rem;
   margin-top: 1px;
   background-color: var(--alert-accent);
   -webkit-mask: var(--alert-icon) center / contain no-repeat;
@@ -571,7 +571,7 @@
 }
 
 @keyframes alert-error-in {
-  from { opacity: 0; transform: translateY(-4px); }
+  from { opacity: 0; transform: translateY(-0.25rem); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
@@ -596,16 +596,16 @@
 /* ---------- Advocate code popup (Google associate sign-up): same golden touch as the admin stat card ---------- */
 .modal--auth { overflow: hidden auto; }
 /* A little wider than the plain small modal so the Google sign-up popup and its buttons breathe */
-.modal--auth.modal--sm { max-width: 520px; }
+.modal--auth.modal--sm { max-width: 32.5rem; }
 .modal--auth > * { position: relative; z-index: 1; }
 
 /* Heading: gold key tile beside the title */
-.modal--auth__heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.modal--auth__heading { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .modal--auth__icon {
   flex: none;
-  width: 38px; height: 38px;
+  width: 2.375rem; height: 2.375rem;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 10px;
+  border-radius: 0.625rem;
   color: var(--color-navy);
   background: var(--grad-gold-soft);
   border: 1px solid rgba(201, 168, 76, 0.45);
@@ -622,7 +622,7 @@
   background: var(--color-gold-light);
   border: 1px dashed var(--color-gold);
 }
-.modal--auth .advocate-code-input::placeholder { font-weight: 400; letter-spacing: 2px; color: rgba(10, 22, 40, 0.35); }
+.modal--auth .advocate-code-input::placeholder { font-weight: 400; letter-spacing: 0.125rem; color: rgba(10, 22, 40, 0.35); }
 
 /* Name of the Google account in the intro line */
 .modal--auth .account-modal__text strong { color: var(--color-navy); }
@@ -635,7 +635,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 0.625rem;
 }
 .todo-filter-bar { margin-bottom: 1.25rem; }
 .todo-filters { flex-wrap: nowrap; }
@@ -673,10 +673,10 @@
 
 /* Left / right padding stays roomy for the search icon, clear button and dropdown arrow */
 .list-toolbar .doc-search-input,
-.doc-filter-row .doc-search-input { padding-left: 38px; padding-right: 34px; }
+.doc-filter-row .doc-search-input { padding-left: 2.375rem; padding-right: 2.125rem; }
 .sort-control .dropdown__input,
 .doc-filter-select,
-.todo-filters .dropdown__input { padding-left: 12px; padding-right: 30px; }
+.todo-filters .dropdown__input { padding-left: 0.75rem; padding-right: 1.875rem; }
 
 /* Buttons centre their text and icon, and never wrap */
 .list-toolbar .btn-outline,
@@ -692,11 +692,11 @@
 /* Same dropdown width everywhere */
 .sort-control .dropdown,
 .doc-filter-group .dropdown,
-.todo-filters .dropdown { width: 170px; flex: 0 0 auto; }
+.todo-filters .dropdown { width: 10.62rem; flex: 0 0 auto; }
 
 /* The search box takes the free space; sort and filter stay on the right edge */
 .list-toolbar .doc-search-wrap,
-.doc-filter-row .doc-search-wrap { flex: 1 1 260px; min-width: 220px; margin-bottom: 0; }
+.doc-filter-row .doc-search-wrap { flex: 1 1 16.25rem; min-width: 13.75rem; margin-bottom: 0; }
 .doc-filter-row .doc-search-wrap { margin-bottom: 0; }
 
 /* Search icon and clear button stay centred on the taller box */
@@ -724,7 +724,7 @@
 .nav-item__icon { transition: transform 0.25s var(--ease-spring); }
 .nav-item:hover .nav-item__icon { transform: scale(1.14) rotate(-4deg); }
 .nav-item.active .nav-item__icon { animation: mo-icon-pop 0.4s var(--ease-spring); }
-.nav-item--danger:hover .nav-item__icon { transform: translateX(2px) scale(1.08); }
+.nav-item--danger:hover .nav-item__icon { transform: translateX(0.125rem) scale(1.08); }
 
 /* ---------- Quick Access cards: icon tile lifts slightly with the card ---------- */
 .qa-card__icon { transition: transform 0.25s var(--ease-spring); }
@@ -733,8 +733,8 @@
 /* ---------- Arrows inside buttons slide in their direction ---------- */
 .icon--arrow-right { transition: transform 0.2s var(--ease-out); }
 .icon--arrow-left  { transition: transform 0.2s var(--ease-out); }
-:is(.btn-gold, .btn-outline, .auth-btn, .lp-btn):hover .icon--arrow-right { transform: translateX(3px); }
-:is(.btn-gold, .btn-outline, .auth-btn, .lp-btn):hover .icon--arrow-left  { transform: translateX(-3px); }
+:is(.btn-gold, .btn-outline, .auth-btn, .lp-btn):hover .icon--arrow-right { transform: translateX(0.1875rem); }
+:is(.btn-gold, .btn-outline, .auth-btn, .lp-btn):hover .icon--arrow-left  { transform: translateX(-0.1875rem); }
 
 /* ---------- Dropdown chevron turns when the list is open ---------- */
 .dropdown__chevron { transition: transform 0.2s var(--ease-out); }
