@@ -284,7 +284,7 @@
   to   { opacity: 1; transform: none; }
 }
 .card.case-card .case-detail {
-  animation: case-detail-in .34s cubic-bezier(0.2, 0.8, 0.2, 1) .1s both;
+  animation: case-detail-in .22s var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .card.case-card .case-detail { animation: none; }

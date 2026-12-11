@@ -150,3 +150,10 @@
 
 /* Scale the whole interface up on large screens (laptops at 1920px, 2K/4K monitors) */
 @import './styles/theme/ui-scale.css';
+
+/* Touch, press feedback and keyboard focus for every control (adds only; keep last) */
+@import './styles/theme/interaction.css';
+
+/* Dark theme (only active inside the signed-in app when switched on): generated rules first, then the hand-made ones */
+@import './styles/theme/dark.generated.css';
+@import './styles/theme/dark.css';

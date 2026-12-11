@@ -7,6 +7,7 @@ import api from '../../services/api'
 import BrandMark from '../common/BrandMark'
 import Icon from '../common/Icon'
 import usePlanFeatures from '../../hooks/usePlanFeatures'
+import { useTheme } from '../../hooks/useTheme'
 import { getAccounts, accountIdOf } from '../../utils/accounts'
 import FitLabel from '../common/FitLabel'
 import { MISC_APP_NAME } from '../../constants/data'
@@ -76,6 +77,7 @@ export default function Sidebar() {
   const { activeNav, setActiveNav, currentUser, handleLogout, switchAccount, addAccount, isAdmin, isAssociate } = useApp()
   // Whether the drawer is open on small screens
   const [menuOpen, setMenuOpen] = useState(false)
+  const [theme, toggleTheme] = useTheme()
 
   // Sign-out confirmation dialog (built into the sidebar so it always shows on the app UI)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
@@ -325,6 +327,16 @@ export default function Sidebar() {
                 <span className="nav-item__icon"><Icon name="megaphone" /></span>
                 <span className="sidebar__user-menu-text">Give Feedback</span>
               </Link>
+              {/* Switches the whole app between the light and the dark look; the choice stays on this device */}
+              <button
+                type="button"
+                role="menuitem"
+                className="sidebar__user-menu-item"
+                onClick={toggleTheme}
+              >
+                <span className="nav-item__icon"><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></span>
+                <span className="sidebar__user-menu-text">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+              </button>
 
               {/* Accounts that are already signed in: one tap to switch, no password needed */}
               <div className="sidebar__user-menu-sep" role="separator" />

@@ -191,7 +191,7 @@
   font-size: var(--fs-sm);
   font-family: var(--font-body);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-out, ease-out);
 }
 
 .auth-account-type__btn:hover {
@@ -249,7 +249,7 @@
   font-family: var(--font-body);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-out, ease-out);
 }
 
 .auth-otp-btn:hover:not(:disabled) {

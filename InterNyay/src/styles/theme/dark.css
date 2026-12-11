@@ -1,0 +1,76 @@
+/* ==========================================================================
+   Dark theme for the signed-in app. Switched on by  html[data-theme="dark"]  (see utils/theme.js).
+   1. This file re-points the colour tokens once, so everything built on tokens turns dark by itself.
+   2. dark.generated.css (made by  npm run dark:gen ) covers the rules that use a fixed light colour.
+   3. The hand-made fixes at the bottom handle what neither of those can.
+   Loaded last. The landing page and sign-in pages never get the attribute, so they stay light.
+   ========================================================================== */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces: page is the darkest layer, cards sit one step above it */
+  --color-bg:          #0a1020;
+  --color-surface:     #121c30;
+  --color-surface-alt: #0f1829;
+  --color-surface-2:   #172338;
+  --sk-page:           #0a1020;
+  --sk-mist:           #172338;
+  --grad-surface:      #121c30;
+  --grad-surface-glow: #121c30;
+
+  /* Text */
+  --color-text:        #e8edf6;
+  --color-text-mid:    #c3cde0;
+  --color-text-muted:  #9aa7bf;
+  --color-text-faint:  #8793ab;
+  --sk-muted:          #9aa7bf;
+  --ctl-gold-text:     #e3c872;
+
+  /* Lines */
+  --color-gold-border: #26334f;
+  --border-default:    1px solid #26334f;
+  --border-input:      0.09375rem solid #33425f;
+  --sk-line:           #26334f;
+  --ctl-line:          #26334f;
+  --ctl-line-hover:    #3a4c70;
+
+  /* Gold tints and status colours, lifted so they read on a dark card */
+  --color-gold-light:  rgba(201, 168, 76, 0.14);
+  --ctl-gold-tint:     rgba(201, 168, 76, 0.14);
+  --color-active:      #34c79a;
+  --color-pending:     #e5a540;
+  --color-closed:      #9c9b95;
+  --color-onhold:      #62a6ea;
+  --color-critical:    #f07f7f;
+
+  /* Shadows: deeper, because the page is already dark */
+  --shadow-sm:         0 1px 0.125rem rgba(0, 0, 0, 0.4), 0 0.375rem 1rem -0.5rem rgba(0, 0, 0, 0.55);
+  --shadow-md:         0 1px 0.125rem rgba(0, 0, 0, 0.45), 0 0.875rem 1.875rem -0.75rem rgba(0, 0, 0, 0.65);
+  --shadow-lg:         0 0.125rem 0.25rem rgba(0, 0, 0, 0.5), 0 1.5rem 3rem -1rem rgba(0, 0, 0, 0.8);
+  --sk-card-shadow:    0 1px 0.125rem rgba(0, 0, 0, 0.35), 0 0.625rem 1.5rem -0.875rem rgba(0, 0, 0, 0.6);
+  --sk-focus:          0 0 0 0.1875rem rgba(201, 168, 76, 0.38);
+  --sk-canvas-image:   radial-gradient(56.25rem 21.25rem at 85% -5rem, rgba(60, 105, 190, 0.14), transparent 70%);
+}
+
+/* Page canvas and scrollbars */
+html[data-theme="dark"] body { background: var(--sk-page); color: var(--color-text); }
+html[data-theme="dark"] .app-main { background-color: var(--sk-page); }
+html[data-theme="dark"] .app-main::-webkit-scrollbar-thumb { background: #2b3a58; border-color: var(--sk-page); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #2b3a58; }
+html[data-theme="dark"] ::selection { background: rgba(201, 168, 76, 0.4); color: #fff; }
+
+/* Documents and captchas are pictures of white paper: keep them white so they stay faithful and readable */
+html[data-theme="dark"] .pdf-canvas__img,
+html[data-theme="dark"] .pdf-modal__image,
+html[data-theme="dark"] .cnr-captcha__img,
+html[data-theme="dark"] .relay__image { background: #fff; }
+
+/* Photos are slightly dimmed so a bright picture does not glare against the dark page */
+html[data-theme="dark"] .judge-card__photo,
+html[data-theme="dark"] .client-card__avatar img,
+html[data-theme="dark"] .leave-avatar img { filter: brightness(0.92); }
+
+/* Placeholder text and disabled controls */
+html[data-theme="dark"] ::placeholder { color: #6f7d97; opacity: 1; }
+html[data-theme="dark"] :disabled { opacity: 0.55; }

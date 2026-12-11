@@ -540,7 +540,7 @@
 .lx .lx-hearings.is-live .lx-hearing__leave .icon { transform-origin: 50% 10%; animation: lx-ring 3.2s ease-in-out 4.5s infinite; }
 
 /* ---------- Calendar: days pop in, hearing days glow in turn, the next hearing pulses ---------- */
-@keyframes lx-daypop { 0% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes lx-daypop { 0% { opacity: 0; transform: scale(.85); } 70% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
 .lx .lx-row__mock.is-live .lx-cal__day { animation: lx-daypop .45s cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: calc(var(--n, 1) * 22ms); }
 /* Marked days (holidays, Sundays) pulse one after another and the no-hearing cross draws itself, then it all repeats */
 @keyframes lx-markpulse {

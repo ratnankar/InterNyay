@@ -1,4 +1,5 @@
-/* Lift cards slightly on hover */
+/* Lift cards slightly on hover. Only on devices that can really hover (mouse, trackpad),
+   so a tap on a phone does not leave the card stuck in its hover state */
 .case-card,
 .client-card,
 .todo-item,
@@ -6,46 +7,61 @@
 .qa-pd-card,
 .notif-card,
 .calc-info-card {
-  transition: all 0.2s;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-out, ease-out);
 }
 
-.case-card:hover,
-.client-card:hover,
-.todo-item:hover,
-.judge-card:hover,
-.qa-pd-card:hover,
-.notif-card:hover,
-.calc-info-card:hover {
-  border-color: var(--color-gold);
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-0.125rem);
-}
-
-/* Turn off the hover motion for people who prefer reduced motion */
-@media (prefers-reduced-motion: reduce) {
+@media (hover: hover) and (pointer: fine) {
   .case-card:hover,
   .client-card:hover,
-    .todo-item:hover,
+  .todo-item:hover,
   .judge-card:hover,
   .qa-pd-card:hover,
   .notif-card:hover,
   .calc-info-card:hover {
+    border-color: var(--color-gold);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-0.125rem);
+  }
+}
+
+/* Tappable cards: a small press so touch users get feedback the moment the finger lands */
+.case-card[role="button"]:active,
+.client-card:active {
+  transform: scale(0.99);
+  transition-duration: 0.1s;
+}
+
+/* Turn off the hover and press motion for people who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .case-card:hover,
+  .client-card:hover,
+  .todo-item:hover,
+  .judge-card:hover,
+  .qa-pd-card:hover,
+  .notif-card:hover,
+  .calc-info-card:hover,
+  .case-card[role="button"]:active,
+  .client-card:active {
     transform: none;
   }
 }
 
-.exp-card:hover,
-.doc-group:hover {
-  border-color: var(--color-gold);
-  box-shadow: var(--shadow-sm);
+@media (hover: hover) and (pointer: fine) {
+  .exp-card:hover,
+  .doc-group:hover {
+    border-color: var(--color-gold);
+    box-shadow: var(--shadow-sm);
+  }
 }
 
 /* Stat cards only show numbers, so they stay still and keep an even row */
 .stat-card:hover { transform: none; box-shadow: none; border-color: #dde4ee; }
 
-.doc-group:has(.exp-card--evidence.exp-card--open):hover {
-  border-color: var(--sk-line);
-  box-shadow: var(--sk-card-shadow);
+@media (hover: hover) and (pointer: fine) {
+  .doc-group:has(.exp-card--evidence.exp-card--open):hover {
+    border-color: var(--sk-line);
+    box-shadow: var(--sk-card-shadow);
+  }
 }
 
 

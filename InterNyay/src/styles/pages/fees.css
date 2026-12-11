@@ -20,7 +20,7 @@
   color: var(--color-text-muted);
   cursor: pointer;
   font-family: var(--font-body);
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--ease-out, ease-out);
 }
 
 .fee-type-btn:hover        { border-color: var(--color-gold); color: var(--color-navy); }
@@ -38,7 +38,7 @@
   color: var(--color-text-muted);
   cursor: pointer;
   font-family: var(--font-body);
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--ease-out, ease-out);
 }
 
 .paid-status-btn:hover { border-color: var(--color-gold); color: var(--color-navy); }

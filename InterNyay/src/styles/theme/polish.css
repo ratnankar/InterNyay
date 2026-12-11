@@ -22,7 +22,7 @@
 }
 
 /* ---------- Keyframes ---------- */
-@keyframes px-page-in   { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes px-page-in   { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes px-rise      { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes px-fade      { from { opacity: 0; } to { opacity: 1; } }
 @keyframes px-pop       { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
@@ -34,7 +34,7 @@
 @keyframes px-bar       { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* ---------- Page transition ---------- */
-.app-main > * { animation: px-page-in 0.38s var(--ease-out) backwards; }
+.app-main > * { animation: px-page-in 0.24s var(--ease-out) backwards; }
 
 :is(.case-card, .client-card, .stat-card, .todo-item, .judge-card, .notif-card,
     .qa-card, .qa-pd-card, .hearing-card, .exp-card, .doc-group, .pricing-card):nth-child(2) { animation-delay: 0.04s; }
@@ -70,7 +70,7 @@
 .nav-item.active:hover { transform: none; }
 .nav-item--danger:hover { background: linear-gradient(90deg, rgba(255, 80, 80, 0.18), rgba(255, 80, 80, 0.03)); }
 
-.nav-item__badge { animation: px-badge 1.8s ease-in-out infinite; }
+.nav-item__badge { animation: px-badge 1.8s ease-in-out 3; }
 
 .sidebar__user-menu { animation: px-pop 0.18s var(--ease-out) both; transform-origin: bottom center; }
 
@@ -90,7 +90,7 @@
   transform-origin: left;
   animation: px-bar 0.6s 0.15s var(--ease-out) both;
 }
-.page-subtitle { animation: px-fade 0.6s 0.15s both; }
+.page-subtitle { animation: px-fade 0.25s var(--ease-out) both; }
 
 /* ---------- Buttons ---------- */
 .btn-gold, .auth-btn, .lp-btn--gold, .calc-submit-btn, .pricing-card__cta {

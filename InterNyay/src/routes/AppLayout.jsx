@@ -2,7 +2,9 @@
 // and every global modal mounted once so any page can open them through context state.
 import ScrollToTopButton from '../components/common/ScrollToTopButton'
 import ModalScrollTopButton from '../components/common/ModalScrollTopButton'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
+import { applyTheme } from '../utils/theme'
+import { useTheme } from '../hooks/useTheme'
 import { Outlet, useLocation } from 'react-router-dom'
 import ErrorBoundary from '../components/common/ErrorBoundary'
 import { useApp } from '../context/AppContext'
@@ -35,12 +37,18 @@ export default function AppLayout() {
   const { isAdmin, isAssociate } = useApp()
   const { pathname } = useLocation()
   useStickyBars()
+  const [theme] = useTheme()
+  // The theme only applies inside the signed-in app (the landing and sign-in pages stay light)
+  useLayoutEffect(() => {
+    applyTheme(theme)
+    return () => applyTheme('light')
+  }, [theme])
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]')
     const previous = meta?.getAttribute('content')
-    meta?.setAttribute('content', '#ffffff')
+    meta?.setAttribute('content', theme === 'dark' ? '#0a1020' : '#ffffff')
     return () => { if (meta && previous) meta.setAttribute('content', previous) }
-  }, [])
+  }, [theme])
   return (
     <div className="app-shell">
       <Sidebar />

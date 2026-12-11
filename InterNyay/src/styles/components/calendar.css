@@ -61,7 +61,7 @@
   border-radius: 50%;
   cursor: pointer;
   font-size: var(--cal-day-fs);
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--ease-out, ease-out);
   position: relative;
   color: var(--color-text);
   font-weight: 400;

@@ -123,3 +123,46 @@
   src: url(../../../node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-700-normal.woff2) format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
+
+/* Fallback faces sized to match the web fonts. While Source Sans 3 and Playfair Display load, the text is shown in
+   Arial / Times New Roman scaled to the same width and line height, so nothing jumps when the real font arrives.
+   The numbers were measured from the font files themselves (average letter width, ascent, descent). */
+@font-face {
+  font-family: 'Source Sans 3 Fallback';
+  font-weight: 400 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica');
+  size-adjust: 94.2%;
+  ascent-override: 108.7%;
+  descent-override: 42.46%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Sans 3 Fallback';
+  font-weight: 600 700;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Bold');
+  size-adjust: 90.9%;
+  ascent-override: 112.6%;
+  descent-override: 44%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Playfair Display Fallback';
+  font-weight: 400 500;
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'), local('Times');
+  size-adjust: 112.4%;
+  ascent-override: 96.25%;
+  descent-override: 22.33%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Playfair Display Fallback';
+  font-weight: 600 700;
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'), local('Times Bold');
+  size-adjust: 107.8%;
+  ascent-override: 100.4%;
+  descent-override: 23.29%;
+  line-gap-override: 0%;
+}

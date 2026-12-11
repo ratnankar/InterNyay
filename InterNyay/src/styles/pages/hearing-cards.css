@@ -38,11 +38,11 @@
 /* Opened card keeps the normal soft border (no dark navy outline); it just fades in with the shadow */
 .hearing-card.hearing-card--expanded {
   border: var(--border-default);
-  animation: hearing-card-fade 0.28s ease both;
+  animation: hearing-card-fade 0.2s var(--ease-out, ease-out) both;
 }
 
 .hearing-card--expanded > .hearing-card__detail {
-  animation: hearing-detail-fade 0.3s ease both;
+  animation: hearing-detail-fade 0.22s var(--ease-out, ease-out) both;
 }
 
 @keyframes hearing-card-fade {

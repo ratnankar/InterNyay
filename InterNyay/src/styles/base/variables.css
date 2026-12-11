@@ -43,8 +43,8 @@
   --shadow-lg:         0 0.125rem 0.25rem rgba(10, 22, 40, 0.08), 0 1.5rem 3rem -1rem rgba(10, 22, 40, 0.32);
 
   /* Fonts */
-  --font-body:         'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-heading:      'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body:         'Source Sans 3', 'Source Sans 3 Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-heading:      'Playfair Display', 'Playfair Display Fallback', Georgia, 'Times New Roman', serif;
   --font-mono:         ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace;
 
   /* Font sizes */

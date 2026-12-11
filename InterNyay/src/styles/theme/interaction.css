@@ -1,0 +1,49 @@
+/* Touch, press feedback and keyboard focus for every control.
+   Kept last in the import order so it only adds to what the other files already set. */
+
+/* ---------- 1. Taps feel instant and controls never get selected on long-press ---------- */
+:where(a, button, summary, select, label[for], [role="button"], [role="tab"], [role="menuitem"]) {
+  touch-action: manipulation;
+}
+
+:where(button, .nav-item, .bottom-nav__item, .case-filter-btn, .admin__tab, .admin__subtab, .auth-tab, .todo-sidebar__item,
+  .fee-type-btn, .paid-status-btn, .calc-type-btn, .qa-year-btn, .qa-jur-cat, .wa-days-toggle__btn, .cal-day) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Typing fields stay selectable, even when they sit inside a button-like row */
+:where(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- 2. Keyboard focus ring everywhere (zero specificity: any ring set elsewhere still wins) ---------- */
+:where(a, button, summary, select, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 0.125rem solid var(--color-gold);
+  outline-offset: 0.125rem;
+}
+
+/* ---------- 3. Press feedback: a small shrink the moment a finger or click lands, quick release ----------
+   Only controls whose transition list already includes transform, so the release eases back instead of snapping. */
+:is(.nav-item, .admin__tab, .fee-type-btn, .paid-status-btn, .calc-type-btn, .qa-year-btn, .qa-jur-cat,
+  .wa-days-toggle__btn, .auth-account-type__btn, .auth-otp-btn):active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.1s;
+}
+
+.cal-day:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 0.1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.nav-item, .admin__tab, .fee-type-btn, .paid-status-btn, .calc-type-btn, .qa-year-btn, .qa-jur-cat,
+    .wa-days-toggle__btn, .auth-account-type__btn, .auth-otp-btn, .cal-day):active { transform: none; }
+}
+
+/* ---------- 4. Images that arrive after the page: keep their space so nothing below jumps ----------
+   Judge, client and avatar photos already sit in fixed-size frames. The captcha images from eCourts did not. */
+.relay__image { min-height: 3rem; min-width: 7rem; object-fit: contain; }
+.cnr-captcha__img { min-width: 7rem; object-fit: contain; }
