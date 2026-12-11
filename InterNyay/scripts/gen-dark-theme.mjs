@@ -81,7 +81,7 @@ function darkSurface(c) {
 // light line -> dark line
 function darkLine(c) {
   const hsl = toHsl(c)
-  const nl = 0.17 + Math.max(0, hsl.l - 0.7) / 0.3 * 0.05
+  const nl = 0.15 + Math.max(0, hsl.l - 0.7) / 0.3 * 0.04
   return hex(fromHsl({ ...tint(hsl), l: nl }), c.a)
 }
 // dark text -> light text
@@ -120,7 +120,8 @@ function paintsOwnFill(rule) {
   let flag = false
   rule.walkDecls(/^background/, d => {
     const v = d.value
-    if (/var\(--(grad-gold|color-gold|sk-ink|color-navy|sk-blue|color-navy-mid|color-active|color-pending|color-critical|color-onhold|color-closed)/.test(v)) flag = true
+    // Soft gold tints (--color-gold-light, --grad-gold-soft) are light in light mode and a faint wash in dark mode, so text on them is flipped
+    if (/var\(--(grad-gold(?![\w-])|color-gold(?![\w-])|sk-ink|color-navy|sk-blue|color-navy-mid|color-active|color-pending|color-critical|color-onhold|color-closed)/.test(v)) flag = true
     if (/gradient\(/.test(v) && !/gradient\([^)]*(#fff|#f[0-9a-f]{2,5}\b|white)/i.test(v)) flag = true
     const cols = v.match(COLOR_RE) || []
     for (const t of cols) {
@@ -174,6 +175,14 @@ function declsFor(rule) {
       const t = d.value.match(DARK_TOKENS_TEXT)
       if (t) v = TEXT_TOKEN_REPLACEMENT[t[1]]
       else v = mapColors(d.value, c => (isDarkText(c) ? lightText(c) : null))
+    } else if (prop.startsWith('--') && /^(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))$/.test(d.value.trim())) {
+      // Colour variables set on a class (for example --alert-bg on an error box)
+      const c = parseColor(d.value)
+      if (c) {
+        if (/(bg|surface|fill)/.test(prop) && isLightSurface(c)) v = darkSurface(c)
+        else if (/(border|line)/.test(prop) && isLightLine(c)) v = darkLine(c)
+        else if (/(text|ink)/.test(prop) && isDarkText(c)) v = lightText(c)
+      }
     } else if (prop === 'fill' || prop === 'stroke') {
       if (ownFill) return
       v = mapColors(d.value, c => (isDarkText(c) ? lightText(c) : null))

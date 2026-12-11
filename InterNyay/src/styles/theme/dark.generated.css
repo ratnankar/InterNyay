@@ -43,8 +43,9 @@ html[data-theme="dark"] .cause-list-refresh { color: #eef2f9; }
 html[data-theme="dark"] .hearings-panel .hearings-court { color: #eef2f9; }
 
 /* styles/components/notifications.css */
-html[data-theme="dark"] .notifications-panel__error { background: #2a1f13; border: 0.09375rem solid #41331d; color: #ecb876; }
+html[data-theme="dark"] .notifications-panel__error { background: #2a1f13; border: 0.09375rem solid #392c19; color: #ecb876; }
 html[data-theme="dark"] .notif-row__title { color: #eef2f9; }
+html[data-theme="dark"] .notifications-panel__more { color: #eef2f9; }
 html[data-theme="dark"] .notif-page__back:hover { color: #eef2f9; }
 html[data-theme="dark"] .notif-card__title { color: #eef2f9; }
 html[data-theme="dark"] .imp-notif__title { color: #eef2f9; }
@@ -65,10 +66,10 @@ html[data-theme="dark"] .case-filter-menu__row { color: #eef2f9; }
 html[data-theme="dark"] .case-filter-chip { color: #eef2f9; }
 html[data-theme="dark"] .case-fields__value { color: #eef2f9; }
 html[data-theme="dark"] .case-summary-fields__value { color: #eef2f9; }
-html[data-theme="dark"] .case-status__group { border: 0.09375rem solid #242d39; }
+html[data-theme="dark"] .case-status__group { border: 0.09375rem solid #202732; }
 html[data-theme="dark"] .case-status__option:hover:not(:disabled):not(.case-status__option--selected) { color: #eef2f9; }
 html[data-theme="dark"] .case-detail__doc-name { color: #eef2f9; }
-html[data-theme="dark"] .qr-scan__frame { border: 0.125rem solid #273449; }
+html[data-theme="dark"] .qr-scan__frame { border: 0.125rem solid #222d3f; }
 html[data-theme="dark"] .cnr-captcha__img { background: #161d29; }
 html[data-theme="dark"] .status-tiles .status-tile--active { color: #eef2f9; }
 html[data-theme="dark"] .status-tile__value { color: #eef2f9; }
@@ -89,6 +90,7 @@ html[data-theme="dark"] .doc-group__tag { background: #131a23; }
 html[data-theme="dark"] .upload-menu__item { color: #eef2f9; }
 html[data-theme="dark"] .doc-row__name { color: #eef2f9; }
 html[data-theme="dark"] .documents__header-actions .btn-gold-secondary { background: #161d29; color: #eef2f9; }
+html[data-theme="dark"] .documents__header-actions .btn-gold-secondary:hover:not(:disabled) { color: #eef2f9; }
 
 /* styles/pages/miscapps.css */
 html[data-theme="dark"] .misc-pick__name { color: #eef2f9; }
@@ -108,7 +110,7 @@ html[data-theme="dark"] .mediation-case-line__name { color: #eef2f9; }
 html[data-theme="dark"] .mediation-hearing__when { color: #eef2f9; }
 
 /* styles/pages/calculator.css */
-html[data-theme="dark"] .calc-type-btn { border: 0.125rem solid #252f40; }
+html[data-theme="dark"] .calc-type-btn { border: 0.125rem solid #202938; }
 html[data-theme="dark"] .calc-type-btn__label { color: #eef2f9; }
 html[data-theme="dark"] .calc-fixed-badge { color: #eef2f9; }
 html[data-theme="dark"] .calc-estimate__amount { color: #eef2f9; }
@@ -153,12 +155,13 @@ html[data-theme="dark"] .qa-tag--leave { background: #281212; color: #e36262; }
 html[data-theme="dark"] .qa-tag--vacant { background: #281212; color: #e36262; }
 html[data-theme="dark"] .qa-year-btn { color: #eef2f9; }
 html[data-theme="dark"] .qa-calendar-viewer__label { color: #eef2f9; }
-html[data-theme="dark"] .qa-error-state { background: #2a1313; border: 1px solid #472020; color: #e36262; }
+html[data-theme="dark"] .qa-error-state { background: #2a1313; border: 1px solid #3e1c1c; color: #e36262; }
 html[data-theme="dark"] .qa-pd-badge--slate { color: #9daabc; }
 html[data-theme="dark"] .qa-pd-badge--rose { color: #d25d5d; }
 html[data-theme="dark"] .qa-link { color: #eef2f9; }
 html[data-theme="dark"] .judge-card__name { color: #eef2f9; }
-html[data-theme="dark"] .qa-copy-btn--done { background: #13261e; border-color: #223d30; }
+html[data-theme="dark"] .qa-copy-btn { color: #dfc16f; }
+html[data-theme="dark"] .qa-copy-btn--done { background: #13261e; border-color: #1e352a; }
 html[data-theme="dark"] .qa-copy-btn--done:hover { background: #13261e; }
 html[data-theme="dark"] .qa-chip { color: #eef2f9; }
 html[data-theme="dark"] .qa-chip--holiday { background: #291212; }
@@ -171,6 +174,7 @@ html[data-theme="dark"] .qa-status--upcoming { background: #121c29; }
 html[data-theme="dark"] .qa-status--expired { background: #141b26; }
 html[data-theme="dark"] .qa-leave-detail__name { color: #eef2f9; }
 html[data-theme="dark"] .qa-leave-detail__field dd { color: #eef2f9; }
+html[data-theme="dark"] .qa-jur-cat.active { color: #eef2f9; }
 html[data-theme="dark"] .qa-jur-search .qa-section-header { color: #eef2f9; }
 html[data-theme="dark"] .qa-drat-card__name { color: #eef2f9; }
 html[data-theme="dark"] .court-history__no { color: #eef2f9; }
@@ -181,26 +185,28 @@ html[data-theme="dark"] .qa-links__open { color: #eef2f9; }
 /* styles/components/modals.css */
 html[data-theme="dark"] .client-section__label { color: #eef2f9; }
 html[data-theme="dark"] .client-selected__name { color: #eef2f9; }
+html[data-theme="dark"] .client-selected__tag { color: #eef2f9; }
 html[data-theme="dark"] .file-numbers__stat-value { color: #eef2f9; }
 html[data-theme="dark"] .file-numbers__title { color: #eef2f9; }
-html[data-theme="dark"] .file-numbers__row { border: 1px solid #252f40; }
+html[data-theme="dark"] .file-numbers__row { border: 1px solid #202938; }
 html[data-theme="dark"] .file-numbers__num { color: #eef2f9; }
 html[data-theme="dark"] .file-numbers__case { color: #eef2f9; }
 html[data-theme="dark"] .case-challan__title { color: #eef2f9; }
 html[data-theme="dark"] .case-judge-hint strong { color: #eef2f9; }
 html[data-theme="dark"] .case-parties__title { color: #eef2f9; }
-html[data-theme="dark"] .case-parties__preview { border-top: 1px dashed #252f40; }
+html[data-theme="dark"] .case-parties__preview { border-top: 1px dashed #202938; }
 html[data-theme="dark"] .case-parties__preview strong { color: #eef2f9; }
-html[data-theme="dark"] .client-result { border: 1px solid #252f40; }
+html[data-theme="dark"] .client-search-row .btn-add-client { color: #eef2f9; }
+html[data-theme="dark"] .client-result { border: 1px solid #202938; }
 html[data-theme="dark"] .client-result__name { color: #eef2f9; }
-html[data-theme="dark"] .client-not-found { background: #2a1f13; border: 1px solid #41331d; }
+html[data-theme="dark"] .client-not-found { background: #2a1f13; border: 1px solid #392c19; }
 html[data-theme="dark"] .client-not-found__text { color: #ecb876; }
-html[data-theme="dark"] .upload-dropzone { border: 0.125rem dashed #252f40; }
+html[data-theme="dark"] .upload-dropzone { border: 0.125rem dashed #202938; }
 html[data-theme="dark"] .upload-filename { color: #eef2f9; }
-html[data-theme="dark"] .case-parties__client .client-selected { background: #272111; border: 1px solid #3d351b; }
-html[data-theme="dark"] .case-parties__row--client { background: #272111; border: 1px solid #3d351b; }
+html[data-theme="dark"] .case-parties__client .client-selected { background: #272111; border: 1px solid #362e18; }
+html[data-theme="dark"] .case-parties__row--client { background: #272111; border: 1px solid #362e18; }
 html[data-theme="dark"] .case-parties__client .client-search-field,
-html[data-theme="dark"] .case-parties__client .client-search-field:focus { background: #272111; border-color: #3d351b; }
+html[data-theme="dark"] .case-parties__client .client-search-field:focus { background: #272111; border-color: #362e18; }
 html[data-theme="dark"] .case-parties__client .client-search-field:hover { background: #231f10; }
 html[data-theme="dark"] .case-parties__client .client-search-field .opposing-field__placeholder { color: #edcd7f; }
 html[data-theme="dark"] .import-summary strong { color: #eef2f9; }
@@ -208,22 +214,23 @@ html[data-theme="dark"] .file-no-clash { color: #eef2f9; }
 html[data-theme="dark"] .file-numbers__clash { color: #eef2f9; }
 
 /* styles/pages/profile.css */
+html[data-theme="dark"] .advocate-code__value { color: #eef2f9; }
 html[data-theme="dark"] .associate-list__name { color: #eef2f9; }
-html[data-theme="dark"] .account-danger { border-color: #3d1d1d; }
+html[data-theme="dark"] .account-danger { border-color: #361a1a; }
 html[data-theme="dark"] .account-action__title { color: #eef2f9; }
 
 /* styles/pages/courtprefs.css */
 html[data-theme="dark"] .court-pref__court { color: #eef2f9; }
 
 /* styles/pages/fees.css */
-html[data-theme="dark"] .fee-type-btn { border: 0.09375rem solid #252f40; }
+html[data-theme="dark"] .fee-type-btn { border: 0.09375rem solid #202938; }
 html[data-theme="dark"] .fee-type-btn:hover { color: #eef2f9; }
-html[data-theme="dark"] .paid-status-btn { border: 0.09375rem solid #252f40; }
+html[data-theme="dark"] .paid-status-btn { border: 0.09375rem solid #202938; }
 html[data-theme="dark"] .paid-status-btn:hover { color: #eef2f9; }
 html[data-theme="dark"] .paid-status-btn--unpaid.paid-status-btn--active { background: #291212; }
 html[data-theme="dark"] .paid-status-btn--paid.paid-status-btn--active { background: #13261e; }
 html[data-theme="dark"] .fee-commission__preview strong { color: #eef2f9; }
-html[data-theme="dark"] .fee-type-locked { border-bottom: 1px solid #243146; }
+html[data-theme="dark"] .fee-type-locked { border-bottom: 1px solid #1f2b3d; }
 html[data-theme="dark"] .fee-type-locked__value { color: #eef2f9; }
 html[data-theme="dark"] .fee-hearing-update-row__date { color: #eef2f9; }
 html[data-theme="dark"] .client-detail__name { color: #eef2f9; }
@@ -231,9 +238,9 @@ html[data-theme="dark"] .client-case-row__title { color: #eef2f9; }
 html[data-theme="dark"] .invoice__brand { color: #eef2f9; }
 html[data-theme="dark"] .invoice__value--bold { color: #eef2f9; }
 html[data-theme="dark"] .txn-year-select,
-html[data-theme="dark"] .txn-period__chips .txn-year-select { border: 0.09375rem solid #252f40; }
+html[data-theme="dark"] .txn-period__chips .txn-year-select { border: 0.09375rem solid #202938; }
 html[data-theme="dark"] .fee-view__row,
-html[data-theme="dark"] .fee-view__total { border-bottom: 1px solid #243146; }
+html[data-theme="dark"] .fee-view__total { border-bottom: 1px solid #1f2b3d; }
 html[data-theme="dark"] .fee-view__amount { color: #eef2f9; }
 html[data-theme="dark"] .fee-view__total { color: #eef2f9; }
 html[data-theme="dark"] .badge.badge--paid { color: #84edd3; }
@@ -241,20 +248,25 @@ html[data-theme="dark"] .badge.badge--paid { color: #84edd3; }
 /* styles/admin/admin.css */
 html[data-theme="dark"] .admin__tab:hover { color: #eef2f9; }
 html[data-theme="dark"] .admin-bar__count { color: #eef2f9; }
-html[data-theme="dark"] .picker__list-head { border-bottom: 1px solid #233147; }
-html[data-theme="dark"] .dropdown__search { border-bottom: 1px solid #233147; }
+html[data-theme="dark"] .admin__pill--gold { color: #dfc16f; }
+html[data-theme="dark"] .picker__list-head { border-bottom: 1px solid #1f2b3e; }
+html[data-theme="dark"] .dropdown__search { border-bottom: 1px solid #1f2b3e; }
 html[data-theme="dark"] .district-pdfs__summary { color: #eef2f9; }
-html[data-theme="dark"] .district-pdfs__court { border-top: 1px solid #233147; }
-html[data-theme="dark"] .district-pdfs__row { border-top: 1px solid #233147; }
+html[data-theme="dark"] .district-pdfs__court { border-top: 1px solid #1f2b3e; }
+html[data-theme="dark"] .district-pdfs__row { border-top: 1px solid #1f2b3e; }
+html[data-theme="dark"] .admin__subtab:hover { color: #eef2f9; }
 html[data-theme="dark"] .court-history-editor__toggle { color: #eef2f9; }
 html[data-theme="dark"] .courts-btn--gold { color: #eef2f9; }
 html[data-theme="dark"] .courts-mover__title { color: #eef2f9; }
 html[data-theme="dark"] .court-period-form__judge { color: #eef2f9; }
-html[data-theme="dark"] .options-admin__item--open { border: 1px solid #40391d; }
-html[data-theme="dark"] .options-admin__item--open > .options-admin__row { border-bottom: 1px solid #40391d; }
-html[data-theme="dark"] .options-admin__nested .btn-outline:hover:not(:disabled) { border-color: #253143; }
+html[data-theme="dark"] .courts-chip__tag { color: #eef2f9; }
+html[data-theme="dark"] .options-admin__actions .options-admin__toggle[aria-expanded="true"] { color: #eef2f9; }
+html[data-theme="dark"] .options-admin__count { color: #eef2f9; }
+html[data-theme="dark"] .options-admin__item--open { border: 1px solid #383219; }
+html[data-theme="dark"] .options-admin__item--open > .options-admin__row { border-bottom: 1px solid #383219; }
+html[data-theme="dark"] .options-admin__nested .btn-outline:hover:not(:disabled) { border-color: #202b3a; }
 @media (max-width: 640px) {
-  html[data-theme="dark"] .options-admin__nested .btn-outline { border-color: #253143; }
+  html[data-theme="dark"] .options-admin__nested .btn-outline { border-color: #202b3a; }
 }
 html[data-theme="dark"] .loginlog__pill--login { background: #13251f; }
 html[data-theme="dark"] .loginlog__pill--login_failed { background: #291212; }
@@ -264,11 +276,11 @@ html[data-theme="dark"] .admin__open-icon { background: #161d29; }
 html[data-theme="dark"] .ql-admin__title { color: #eef2f9; }
 
 /* styles/components/hover.css */
-html[data-theme="dark"] .stat-card:hover { border-color: #253143; }
+html[data-theme="dark"] .stat-card:hover { border-color: #202b3a; }
 html[data-theme="dark"] .exp-card__body .hearing-entry:hover,
 html[data-theme="dark"] .exp-card__body .case-detail__doc-row--clickable:hover { background-color: #131b2b; }
 html[data-theme="dark"] .hearing-card__detail .hearing-entry:hover { background-color: #131b2b; }
-html[data-theme="dark"] .hearing-card:not(.hearing-card--expanded):hover { border-color: #202c42; background-color: #131b2b; }
+html[data-theme="dark"] .hearing-card:not(.hearing-card--expanded):hover { border-color: #1c263a; background-color: #131b2b; }
 html[data-theme="dark"] .hearing-card:not(.hearing-card--expanded):hover .hearing-row__caret { color: #a9bfe8; }
 
 /* styles/pages/txngate.css */
@@ -277,12 +289,13 @@ html[data-theme="dark"] .pin-input__toggle:hover { color: #eef2f9; }
 
 /* styles/components/chat.css */
 html[data-theme="dark"] .chat__welcome-title { color: #eef2f9; }
-html[data-theme="dark"] .chat__msg--error { background: #2a1313; border-color: #451f1f; }
+html[data-theme="dark"] .chat__msg--error { background: #2a1313; border-color: #3c1b1b; }
 html[data-theme="dark"] .chat__avatar--user { background: #111927; color: #84aae7; }
 html[data-theme="dark"] .chat__link { color: #c7d3ea; }
 
 /* styles/pages/contact.css */
 html[data-theme="dark"] .contact-history__subject { color: #eef2f9; }
+html[data-theme="dark"] .contact-status--new { color: #dfc16f; }
 html[data-theme="dark"] .contact-status--resolved { background: #13251f; }
 html[data-theme="dark"] .attach-chip { color: #eef2f9; }
 
@@ -301,10 +314,16 @@ html[data-theme="dark"] .pricing-card--featured { background: linear-gradient(18
 html[data-theme="dark"] .pricing-card--featured { background-color: #2b2613; }
 html[data-theme="dark"] .profile-setpw { background: linear-gradient(135deg, #2b2613 0%, #282212 100%); }
 html[data-theme="dark"] .profile-setpw__title { color: #eef2f9; }
-html[data-theme="dark"] .btn-outline:disabled:hover { border-color: #242d39; }
-html[data-theme="dark"] .btn-outline--danger:disabled:hover { border-color: #3d1d1d; }
+html[data-theme="dark"] .btn-outline:disabled:hover { border-color: #202732; }
+html[data-theme="dark"] .btn-outline--danger:disabled:hover { border-color: #361a1a; }
+html[data-theme="dark"] .alert-error,
+html[data-theme="dark"] .account-modal__error,
+html[data-theme="dark"] .crop-error,
+html[data-theme="dark"] .file-numbers__note--error { --alert-bg: #2a1513; --alert-border: #3d1d1b; --alert-text: #db6c6c; }
 html[data-theme="dark"] .admin__hint--error,
 html[data-theme="dark"] .contact-error { color: #e1554d; }
+html[data-theme="dark"] .modal--auth__icon { color: #eef2f9; }
+html[data-theme="dark"] .modal--auth .advocate-code-input { color: #eef2f9; }
 html[data-theme="dark"] .modal--auth .account-modal__text strong { color: #eef2f9; }
 
 /* styles/theme/appskin.css */
@@ -331,22 +350,22 @@ html[data-theme="dark"] input[type="tel"],
 html[data-theme="dark"] input[type="date"],
 html[data-theme="dark"] input[type="search"],
 html[data-theme="dark"] select,
-html[data-theme="dark"] textarea { border-color: #252f40; }
+html[data-theme="dark"] textarea { border-color: #202938; }
 html[data-theme="dark"] .form-input,
 html[data-theme="dark"] .contact-textarea,
-html[data-theme="dark"] .doc-filter-select { background: #131d2b; border: 0.09375rem solid #252f40; }
-html[data-theme="dark"] .form-input:hover { border-color: #242d39; }
+html[data-theme="dark"] .doc-filter-select { background: #131d2b; border: 0.09375rem solid #202938; }
+html[data-theme="dark"] .form-input:hover { border-color: #202732; }
 html[data-theme="dark"] .form-input:focus,
 html[data-theme="dark"] .contact-textarea:focus,
 html[data-theme="dark"] .doc-filter-select:focus { background: #161d29; }
-html[data-theme="dark"] .upload-dropzone { border-color: #202c42; }
+html[data-theme="dark"] .upload-dropzone { border-color: #1c263a; }
 html[data-theme="dark"] .upload-dropzone:hover { background: #2b2613; }
 html[data-theme="dark"] .admin__table th,
 html[data-theme="dark"] .qa-table th,
 html[data-theme="dark"] .fee-summary__table th { background-image: linear-gradient(180deg, #131b2b 0%, #121a27 100%); color: #a9bfe8; }
 html[data-theme="dark"] .admin__table td,
 html[data-theme="dark"] .qa-table td,
-html[data-theme="dark"] .fee-summary__table td { border-bottom: 1px solid #233147; }
+html[data-theme="dark"] .fee-summary__table td { border-bottom: 1px solid #1f2b3e; }
 html[data-theme="dark"] .admin__table tbody tr:nth-child(even) td,
 html[data-theme="dark"] .qa-table tbody tr:nth-child(even) td,
 html[data-theme="dark"] .fee-summary__table tbody tr:nth-child(even) td { background: #161d29; }
@@ -357,7 +376,7 @@ html[data-theme="dark"] .fee-summary__table tfoot td { color: #eef2f9; }
 html[data-theme="dark"] .modal,
 html[data-theme="dark"] .drawer,
 html[data-theme="dark"] .pdf-modal,
-html[data-theme="dark"] .imp-notif__card { background: #161d29; border: 1px solid rgba(37, 49, 67, 0.9); }
+html[data-theme="dark"] .imp-notif__card { background: #161d29; border: 1px solid rgba(32, 43, 58, 0.9); }
 html[data-theme="dark"] .hearings-panel__count { background: #121927; color: #a9bfe8; }
 html[data-theme="dark"] .modal--auth { background: #161d29; }
 @media (max-width: 860px) {
@@ -370,7 +389,7 @@ html[data-theme="dark"] .admin__tab:hover:not(.admin__tab--active),
 html[data-theme="dark"] .admin__subtab:hover:not(.admin__subtab--active) { color: #eef2f9; }
 html[data-theme="dark"] .todo-sidebar__item .nav-item__icon { color: #a9bfe8; }
 html[data-theme="dark"] .todo-sidebar__item.active .nav-item__icon { color: #eef2f9; }
-html[data-theme="dark"] .page-header .case-filter-btn { background: #161d29; border: 0.09375rem solid #252f3e; }
+html[data-theme="dark"] .page-header .case-filter-btn { background: #161d29; border: 0.09375rem solid #202936; }
 html[data-theme="dark"] .page-header .case-filter-btn:hover { background: #2a2213; color: #e2c06f; }
 html[data-theme="dark"] .calendar .calendar__nav-btn { color: #eef2f9; }
 html[data-theme="dark"] .calendar .calendar__nav-btn:hover:not(:disabled) { background: #131a2a; color: #eef2f9; }
@@ -421,7 +440,7 @@ html[data-theme="dark"] .case-filter-chip__remove { background: #161d29; }
 html[data-theme="dark"] .case-filter-chips__clear:hover { color: #eef2f9; }
 html[data-theme="dark"] .picker__chip,
 html[data-theme="dark"] .courts-chip { color: #eef2f9; }
-html[data-theme="dark"] .btn-outline--danger { border-color: #431e1e; }
+html[data-theme="dark"] .btn-outline--danger { border-color: #3b1a1a; }
 html[data-theme="dark"] .btn-icon:hover { color: #eef2f9; }
 html[data-theme="dark"] .qa-retry-btn { background: #161d29; color: #eef2f9; }
 
@@ -452,12 +471,12 @@ html[data-theme="dark"] .confirm-dialog__icon { color: #e2c06f; }
 
 /* styles/components/casecards.css */
 html[data-theme="dark"] .card.case-card { background: #161d29; }
-html[data-theme="dark"] .card.case-card:hover { border-color: color-mix(in srgb, var(--case-accent) 35%, #253143); }
+html[data-theme="dark"] .card.case-card:hover { border-color: color-mix(in srgb, var(--case-accent) 35%, #202b3a); }
 html[data-theme="dark"] .card.case-card.case-card--open,
 html[data-theme="dark"] .card.case-card:has(> .case-detail) { background: #161d29; }
 html[data-theme="dark"] .case-card__status { background: color-mix(in srgb, var(--case-accent) 11%, #161d29); }
 html[data-theme="dark"] .case-card .case-summary-fields__value { color: #eef2f9; }
-html[data-theme="dark"] .case-card__hearing { background: #282312; border: 1px solid #433b1e; }
+html[data-theme="dark"] .case-card__hearing { background: #282312; border: 1px solid #3b341a; }
 html[data-theme="dark"] .case-card__hearing-icon { background: #161d29; color: #e2c06f; }
 html[data-theme="dark"] .case-card__hearing-label { color: #e2c06f; }
 html[data-theme="dark"] .case-card__hearing-date { color: #eef2f9; }
@@ -465,7 +484,7 @@ html[data-theme="dark"] .case-card__hearing-when--soon { color: #e79557; }
 html[data-theme="dark"] .case-card__hearing-when--past { color: #e34848; }
 html[data-theme="dark"] .card.case-card .case-detail { background: #161d29; }
 @media (max-width: 768px) {
-  html[data-theme="dark"] .case-card__hearing { border-top: 1px solid #433b1e; }
+  html[data-theme="dark"] .case-card__hearing { border-top: 1px solid #3b341a; }
 }
 html[data-theme="dark"] .case-card__hearing-refresh { background: #161d29; color: #e2c06f; }
 
@@ -543,12 +562,12 @@ html[data-theme="dark"] .judge-card:hover,
 html[data-theme="dark"] .qa-card:hover,
 html[data-theme="dark"] .qa-pd-card:hover,
 html[data-theme="dark"] .pricing-card:hover,
-html[data-theme="dark"] .plans-admin__card:hover { border-color: #202c42; }
+html[data-theme="dark"] .plans-admin__card:hover { border-color: #1c263a; }
 html[data-theme="dark"] .modal--auth { background: #161d29; }
 html[data-theme="dark"] .profile-view-item__value { color: #eef2f9; }
 html[data-theme="dark"] .admin__tabs,
 html[data-theme="dark"] .admin__subtabs { background: #161d29; }
-html[data-theme="dark"] .txn-period__chips .txn-year-select:hover { border-color: #242d39; }
+html[data-theme="dark"] .txn-period__chips .txn-year-select:hover { border-color: #202732; }
 
 /* styles/responsive/touch.css */
 @media (max-width: 640px) {
@@ -573,7 +592,7 @@ html[data-theme="dark"] .errpage__title { color: #eef2f9; }
 }
 @media (max-width: 640px) {
   html[data-theme="dark"] table.is-stackable tr { background: #161d29; }
-  html[data-theme="dark"] table.is-stackable td { border-bottom: 1px solid #233147 !important; }
+  html[data-theme="dark"] table.is-stackable td { border-bottom: 1px solid #1f2b3e !important; }
 }
 
 /* styles/theme/unified.css */
@@ -600,6 +619,8 @@ html[data-theme="dark"] .chat__history-delete:hover { background: #291212; }
 
 /* styles/components/chat-assistant.css */
 html[data-theme="dark"] .chat__retry:hover { background: #291212; }
+html[data-theme="dark"] .chat__tool:hover { color: #eef2f9; }
+html[data-theme="dark"] .chat__tool--on { color: #eef2f9; }
 html[data-theme="dark"] .chat__tool--bad.chat__tool--on { background: #291212; }
 html[data-theme="dark"] .chat__card-title { color: #eef2f9; }
 html[data-theme="dark"] .chat__card-result--ok { color: #eef2f9; }
@@ -632,7 +653,7 @@ html[data-theme="dark"] .modal > .client-search-row { background: #161d29; }
 }
 
 /* styles/components/sticky-bars.css */
-html[data-theme="dark"] .app-main :is(.list-toolbar, .todo-filter-bar, .doc-filter-bar, .search-card, .admin__toolbar).is-stuck::after { background: #161d29; border: 1px solid #242f3f; }
+html[data-theme="dark"] .app-main :is(.list-toolbar, .todo-filter-bar, .doc-filter-bar, .search-card, .admin__toolbar).is-stuck::after { background: #161d29; border: 1px solid #202937; }
 
 /* styles/pages/attendance.css */
 html[data-theme="dark"] .attendance-iconbtn { color: #eef2f9; }
@@ -664,7 +685,8 @@ html[data-theme="dark"] .attendance-calendar__day--absent { background: #281212;
 html[data-theme="dark"] .case-window__body .case-detail { background: #161d29; }
 
 /* styles/components/hearing-link.css */
+html[data-theme="dark"] .hearing-link .hearing-link__join { color: #eef2f9; }
 html[data-theme="dark"] .hearing-link .hearing-link__join .icon { color: #eef2f9; }
 html[data-theme="dark"] .hearing-link .hearing-link__copy:hover { color: #eef2f9; }
 html[data-theme="dark"] .hearing-link .hearing-link__copy--done,
-html[data-theme="dark"] .hearing-link .hearing-link__copy--done:hover { border-color: #223d30; background: #13261e; }
+html[data-theme="dark"] .hearing-link .hearing-link__copy--done:hover { border-color: #1e352a; background: #13261e; }

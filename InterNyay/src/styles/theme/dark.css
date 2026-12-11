@@ -27,13 +27,14 @@ html[data-theme="dark"] {
   --sk-muted:          #9aa7bf;
   --ctl-gold-text:     #e3c872;
 
-  /* Lines */
-  --color-gold-border: #26334f;
-  --border-default:    1px solid #26334f;
-  --border-input:      0.09375rem solid #33425f;
-  --sk-line:           #26334f;
-  --ctl-line:          #26334f;
-  --ctl-line-hover:    #3a4c70;
+  /* Lines: quiet hairlines, never bright outlines around cards */
+  --color-gold-border: #212d46;
+  --border-default:    1px solid #212d46;
+  --border-input:      0.09375rem solid #2d3b58;
+  --sk-line:           #212d46;
+  --lc-line:           #212d46;
+  --ctl-line:          #212d46;
+  --ctl-line-hover:    #36486b;
 
   /* Gold tints and status colours, lifted so they read on a dark card */
   --color-gold-light:  rgba(201, 168, 76, 0.14);
@@ -44,11 +45,35 @@ html[data-theme="dark"] {
   --color-onhold:      #62a6ea;
   --color-critical:    #f07f7f;
 
+  /* Variables the stylesheets use without defining (they fall back to light greys in light mode) */
+  --color-border:      #212d46;
+  --border:            #2a3855;
+  --text-secondary:    #9aa7bf;
+
+  /* Soft gold surface (pills, chips, info strips): a faint gold wash instead of cream */
+  --grad-gold-soft:    linear-gradient(135deg, rgba(201, 168, 76, 0.20) 0%, rgba(201, 168, 76, 0.09) 100%);
+
+  /* Alert boxes */
+  --alert-bg:          rgba(240, 110, 110, 0.12);
+  --alert-border:      rgba(240, 120, 120, 0.35);
+  --alert-text:        #ffb9b3;
+  --alert-accent:      #f58a8a;
+
+  /* Holiday markers and option colours, lifted so they read on dark */
+  --holiday-district:  #6fcf74;
+  --holiday-district-bg: rgba(111, 207, 116, 0.16);
+  --holiday-district-border: rgba(111, 207, 116, 0.38);
+  --holiday-high:      #f07878;
+  --holiday-high-bg:   rgba(240, 120, 120, 0.15);
+  --holiday-high-border: rgba(240, 120, 120, 0.38);
+
   /* Shadows: deeper, because the page is already dark */
   --shadow-sm:         0 1px 0.125rem rgba(0, 0, 0, 0.4), 0 0.375rem 1rem -0.5rem rgba(0, 0, 0, 0.55);
   --shadow-md:         0 1px 0.125rem rgba(0, 0, 0, 0.45), 0 0.875rem 1.875rem -0.75rem rgba(0, 0, 0, 0.65);
   --shadow-lg:         0 0.125rem 0.25rem rgba(0, 0, 0, 0.5), 0 1.5rem 3rem -1rem rgba(0, 0, 0, 0.8);
   --sk-card-shadow:    0 1px 0.125rem rgba(0, 0, 0, 0.35), 0 0.625rem 1.5rem -0.875rem rgba(0, 0, 0, 0.6);
+  --lc-shadow:         0 1px 0.125rem rgba(0, 0, 0, 0.35), 0 1.125rem 2.5rem -0.75rem rgba(0, 0, 0, 0.55);
+  --lc-shadow-hover:   0 0.125rem 0.25rem rgba(0, 0, 0, 0.4), 0 1.5rem 3rem -0.875rem rgba(0, 0, 0, 0.7);
   --sk-focus:          0 0 0 0.1875rem rgba(201, 168, 76, 0.38);
   --sk-canvas-image:   radial-gradient(56.25rem 21.25rem at 85% -5rem, rgba(60, 105, 190, 0.14), transparent 70%);
 }
@@ -74,3 +99,9 @@ html[data-theme="dark"] .leave-avatar img { filter: brightness(0.92); }
 /* Placeholder text and disabled controls */
 html[data-theme="dark"] ::placeholder { color: #6f7d97; opacity: 1; }
 html[data-theme="dark"] :disabled { opacity: 0.55; }
+
+/* Case status chips: lighter text colours so they stay readable on the dark card */
+html[data-theme="dark"] .case-status__option--pending   { --option-color: #45d3cb; --option-bg: rgba(69, 211, 203, 0.14); }
+html[data-theme="dark"] .case-status__option--on-hold   { --option-color: #73aef0; --option-bg: rgba(115, 174, 240, 0.15); }
+html[data-theme="dark"] .case-status__option--decided   { --option-color: #f58a8a; --option-bg: rgba(245, 138, 138, 0.15); }
+html[data-theme="dark"] .case-status__option--withdrawn { --option-color: #bc9fe3; --option-bg: rgba(188, 159, 227, 0.16); }
