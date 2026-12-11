@@ -62,7 +62,7 @@ export default function UploadClientDocModal() {
 
           <div>
             <label className="form-label">Document Type *</label>
-            <Dropdown
+            <Dropdown aria-label="Document Type"
               className="form-input"
               value={clientDocType}
               onChange={e => setClientDocType(e.target.value)}
@@ -75,7 +75,7 @@ export default function UploadClientDocModal() {
           {clientDocType === MISC_TYPE && (
             <div className="u-mt-12">
               <label className="form-label">Specify Type *</label>
-              <input
+              <input aria-label="Specify Type"
                 className="form-input"
                 placeholder="Type the document name…"
                 value={clientDocTypeCustom}

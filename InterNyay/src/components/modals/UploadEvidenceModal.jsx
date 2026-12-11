@@ -191,7 +191,7 @@ export default function UploadEvidenceModal() {
           ) : (
             <div>
               <label className="form-label">Category *</label>
-              <Dropdown
+              <Dropdown aria-label="Category"
                 className="form-input"
                 value={evidenceCategory}
                 onChange={e => {

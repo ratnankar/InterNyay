@@ -92,7 +92,7 @@ export default function MiscNextHearingModal({ app, onClose, onChange }) {
             {hasHeld && (
               <div className="next-hearing__note">
                 <label className="form-label">Note</label>
-                <textarea
+                <textarea aria-label="Note"
                   className="form-input"
                   rows={3}
                   maxLength={2000}

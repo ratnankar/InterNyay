@@ -58,7 +58,7 @@ export default function SpecializationSelect({ value, onChange, className = 'for
       </Dropdown>
       {otherOpen && (
         <div className="spec-other">
-          <input
+          <input aria-label="Type your specialization"
             className={inputClassName}
             type="text"
             placeholder="Type your specialization"

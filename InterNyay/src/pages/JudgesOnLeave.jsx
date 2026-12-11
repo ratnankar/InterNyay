@@ -98,7 +98,7 @@ function CourtFilter({ court, setCourt, district, setDistrict }) {
     <div className="qa-court-filter">
       <div className="qa-filter-row">
         {courtNames.map(c => (
-          <button
+          <button aria-pressed={!!(court === c)}
             key={c}
             className={`qa-filter-btn${court === c ? ' active' : ''}`}
             onClick={() => {
@@ -113,7 +113,7 @@ function CourtFilter({ court, setCourt, district, setDistrict }) {
       {court !== 'All' && hasNamedDistricts(court) && (
         <div className="qa-filter-row qa-filter-row--sub">
           {hierarchy[court].map(d => (
-            <button
+            <button aria-pressed={!!(district === d)}
               key={d}
               className={`qa-filter-btn qa-filter-btn--sub${district === d ? ' active' : ''}`}
               onClick={() => setDistrict(d)}
@@ -558,6 +558,7 @@ function JudgesOnLeaveBody({ onSelectJudge }) {
       {/* Search box, kept in view while the page scrolls */}
       <div className="list-toolbar">
         <SearchInput
+          aria-label="Search judges on leave"
           placeholder="Search by judge name, court, district or reason"
           value={query}
           onChange={setQuery}

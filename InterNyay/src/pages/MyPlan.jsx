@@ -15,9 +15,11 @@ export default function MyPlan() {
   const [sending, setSending] = useState(false)
 
   // Load the current plan, associate seat usage and available plans once on mount
-  useEffect(() => {
+  function loadPlan() {
+    setFailed(false)
     plansApi.mine().then(setData).catch(() => setFailed(true))
-  }, [])
+  }
+  useEffect(() => { loadPlan() }, [])
 
   // Send a plan change request to support through the contact API
   async function requestPlan(p, period) {
@@ -60,8 +62,13 @@ export default function MyPlan() {
       </div>
 
       {/* Loading and error messages */}
-      {!data && !failed && <p className="profile-note">Loading…</p>}
-      {(failed || (data && !current)) && <p className="profile-note">Could not load your plan. Please try again later.</p>}
+      {!data && !failed && <p className="profile-note" role="status">Loading…</p>}
+      {(failed || (data && !current)) && (
+        <div role="alert">
+          <p className="profile-note">Could not load your plan.</p>
+          <button type="button" className="btn-outline" onClick={loadPlan}>Try again</button>
+        </div>
+      )}
 
       {/* Current plan summary and the plans available to switch to */}
       {data && current && (

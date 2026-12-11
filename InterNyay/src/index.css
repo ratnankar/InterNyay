@@ -157,3 +157,4 @@
 /* Dark theme (only active inside the signed-in app when switched on): generated rules first, then the hand-made ones */
 @import './styles/theme/dark.generated.css';
 @import './styles/theme/dark.css';
+@import './styles/theme/fluid.css';

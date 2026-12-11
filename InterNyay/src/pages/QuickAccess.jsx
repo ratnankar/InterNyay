@@ -81,7 +81,7 @@ function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }
     <div className="qa-court-filter">
       <div className="qa-filter-row">
         {withAll && (
-          <button
+          <button aria-pressed={!!(court === 'All')}
             className={`qa-filter-btn${court === 'All' ? ' active' : ''}`}
             onClick={() => {
               setCourt('All')
@@ -105,7 +105,7 @@ function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }
       {court !== 'All' && hasNamedDistricts(court) && (
         <div className="qa-filter-row qa-filter-row--sub">
           {hierarchy[court].map(d => (
-            <button
+            <button aria-pressed={!!(district === d)}
               key={d}
               className={`qa-filter-btn qa-filter-btn--sub${district === d ? ' active' : ''}`}
               onClick={() => setDistrict(d)}
@@ -268,6 +268,7 @@ function JudgesList({ initialQuery, jumpName }) {
       {/* Search box */}
       <div className="card search-card">
         <SearchInput
+          aria-label="Search directory"
           value={query}
           onChange={setQuery}
           placeholder="Search by name, designation, court number or jurisdiction"
@@ -277,7 +278,7 @@ function JudgesList({ initialQuery, jumpName }) {
       {/* Vacant courts (no judge between two transfers), shown only when there are any */}
       {(vacantCount > 0 || vacantOnly) && (
         <div className="qa-filter-row">
-          <button type="button" className={`qa-filter-btn${vacantOnly ? ' active' : ''}`} onClick={() => setVacantOnly(v => !v)}>
+          <button aria-pressed={!!(vacantOnly)} type="button" className={`qa-filter-btn${vacantOnly ? ' active' : ''}`} onClick={() => setVacantOnly(v => !v)}>
             Vacant courts ({vacantCount})
           </button>
         </div>
@@ -610,7 +611,7 @@ function CourtCalendar() {
 
           <div className="qa-year-select">
             {years.map(y => (
-              <button
+              <button aria-pressed={!!(year === y && !error)}
                 key={y}
                 className={`qa-year-btn${year === y && !error ? ' active' : ''}`}
                 onClick={() => openYear(y)}
@@ -826,6 +827,7 @@ function PoliceDirectory() {
       {/* Search box */}
       <div className="card search-card">
         <SearchInput
+          aria-label="Search police stations"
           value={query}
           onChange={v => { setQuery(v); setOpenKey(null) }}
           placeholder="Search by police station — e.g. Saket, Kalkaji, Tilak Nagar, 110017"
@@ -835,7 +837,7 @@ function PoliceDirectory() {
       {/* District filter buttons */}
       <div className="qa-filter-row">
         {options.map(d => (
-          <button
+          <button aria-pressed={!!(districtId === d.id)}
             key={d.id}
             className={`qa-filter-btn${districtId === d.id ? ' active' : ''}`}
             onClick={() => chooseDistrict(d.id)}
@@ -887,7 +889,7 @@ function JurisdictionCategoryPicker({ category, setCategory }) {
   return (
     <div className="qa-jur-cats">
       {JURISDICTION_CATEGORIES.map(c => (
-        <button
+        <button aria-pressed={!!(category === c.id)}
           key={c.id}
           className={`qa-jur-cat${category === c.id ? ' active' : ''}`}
           onClick={() => setCategory(c.id)}
@@ -1032,7 +1034,7 @@ function DrtJurisdiction() {
           <label className="form-label">Amount of Debt</label>
           <div className="qa-jur-cats">
             {DRT_AMOUNT_OPTIONS.map(o => (
-              <button
+              <button aria-pressed={!!(amountChoice === o.id)}
                 key={o.id}
                 className={`qa-jur-cat${amountChoice === o.id ? ' active' : ''}`}
                 onClick={() => chooseAmount(o.id)}
@@ -1263,7 +1265,7 @@ function ConsumerJurisdiction() {
           <label className="form-label">Pecuniary Jurisdiction Limit</label>
           <div className="qa-jur-cats">
             {CONSUMER_PECUNIARY_OPTIONS.map(o => (
-              <button
+              <button aria-pressed={!!(pecuniary === o.id)}
                 key={o.id}
                 className={`qa-jur-cat${pecuniary === o.id ? ' active' : ''}`}
                 onClick={() => choosePecuniary(o.id)}
@@ -1384,7 +1386,7 @@ export default function QuickAccess() {
 
   useEffect(() => {
     if (!active || !window.matchMedia('(max-width: 640px)').matches) return
-    document.querySelector('.qa-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.querySelector('.qa-panel')?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   }, [active])
 
   // Open the judges list pre-filled with this judge's name
@@ -1413,7 +1415,7 @@ export default function QuickAccess() {
       {/* Section cards, clicking the open one closes it */}
       <div className="qa-cards">
         {MENU_ITEMS.map(item => (
-          <button key={item.id}
+          <button aria-pressed={!!(active === item.id)} key={item.id}
             className={`qa-card${active === item.id ? ' qa-card--active' : ''}`}
             onClick={() => {
               setJudgeQuery('')

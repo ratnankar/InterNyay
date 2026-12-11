@@ -46,7 +46,7 @@ export default function ModalScrollTopButton({ threshold = 300 }) {
       type="button"
       className="scroll-top-btn scroll-top-btn--modal"
       style={{ left: pos.left, top: pos.top }}
-      onClick={() => modalRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => modalRef.current?.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
       aria-label="Go to top of this window"
       title="Go to top"
     >

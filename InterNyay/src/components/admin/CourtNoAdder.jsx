@@ -80,7 +80,7 @@ export default function CourtNoAdder({ court, district = '', askDistrict = false
         </Dropdown>
       )}
       {askBuilding && adding && (
-        <input className="form-input courts-adder__input" placeholder="New building" value={newBuilding}
+        <input aria-label="New building" className="form-input courts-adder__input" placeholder="New building" value={newBuilding}
                onChange={e => setNewBuilding(e.target.value)} onKeyDown={onKeyDown} />
       )}
       {askBuilding && (
@@ -92,10 +92,10 @@ export default function CourtNoAdder({ court, district = '', askDistrict = false
         </Dropdown>
       )}
       {askBuilding && addingFloor && (
-        <input className="form-input courts-adder__input" placeholder="New floor" value={newFloor}
+        <input aria-label="New floor" className="form-input courts-adder__input" placeholder="New floor" value={newFloor}
                onChange={e => setNewFloor(e.target.value)} onKeyDown={onKeyDown} />
       )}
-      <input
+      <input aria-label="Court no."
         className="form-input courts-adder__input"
         placeholder="Court no."
         value={courtNo}

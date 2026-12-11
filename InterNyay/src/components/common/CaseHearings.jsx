@@ -277,7 +277,10 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
           {loading && <p className="hearing-history__empty">Loading hearings…</p>}
 
           {!loading && error && (
-            <p className="hearing-history__empty hearing-history__empty--error">{error}</p>
+            <p className="hearing-history__empty hearing-history__empty--error" role="alert">
+              {error}{' '}
+              <button type="button" className="btn-outline btn-outline--sm" onClick={() => load()}>Try again</button>
+            </p>
           )}
 
           {!loading && !error && hearings.length === 0 && (
@@ -318,7 +321,7 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
                         clearable={false}
                       />
                     </div>
-                    <textarea
+                    <textarea aria-label="Note for this hearing date…"
                       className="form-input hearing-entry__note-input"
                       rows={3}
                       placeholder="Note for this hearing date…"

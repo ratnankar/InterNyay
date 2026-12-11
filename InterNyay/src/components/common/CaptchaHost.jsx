@@ -124,7 +124,7 @@ export default function CaptchaHost() {
                 title="New picture" aria-label="New picture"><Icon name="refresh" /></button>
             </div>
 
-            <input
+            <input aria-label="CAPTCHA"
               className="form-input u-mt-10"
               placeholder="CAPTCHA"
               maxLength={12}

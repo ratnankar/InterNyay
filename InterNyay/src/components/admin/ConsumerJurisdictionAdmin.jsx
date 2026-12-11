@@ -196,7 +196,7 @@ export default function ConsumerJurisdictionAdmin() {
               <div className="admin__form">
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Type</label>
-                  <Dropdown
+                  <Dropdown aria-label="Type"
                     className="form-input"
                     value={form.kind}
                     disabled={!editing.isNew}
@@ -212,7 +212,7 @@ export default function ConsumerJurisdictionAdmin() {
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Name *</label>
-                  <input
+                  <input aria-label="Name"
                     className={`form-input${errors.name ? ' form-input--error' : ''}`}
                     value={form.name}
                     onChange={e => patch('name', e.target.value)}
@@ -222,7 +222,7 @@ export default function ConsumerJurisdictionAdmin() {
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Address</label>
-                  <input className="form-input" value={form.location} onChange={e => patch('location', e.target.value)} />
+                  <input aria-label="Address" className="form-input" value={form.location} onChange={e => patch('location', e.target.value)} />
                 </div>
 
                 {form.kind === 'DISTRICT' && (

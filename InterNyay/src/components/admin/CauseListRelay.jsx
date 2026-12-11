@@ -329,7 +329,7 @@ export default function CauseListRelay() {
 
           <img className="relay__image" src={step.captchaImage} alt="CAPTCHA" />
 
-          <input
+          <input aria-label="Type the CAPTCHA"
             className="form-input relay__input"
             value={captcha}
             onChange={e => setCaptcha(e.target.value)}

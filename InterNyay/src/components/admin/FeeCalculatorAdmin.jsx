@@ -378,7 +378,7 @@ export default function FeeCalculatorAdmin() {
           {/* Quick check of the ad valorem scale as edited (before saving) */}
           <div className="admin__toolbar u-mt-24">
             <strong>Try this scale</strong>
-            <input className="form-input u-w-160" type="number" min="0" placeholder="Value (₹)" value={previewValue} onChange={e => setPreviewValue(e.target.value)} />
+            <input aria-label="Value (₹)" className="form-input u-w-160" type="number" min="0" placeholder="Value (₹)" value={previewValue} onChange={e => setPreviewValue(e.target.value)} />
             <span className="admin__count">{pv > 0 ? `Fee: ${rupees(preview.feeOfScale(scaleName, pv))}` : 'Enter a value to see the fee'}</span>
           </div>
         </>
@@ -413,7 +413,7 @@ export default function FeeCalculatorAdmin() {
                           {COURT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                         </Dropdown>
                       </td>
-                      <td><input className="form-input u-w-130" type="number" min="0" placeholder="if needed" value={r.value ?? ''} onChange={e => set({ value: e.target.value })} /></td>
+                      <td><input aria-label="if needed" className="form-input u-w-130" type="number" min="0" placeholder="if needed" value={r.value ?? ''} onChange={e => set({ value: e.target.value })} /></td>
                       <td>{shown ? <strong>{shown[1]}</strong> : <span className="admin__count">Case type not found</span>}</td>
                       <td className="admin__actions">
                         <span {...quickDrag.gripProps(i)} style={{ ...quickDrag.gripProps(i).style, fontSize: 18, lineHeight: 1, padding: '0 6px' }}>⠿</span>
@@ -460,24 +460,24 @@ export default function FeeCalculatorAdmin() {
               <div className="admin__form">
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Fee name *</label>
-                  <input className="form-input" value={editing.label} onChange={e => setEditing({ ...editing, label: e.target.value })} />
+                  <input aria-label="Fee name" className="form-input" value={editing.label} onChange={e => setEditing({ ...editing, label: e.target.value })} />
                 </div>
                 <div className="form-group">
                   <label className="form-label">Fee type</label>
-                  <Dropdown className="form-input" value={editing.kind} onChange={e => setEditing({ ...editing, kind: e.target.value })}>
+                  <Dropdown aria-label="Fee type" className="form-input" value={editing.kind} onChange={e => setEditing({ ...editing, kind: e.target.value })}>
                     {FEE_KINDS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
                   </Dropdown>
                 </div>
                 {editing.kind === 'fixed' && (
                   <div className="form-group">
                     <label className="form-label">Fixed fee (₹) *</label>
-                    <input className="form-input" type="number" min="0" step="any" value={editing.amount} onChange={e => setEditing({ ...editing, amount: e.target.value })} />
+                    <input aria-label="Fixed fee (₹)" className="form-input" type="number" min="0" step="any" value={editing.amount} onChange={e => setEditing({ ...editing, amount: e.target.value })} />
                   </div>
                 )}
                 {editing.kind === 'scale' && (
                   <div className="form-group">
                     <label className="form-label">Fee scale</label>
-                    <Dropdown className="form-input" value={editing.scale} onChange={e => setEditing({ ...editing, scale: e.target.value })}>
+                    <Dropdown aria-label="Fee scale" className="form-input" value={editing.scale} onChange={e => setEditing({ ...editing, scale: e.target.value })}>
                       {Object.entries(SCALE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </Dropdown>
                   </div>
@@ -486,17 +486,17 @@ export default function FeeCalculatorAdmin() {
                   <>
                     <div className="form-group admin__form-group--full">
                       <label className="form-label">Label of the value the user enters</label>
-                      <input className="form-input" placeholder="e.g. Amount claimed (₹)" value={editing.valueLabel} onChange={e => setEditing({ ...editing, valueLabel: e.target.value })} />
+                      <input aria-label="Label of the value the user enters" className="form-input" placeholder="e.g. Amount claimed (₹)" value={editing.valueLabel} onChange={e => setEditing({ ...editing, valueLabel: e.target.value })} />
                     </div>
                     <div className="form-group">
                       <label className="form-label">Value multiplier (optional)</label>
-                      <input className="form-input" type="number" min="0" step="any" placeholder="e.g. 10 for maintenance" value={editing.mult} onChange={e => setEditing({ ...editing, mult: e.target.value })} />
+                      <input aria-label="Value multiplier (optional)" className="form-input" type="number" min="0" step="any" placeholder="e.g. 10 for maintenance" value={editing.mult} onChange={e => setEditing({ ...editing, mult: e.target.value })} />
                     </div>
                   </>
                 )}
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Reference (section / article)</label>
-                  <input className="form-input" placeholder="e.g. Sch. II, Art. 17(vi)" value={editing.ref} onChange={e => setEditing({ ...editing, ref: e.target.value })} />
+                  <input aria-label="Reference (section / article)" className="form-input" placeholder="e.g. Sch. II, Art. 17(vi)" value={editing.ref} onChange={e => setEditing({ ...editing, ref: e.target.value })} />
                 </div>
               </div>
               {formError && <p className="admin__hint admin__hint--error">{formError}</p>}

@@ -65,7 +65,7 @@ export default function CourtFeeCalculator() {
             <p className="calc-step__label">Step 1 — Select Case Type</p>
             <div className="calc-type-grid">
               {COURT_TYPES.map(ct => (
-                <button key={ct.value}
+                <button aria-pressed={!!(caseType === ct.value)} key={ct.value}
                   className={`calc-type-btn${caseType === ct.value ? ' calc-type-btn--active' : ''}`}
                   onClick={() => pickType(ct.value)}>
                   <div className="calc-type-btn__icon"><Icon name={ct.icon} /></div>
@@ -85,7 +85,7 @@ export default function CourtFeeCalculator() {
               {byState && (
                 <div>
                   <label className="form-label">State / Union Territory</label>
-                  <Dropdown className="form-input" value={state.key}
+                  <Dropdown className="form-input" aria-label="State or Union Territory" value={state.key}
                     onChange={e => { setStateKey(e.target.value); reset() }}>
                     {jurisdictions.map(j => <option key={j.key} value={j.key}>{j.label}</option>)}
                   </Dropdown>
@@ -103,7 +103,7 @@ export default function CourtFeeCalculator() {
                   <label className="form-label">{matter.valueLabel || 'Claim / Subject Matter Value (₹)'}</label>
                   <div className="form-input-wrap">
                     <span className="form-input-prefix">₹</span>
-                    <input className="form-input form-input--prefix" type="number" min="0"
+                    <input className="form-input form-input--prefix" type="number" inputMode="decimal" min="0" aria-label={matter.valueLabel || 'Claim or subject matter value in rupees'}
                       placeholder="e.g. 500000" value={claimValue}
                       onChange={e => { setClaimValue(e.target.value); reset() }} />
                   </div>
@@ -114,7 +114,7 @@ export default function CourtFeeCalculator() {
 
             {/* Fee estimate, shown right under the case details with the Calculate button beside it */}
             <div className="calc-estimate">
-              <div className="calc-estimate__info">
+              <div className="calc-estimate__info" aria-live="polite">
                 <p className="calc-estimate__label">
                   Fee Estimate • {COURT_TYPES.find(c => c.value === caseType)?.label} • {byState ? state.label : 'Court Fees Act, 1870'}
                 </p>

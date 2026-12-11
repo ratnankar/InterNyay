@@ -19,7 +19,7 @@ export default function CourtPlaceFields({ court, district, building, floor = ''
     <>
       <div className="form-group">
         <label className="form-label">Building</label>
-        <Dropdown
+        <Dropdown aria-label="Building"
           className="form-input"
           value={building}
           onChange={e => onChange({ building: e.target.value, floor: '', courtRoomNo: '' })}
@@ -32,7 +32,7 @@ export default function CourtPlaceFields({ court, district, building, floor = ''
       {floors.length > 0 && (
         <div className="form-group">
           <label className="form-label">Floor</label>
-          <Dropdown
+          <Dropdown aria-label="Floor"
             className="form-input"
             value={floor}
             onChange={e => onChange({ floor: e.target.value, courtRoomNo: '' })}
@@ -45,7 +45,7 @@ export default function CourtPlaceFields({ court, district, building, floor = ''
 
       <div className="form-group">
         <label className="form-label">Court number</label>
-        <Dropdown
+        <Dropdown aria-label="Court number"
           className={`form-input${error ? ' form-input--error' : ''}`}
           value={courtNo}
           onChange={e => onChange({ courtRoomNo: e.target.value })}

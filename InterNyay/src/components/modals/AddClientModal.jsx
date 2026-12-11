@@ -181,7 +181,7 @@ export default function AddClientModal() {
                     >
                       {RELATION_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </Dropdown>
-                    <input
+                    <input aria-label="Father's / husband's name (optional)"
                       className="form-input"
                       placeholder="Father's / husband's name (optional)"
                       maxLength={255}
@@ -196,7 +196,7 @@ export default function AddClientModal() {
                   <label className="form-label">Other names (optional)</label>
                   {(newClientForm.otherNames || []).map((n, i) => (
                     <div className="client-other-name" key={i}>
-                      <input
+                      <input aria-label="Another name this person is known by"
                         className="form-input"
                         placeholder="Another name this person is known by"
                         maxLength={255}
@@ -269,7 +269,7 @@ export default function AddClientModal() {
 
           <div>
             <label className="form-label">Client Type</label>
-            <Dropdown
+            <Dropdown aria-label="Client Type"
               className="form-input"
               value={newClientForm.type || 'INDIVIDUAL'}
               onChange={e =>
@@ -295,7 +295,7 @@ export default function AddClientModal() {
 
           <div>
             <label className="form-label">Label</label>
-            <Dropdown
+            <Dropdown aria-label="Label"
               className="form-input"
               value={newClientForm.customLabel || ''}
               onChange={e =>

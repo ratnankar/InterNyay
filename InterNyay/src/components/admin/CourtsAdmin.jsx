@@ -241,7 +241,7 @@ export default function CourtsAdmin() {
       <div className="courts-add">
       <div className="admin__toolbar">
         {LEVELS.map(l => (
-          <button key={l.id} type="button"
+          <button aria-pressed={!!(level === l.id)} key={l.id} type="button"
                   className={`qa-filter-btn${level === l.id ? ' active' : ''}`}
                   onClick={() => pickLevel(l.id)}>Add {l.label.toLowerCase()}</button>
         ))}
@@ -251,7 +251,7 @@ export default function CourtsAdmin() {
       <div className="admin__toolbar">
         {level === 'court' ? (
           <>
-            <input className="form-input" placeholder="Court name" value={form.court}
+            <input aria-label="Court name" className="form-input" placeholder="Court name" value={form.court}
                    onChange={e => set({ court: e.target.value })} />
             <label className="courts-check">
               <input type="checkbox" checked={form.highCourt} onChange={e => set({ highCourt: e.target.checked })} />
@@ -266,7 +266,7 @@ export default function CourtsAdmin() {
         )}
 
         {level === 'district' && (
-          <input className="form-input" placeholder="District name" value={form.district}
+          <input aria-label="District name" className="form-input" placeholder="District name" value={form.district}
                  onChange={e => set({ district: e.target.value })} />
         )}
 
@@ -278,7 +278,7 @@ export default function CourtsAdmin() {
         )}
 
         {level === 'building' && (
-          <input className="form-input" placeholder="Building" value={form.building}
+          <input aria-label="Building" className="form-input" placeholder="Building" value={form.building}
                  onChange={e => set({ building: e.target.value })} />
         )}
 
@@ -288,7 +288,7 @@ export default function CourtsAdmin() {
               <option value="">No building</option>
               {buildings.map(b => <option key={b} value={b}>{b}</option>)}
             </Dropdown>
-            <input className="form-input" placeholder="Floor" value={form.floor}
+            <input aria-label="Floor" className="form-input" placeholder="Floor" value={form.floor}
                    onChange={e => set({ floor: e.target.value })} />
           </>
         )}
@@ -301,7 +301,7 @@ export default function CourtsAdmin() {
               <option value={NEW_BUILDING}>+ Add new building</option>
             </Dropdown>
             {addingBuilding && (
-              <input className="form-input" placeholder="New building" value={form.newBuilding}
+              <input aria-label="New building" className="form-input" placeholder="New building" value={form.newBuilding}
                      onChange={e => set({ newBuilding: e.target.value })} />
             )}
             <Dropdown className="form-input" value={form.floor} onChange={e => set({ floor: e.target.value, newFloor: '' })}>
@@ -310,10 +310,10 @@ export default function CourtsAdmin() {
               <option value={NEW_FLOOR}>+ Add new floor</option>
             </Dropdown>
             {addingFloor && (
-              <input className="form-input" placeholder="New floor" value={form.newFloor}
+              <input aria-label="New floor" className="form-input" placeholder="New floor" value={form.newFloor}
                      onChange={e => set({ newFloor: e.target.value })} />
             )}
-            <input className="form-input" placeholder="Court no." value={form.courtNo}
+            <input aria-label="Court no." className="form-input" placeholder="Court no." value={form.courtNo}
                    onChange={e => set({ courtNo: e.target.value })} />
           </>
         )}

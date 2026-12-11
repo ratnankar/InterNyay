@@ -294,7 +294,7 @@ export default function ClientDetailModal() {
                           >
                             {RELATION_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                           </Dropdown>
-                          <input
+                          <input aria-label="Father's / husband's name (optional)"
                             className="form-input"
                             placeholder="Father's / husband's name (optional)"
                             maxLength={255}
@@ -309,7 +309,7 @@ export default function ClientDetailModal() {
                         <label className="form-label">Other names (optional)</label>
                         {(form.otherNames || []).map((n, i) => (
                           <div className="client-other-name" key={i}>
-                            <input
+                            <input aria-label="Another name this person is known by"
                               className="form-input"
                               placeholder="Another name this person is known by"
                               maxLength={255}
@@ -347,7 +347,7 @@ export default function ClientDetailModal() {
 
                 <div>
                   <label className="form-label">Client Type</label>
-                  <Dropdown
+                  <Dropdown aria-label="Client Type"
                     className="form-input"
                     value={form.type || 'INDIVIDUAL'}
                     onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
@@ -360,7 +360,7 @@ export default function ClientDetailModal() {
 
                 <div>
                   <label className="form-label">Label</label>
-                  <Dropdown
+                  <Dropdown aria-label="Label"
                     className="form-input"
                     value={form.customLabel || ''}
                     onChange={e => setForm(f => ({ ...f, customLabel: e.target.value }))}

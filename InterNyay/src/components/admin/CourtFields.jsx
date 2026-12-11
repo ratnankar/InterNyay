@@ -13,7 +13,7 @@ export default function CourtFields({ court, district, onChange, allowNoDistrict
       <div className="form-group">
         {/* Changing the court also resets the district to that court's first district */}
         <label className="form-label">Court</label>
-        <Dropdown
+        <Dropdown aria-label="Court"
           className="form-input"
           value={court}
           onChange={e => onChange({ court: e.target.value, district: firstDistrict(e.target.value) })}
@@ -26,7 +26,7 @@ export default function CourtFields({ court, district, onChange, allowNoDistrict
       {hasNamedDistricts(court) ? (
         <div className="form-group">
           <label className="form-label">District</label>
-          <Dropdown
+          <Dropdown aria-label="District"
             className="form-input"
             value={district}
             onChange={e => onChange({ court, district: e.target.value })}

@@ -9,6 +9,8 @@ import { stackTables } from './utils/stackTables'
 import { compactButtons } from './utils/compactButtons'
 import { trackKeyboard } from './utils/keyboardState'
 import { touchStrips } from './utils/touchStrips'
+import { swipeDismiss } from './utils/swipeDismiss'
+import { springPopups } from './utils/springPopups'
 
 // A page file that cannot be preloaded (usually a new version was published): reload once to get the newest version
 window.addEventListener('vite:preloadError', event => { if (reloadOnce()) event.preventDefault() })
@@ -30,3 +32,5 @@ trackKeyboard()
 
 // Sideways rows (status chips, filter chips, tabs) scroll with the finger on iPhone (see utils/touchStrips.js)
 touchStrips()
+swipeDismiss()
+springPopups()

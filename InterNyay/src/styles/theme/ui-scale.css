@@ -8,7 +8,7 @@
    To make a laptop show more or less, change 0.97vw (0.8333vw matches the 1920px monitor exactly; higher is bigger) and the 12.5px floor.
    ========================================================================== */
 @media (min-width: 1200px) and (max-width: 1919px) and (hover: hover) and (pointer: fine) {
-  html { font-size: clamp(12.5px, 0.97vw, 16px); }
+  html { font-size: clamp(0.78125rem, 0.97vw, 1rem); }
 
   /* Client cards carry a lot of text (name, father's name, phone, address, case titles), so they keep the width they had
      before the laptop scaling instead of squeezing in an extra column */

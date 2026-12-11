@@ -216,7 +216,7 @@ export default function DrtJurisdictionAdmin() {
               <div className="admin__form">
                 <div className="form-group">
                   <label className="form-label">Type</label>
-                  <Dropdown
+                  <Dropdown aria-label="Type"
                     className="form-input"
                     value={form.kind}
                     disabled={!editing.isNew}
@@ -232,12 +232,12 @@ export default function DrtJurisdictionAdmin() {
 
                 <div className="form-group">
                   <label className="form-label">Phone</label>
-                  <input className="form-input" value={form.phone} onChange={e => patch('phone', e.target.value)} />
+                  <input aria-label="Phone" className="form-input" value={form.phone} onChange={e => patch('phone', e.target.value)} />
                 </div>
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Name *</label>
-                  <input
+                  <input aria-label="Name"
                     className={`form-input${errors.name ? ' form-input--error' : ''}`}
                     value={form.name}
                     onChange={e => patch('name', e.target.value)}
@@ -247,13 +247,13 @@ export default function DrtJurisdictionAdmin() {
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Location</label>
-                  <input className="form-input" value={form.location} onChange={e => patch('location', e.target.value)} />
+                  <input aria-label="Location" className="form-input" value={form.location} onChange={e => patch('location', e.target.value)} />
                 </div>
 
                 {form.kind !== 'APPELLATE' && (
                   <div className="form-group admin__form-group--full">
                     <label className="form-label">Amount of debt</label>
-                    <input
+                    <input aria-label="Amount of debt"
                       className="form-input"
                       value={form.amountLabel}
                       onChange={e => patch('amountLabel', e.target.value)}
@@ -265,7 +265,7 @@ export default function DrtJurisdictionAdmin() {
                 {form.kind === 'BENCH' && (
                   <div className="form-group admin__form-group--full">
                     <label className="form-label">Districts covered</label>
-                    <input
+                    <input aria-label="Districts covered"
                       className="form-input"
                       value={form.districtsLabel}
                       onChange={e => patch('districtsLabel', e.target.value)}
@@ -276,7 +276,7 @@ export default function DrtJurisdictionAdmin() {
                 {form.kind === 'HIGH_VALUE' && (
                   <div className="form-group admin__form-group--full">
                     <label className="form-label">Note shown with the result</label>
-                    <textarea
+                    <textarea aria-label="Note shown with the result"
                       className="form-input"
                       rows={3}
                       value={form.note}

@@ -104,15 +104,15 @@ function AdvocatesTab({ advocates, loaded, reload }) {
         <p className="corp-card__title">Add an advocate</p>
         <div className="corp-grid">
           <div><label className="form-label">Name *</label>
-            <input className="form-input" value={form.name} onChange={set('name')} /></div>
+            <input className="form-input" aria-label="Name" value={form.name} onChange={set('name')} /></div>
           <div><label className="form-label">Email *</label>
-            <input className="form-input" type="email" value={form.email} onChange={set('email')} autoComplete="off" /></div>
+            <input className="form-input" aria-label="Email" type="email" value={form.email} onChange={set('email')} autoComplete="off" /></div>
           <div><label className="form-label">Phone</label>
-            <input className="form-input" value={form.phone} onChange={set('phone')} /></div>
+            <input className="form-input" aria-label="Phone" value={form.phone} onChange={set('phone')} /></div>
           <div><label className="form-label">Bar registration no.</label>
-            <input className="form-input" value={form.barNo} onChange={set('barNo')} /></div>
+            <input className="form-input" aria-label="Bar registration number" value={form.barNo} onChange={set('barNo')} /></div>
           <div><label className="form-label">Password *</label>
-            <input className="form-input" type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></div>
+            <input className="form-input" aria-label="Password" type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></div>
         </div>
         <div className="corp-actions">
           <button type="button" className="btn-gold" disabled={busy || !form.name.trim() || !form.email.trim() || !form.password}
@@ -189,7 +189,7 @@ function AllotTab({ advocates, onDone }) {
 
       <div style={{ margin: '1rem 0' }}>
         <label className="form-label">Allot to *</label>
-        <Dropdown className="form-input" value={advocateId} onChange={e => setAdvocateId(e.target.value)}>
+        <Dropdown className="form-input" aria-label="Allot to" value={advocateId} onChange={e => setAdvocateId(e.target.value)}>
           <option value="">Select an advocate</option>
           {active.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
         </Dropdown>
@@ -313,8 +313,8 @@ function AllotmentsTab({ advocates }) {
     <div className="card corp-card">
       <p className="corp-card__title">Allotments ({rows.length})</p>
       <div className="corp-grid">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search CNR, CC no., accused, court or advocate" />
-        <Dropdown className="form-input" value={advocateId} onChange={e => setAdvocateId(e.target.value)}>
+        <SearchInput value={search} onChange={setSearch} aria-label="Search allotments" placeholder="Search CNR, CC no., accused, court or advocate" />
+        <Dropdown className="form-input" aria-label="Filter by advocate" value={advocateId} onChange={e => setAdvocateId(e.target.value)}>
           <option value="">All advocates</option>
           {advocates.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
         </Dropdown>
@@ -332,7 +332,7 @@ function AllotmentsTab({ advocates }) {
               {r.nextDate && <><br /><span className="corp-muted">Next hearing {r.nextDate}</span></>}
             </div>
             <div>
-              <Dropdown className="form-input" value={r.advocateId} onChange={e => move(r, e.target.value)}>
+              <Dropdown className="form-input" aria-label={`Advocate for ${r.cnrNo}`} value={r.advocateId} onChange={e => move(r, e.target.value)}>
                 {advocates.filter(a => a.active || a.id === r.advocateId)
                   .map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </Dropdown>

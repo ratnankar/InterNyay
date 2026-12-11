@@ -47,11 +47,11 @@ export default function AllottedCases() {
 
       <div className="corp-tabs">
         {[['pending', 'Not added yet'], ['added', 'Added'], ['all', 'All']].map(([id, label]) => (
-          <button key={id} type="button" className={`corp-tab${only === id ? ' corp-tab--active' : ''}`} onClick={() => setOnly(id)}>{label}</button>
+          <button aria-pressed={!!(only === id)} key={id} type="button" className={`corp-tab${only === id ? ' corp-tab--active' : ''}`} onClick={() => setOnly(id)}>{label}</button>
         ))}
       </div>
       <div style={{ marginBottom: '1rem' }}>
-        <SearchInput value={search} onChange={setSearch} placeholder="Search CNR, CC no., accused or court" />
+        <SearchInput value={search} onChange={setSearch} aria-label="Search allotted cases" placeholder="Search CNR, CC no., accused or court" />
       </div>
 
       {error && <p className="corp-error">{error}</p>}

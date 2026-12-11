@@ -279,7 +279,7 @@ export default function SuccessorCourts({ admin = false }) {
         <div className="successor__filters">
           <div className="successor__field">
             <label className="form-label">Court</label>
-            <Dropdown className="form-input" value={pick.court}
+            <Dropdown aria-label="Court" className="form-input" value={pick.court}
                       onChange={e => setPick({ court: e.target.value, district: '', building: '', floor: '', courtNo: '' })}>
               <option value="">All courts</option>
               {options.courts.map(c => <option key={c} value={c}>{c}</option>)}
@@ -288,7 +288,7 @@ export default function SuccessorCourts({ admin = false }) {
 
           <div className="successor__field">
             <label className="form-label">District</label>
-            <Dropdown className="form-input" value={pick.district} disabled={!pick.court || options.districts.length === 0}
+            <Dropdown aria-label="District" className="form-input" value={pick.district} disabled={!pick.court || options.districts.length === 0}
                       onChange={e => choose({ district: e.target.value, building: '', floor: '', courtNo: '' })}>
               <option value="">All districts</option>
               {options.districts.map(d => <option key={d} value={d}>{d}</option>)}
@@ -297,7 +297,7 @@ export default function SuccessorCourts({ admin = false }) {
 
           <div className="successor__field">
             <label className="form-label">Building</label>
-            <Dropdown className="form-input" value={pick.building}
+            <Dropdown aria-label="Building" className="form-input" value={pick.building}
                       disabled={!pick.court || (options.buildings.length === 0 && !options.hasUnbuilt)}
                       onChange={e => choose({ building: e.target.value, floor: '', courtNo: '' })}>
               <option value="">All buildings</option>
@@ -308,7 +308,7 @@ export default function SuccessorCourts({ admin = false }) {
 
           <div className="successor__field">
             <label className="form-label">Floor</label>
-            <Dropdown className="form-input" value={pick.floor || ''}
+            <Dropdown aria-label="Floor" className="form-input" value={pick.floor || ''}
                       disabled={!pick.building || (options.floors.length === 0 && !options.hasUnfloored)}
                       onChange={e => choose({ floor: e.target.value, courtNo: '' })}>
               <option value="">All floors</option>
@@ -319,7 +319,7 @@ export default function SuccessorCourts({ admin = false }) {
 
           <div className="successor__field">
             <label className="form-label">Court no.</label>
-            <Dropdown className="form-input" value={pick.courtNo} disabled={!pick.building || options.courtNos.length === 0}
+            <Dropdown aria-label="Court no." className="form-input" value={pick.courtNo} disabled={!pick.building || options.courtNos.length === 0}
                       onChange={e => choose({ courtNo: e.target.value })}>
               <option value="">All court numbers</option>
               {options.courtNos.map(n => <option key={n} value={n}>{n}</option>)}

@@ -161,7 +161,7 @@ export default function AuthPage({ onBack }) {
           {!isAdminRoute && authPage !== 'forgot' && (
             <div className="auth-tabs">
               {['login', 'register'].map(tab => (
-                <button
+                <button aria-pressed={!!(authPage === tab)}
                   key={tab}
                   className={`auth-tab${authPage === tab ? ' auth-tab--active' : ''}`}
                   onClick={() => setAuthPage(tab)}
@@ -226,6 +226,7 @@ export default function AuthPage({ onBack }) {
                   <label className="auth-field-label">{label}</label>
                   {type === 'password' ? (
                     <PasswordInput
+                      aria-label={label}
                       className="auth-input"
                       placeholder={ph}
                       autoComplete="current-password"
@@ -236,6 +237,8 @@ export default function AuthPage({ onBack }) {
                   ) : (
                     <input
                       className="auth-input"
+                      aria-label={label}
+                      autoComplete={type === 'email' ? 'username' : undefined}
                       type={type}
                       placeholder={ph}
                       value={loginForm[key]}
@@ -269,6 +272,7 @@ export default function AuthPage({ onBack }) {
                       <label className="auth-field-label">{label}</label>
                       {type === 'password' ? (
                         <PasswordInput
+                          aria-label={label}
                           className="auth-input"
                           placeholder={ph}
                           autoComplete="current-password"
@@ -279,6 +283,7 @@ export default function AuthPage({ onBack }) {
                       ) : (
                         <input
                           className="auth-input"
+                          aria-label={label}
                           type={type}
                           placeholder={ph}
                           value={loginForm[key]}
@@ -324,6 +329,7 @@ export default function AuthPage({ onBack }) {
                   <div>
                     <label className="auth-field-label">EMAIL</label>
                     <input
+                      aria-label="EMAIL"
                       className="auth-input"
                       type="email"
                       placeholder="you@email.com"
@@ -347,7 +353,7 @@ export default function AuthPage({ onBack }) {
                       <div>
                         <label className="auth-field-label">6-DIGIT CODE</label>
                         <div className="auth-otp-row">
-                          <input
+                          <input aria-label="6-digit code"
                             className="auth-input auth-otp-code-input"
                             type="text"
                             inputMode="numeric"
@@ -380,6 +386,7 @@ export default function AuthPage({ onBack }) {
                       <div>
                         <label className="auth-field-label">NEW PASSWORD</label>
                         <PasswordInput
+                          aria-label="NEW PASSWORD"
                           className="auth-input"
                           autoComplete="new-password"
                           placeholder={PASSWORD_HINT}
@@ -392,6 +399,7 @@ export default function AuthPage({ onBack }) {
                       <div>
                         <label className="auth-field-label">CONFIRM NEW PASSWORD</label>
                         <PasswordInput
+                          aria-label="CONFIRM NEW PASSWORD"
                           className="auth-input"
                           autoComplete="new-password"
                           placeholder="Re-enter password"
@@ -464,6 +472,7 @@ export default function AuthPage({ onBack }) {
                       <div className="auth-otp-row">
                         <input
                           className="auth-input"
+                          aria-label={label}
                           type={type}
                           placeholder={ph}
                           autoComplete="email"
@@ -493,7 +502,7 @@ export default function AuthPage({ onBack }) {
                       {otpSent && !otpVerified && (
                         <>
                           <div className="auth-otp-row auth-otp-row--follow">
-                            <input
+                            <input aria-label="6-digit code"
                               className="auth-input auth-otp-code-input"
                               type="text"
                               inputMode="numeric"
@@ -537,6 +546,7 @@ export default function AuthPage({ onBack }) {
                       <label className="auth-field-label">{starLabel(label)}</label>
                       <input
                         className="auth-input"
+                        aria-label={label}
                         type={type}
                         placeholder={ph}
                         value={regForm[key] || ''}

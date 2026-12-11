@@ -99,7 +99,7 @@ export default function LegalForms() {
       <div>
         {/* Page title shown while loading */}
         <div className="page-header"><h1 className="page-title">Legal Forms</h1></div>
-        <p className="u-muted u-pad-32">Loading forms...</p>
+        <p className="u-muted u-pad-32" role="status">Loading forms…</p>
       </div>
     )
   }
@@ -122,7 +122,9 @@ export default function LegalForms() {
       {/* Message when there are no forms */}
       {forms.length === 0 && (
         <div className="u-empty-state">
-          No legal forms found in the database.
+          {error ? (
+            <button type="button" className="btn-outline" onClick={loadForms}>Try again</button>
+          ) : 'No legal forms are available yet.'}
         </div>
       )}
 

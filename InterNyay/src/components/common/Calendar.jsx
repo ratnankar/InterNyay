@@ -142,6 +142,10 @@ export default function Calendar() {
                 : hearingCount > 0 ? `${hearingCount} hearing${hearingCount === 1 ? '' : 's'}${dayLimit != null ? ` of ${dayLimit}${isFull ? ' — full' : ''}` : ''}`
                 : undefined
               }
+              type="button"
+              aria-pressed={isSelected}
+              aria-current={isToday ? 'date' : undefined}
+              aria-label={[d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }), isCrossed && 'no hearing', holiday && `${holiday.label} holiday`, hearingCount > 0 && `${hearingCount} hearing${hearingCount === 1 ? '' : 's'}`].filter(Boolean).join(', ')}
               onClick={() => setCalendarDate(d)}
             >
               {day}

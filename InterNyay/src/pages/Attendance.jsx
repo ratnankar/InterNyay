@@ -104,6 +104,15 @@ function SummaryCards({ summary, loading }) {
   )
 }
 
+function RetryNotice({ error, onRetry }) {
+  return (
+    <div role="alert">
+      <p className="account-modal__error">{error}</p>
+      <button type="button" className="btn-outline" onClick={onRetry}>Try again</button>
+    </div>
+  )
+}
+
 function useMonthRecords(month) {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
@@ -223,7 +232,7 @@ function AdvocateView() {
       setDate(value)
       setMonth(value.slice(0, 7))
     }
-    if (scroll) markCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (scroll) markCardRef.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   }
 
   function setStatus(associateId, status) {
@@ -443,7 +452,7 @@ function AdvocateView() {
             <h3 className="section-title attendance-section-title">{monthLabel(month)} summary</h3>
             <div className={`card attendance-summary${loading ? ' is-loading' : ''}`}>
             {error ? (
-              <p className="account-modal__error">{error}</p>
+              <RetryNotice error={error} onRetry={() => load()} />
             ) : (
               <table className="attendance-table">
                 <thead>
@@ -516,6 +525,7 @@ function AdvocateView() {
                                 <button
                                   type="button"
                                   title={`${a.name} · ${formatDisplayDate(d)}${info ? ` · ${info.label}` : ''}${rec?.note ? ` · ${rec.note}` : ''}`}
+                                  aria-label={`${a.name}, ${formatDisplayDate(d)}, ${info ? info.label : 'not marked'}`}
                                   className={`attendance-code${info ? ` attendance-code--${info.tone}` : ''}`}
                                   onClick={() => pickDate(d, { scroll: true })}
                                 >
@@ -582,7 +592,7 @@ function AssociateView() {
           <Legend />
         </div>
         {error ? (
-          <p className="account-modal__error">{error}</p>
+          <RetryNotice error={error} onRetry={() => load()} />
         ) : (
           <ol className="attendance-calendar">
             {WEEKDAY_LETTERS.map((l, i) => <li key={`h${i}`} className="attendance-calendar__head">{l}</li>)}

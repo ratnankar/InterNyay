@@ -416,7 +416,7 @@ export default function ListingAdmin() {
                         />
                       ) : (
                         <div className="judge-new">
-                          <input
+                          <input aria-label="Name of the new judge"
                             className="form-input"
                             placeholder="Name of the new judge"
                             value={editing.newJudgeName}
@@ -476,7 +476,7 @@ export default function ListingAdmin() {
                     {!editing.correction && (
                       <>
                         <label className="form-label admin__subfield-label">Court number effective from</label>
-                        <ClearableDateInput
+                        <ClearableDateInput aria-label="Court number effective from"
                           className="form-input"
                           
                           value={editing.form.courtNoFrom}

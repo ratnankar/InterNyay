@@ -576,7 +576,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     let scrolling = false
     if (openEl) {
       const delta = openEl.getBoundingClientRect().top - cardTargetTop(openEl)
-      if (Math.abs(delta) > 4) { scrolling = true; (scrollBoxOf(openEl) || window).scrollBy({ top: delta, behavior: 'smooth' }) }
+      if (Math.abs(delta) > 4) { scrolling = true; (scrollBoxOf(openEl) || window).scrollBy({ top: delta, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
     }
     cardEls.current.forEach((el, id) => {
       const from = before.get(id)
@@ -1112,7 +1112,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               role="group"
               aria-label="Days before the hearing to send the automatic reminder"
             >
-              <button
+              <button aria-pressed={!!((c.reminderDaysBefore || 1) === 1)}
                 type="button"
                 className={`wa-days-toggle__btn${(c.reminderDaysBefore || 1) === 1 ? ' wa-days-toggle__btn--active' : ''}`}
                 disabled={!caseRemindersOn(c) || !!whatsappBusy[`case-${c.id}`]}
@@ -1120,7 +1120,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               >
                 1 day before
               </button>
-              <button
+              <button aria-pressed={!!((c.reminderDaysBefore || 1) === 2)}
                 type="button"
                 className={`wa-days-toggle__btn${(c.reminderDaysBefore || 1) === 2 ? ' wa-days-toggle__btn--active' : ''}`}
                 disabled={!caseRemindersOn(c) || !!whatsappBusy[`case-${c.id}`]}
@@ -1278,6 +1278,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
             type="button"
             className={`btn-outline${hasCaseFilters ? ' case-filter-menu__trigger--active' : ''}`}
             onClick={() => setFilterMenuOpen(o => !o)}
+            aria-expanded={filterMenuOpen}
           >
             <Icon name="filter" /> Filter{hasCaseFilters && <span className="case-filter-menu__count">{activeCaseFilterCount}</span>}
           </button>
@@ -1417,7 +1418,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                             <div className="case-filter-menu__date-range">
                               <div className="case-filter-menu__presets">
                                 {DATE_PRESETS.map(([key, label]) => (
-                                  <button
+                                  <button aria-pressed={!!(filterDatePreset === key)}
                                     key={key}
                                     type="button"
                                     className={`case-filter-btn${filterDatePreset === key ? ' case-filter-btn--active' : ''}`}
@@ -1554,7 +1555,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                   </div>
 
                   <h3 className="case-card__title">
-                    {c.title}
+                    <span role="button" tabIndex={0} aria-expanded={expanded}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } }}>
+                      {c.title}
+                    </span>
                   </h3>
 
                   {!expanded && <CaseSummaryFields caseItem={c} />}
@@ -1592,7 +1596,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               <Icon name="folder" duotone />
             </div>
 
-            {filterStatus === 'All' && filteredCases.length === 0 ? (
+            {cases.length === 0 ? (
               <>
                 <p className="empty-state__title">No cases yet</p>
                 <p className="empty-state__desc">Add your first case to start tracking hearings and documents.</p>

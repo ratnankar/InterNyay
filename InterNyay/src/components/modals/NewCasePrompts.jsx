@@ -198,7 +198,7 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
                 <button type="button" className="btn-refresh" onClick={newCaptcha} disabled={busy} title="New picture" aria-label="New picture"><Icon name="refresh" /></button>
               </div>
 
-              <input
+              <input aria-label="CAPTCHA"
                 className="form-input u-mt-10"
                 placeholder="CAPTCHA"
                 maxLength={12}
@@ -341,7 +341,7 @@ export function ClientSearchPrompt({ onClose }) {
 
         {/* Add Client sits beside the search box: it is the natural next step when the person is not in the list */}
         <div className="client-search-row">
-          <input
+          <input aria-label="Search client by name, email or phone…"
             className="form-input"
             placeholder="Search client by name, email or phone…"
             value={query}

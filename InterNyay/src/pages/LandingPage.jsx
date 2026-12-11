@@ -84,7 +84,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Smooth-scroll back to the top of the landing page (used by the logo)
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   // Back to the plain address (no #section)
   try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search) } catch { /* keep the address */ }
 }
@@ -92,7 +92,7 @@ function scrollToTop() {
 // Smooth-scroll to the section with the given id, and put it in the address (/#pricing) so the link can be copied or shared.
 // The current history state is kept as it is, so the router's back/forward handling is not disturbed
 function scrollToId(id, updateAddress = true) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   if (updateAddress) {
     try { window.history.replaceState(window.history.state, '', `#${id}`) } catch { /* the address stays as it is */ }
   }

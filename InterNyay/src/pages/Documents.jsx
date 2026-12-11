@@ -960,7 +960,7 @@ export default function Documents() {
       {/* Tabs to switch between Case, Client and Advocate documents */}
       <div className="case-filters">
         {SOURCES.map(s => (
-          <button
+          <button aria-pressed={!!(source === s)}
             key={s}
             className={`case-filter-btn${source === s ? ' case-filter-btn--active' : ''}`}
             onClick={() => setSource(s)}
@@ -1034,6 +1034,7 @@ export default function Documents() {
                   ? 'Open a case and upload documents to get started.'
                   : 'Try adjusting your filters.'}
               </p>
+              {allDocs.length > 0 && searchQuery && <button type="button" className="btn-outline btn-outline--sm" onClick={() => setSearchQuery('')}>Clear search</button>}
             </div>
           )}
 
@@ -1128,6 +1129,7 @@ export default function Documents() {
                   ? 'Open a client and upload a general-purpose document to get started.'
                   : 'Try adjusting your filters.'}
               </p>
+              {allClientDocs.length > 0 && clientSearch && <button type="button" className="btn-outline btn-outline--sm" onClick={() => setClientSearch('')}>Clear search</button>}
             </div>
           )}
 
@@ -1183,6 +1185,7 @@ export default function Documents() {
                   ? 'Upload a personal document — not linked to any case or client — to get started.'
                   : 'Try adjusting your search.'}
               </p>
+              {normalizedAdvocateDocs.length > 0 && advocateSearch && <button type="button" className="btn-outline btn-outline--sm" onClick={() => setAdvocateSearch('')}>Clear search</button>}
             </div>
           )}
 

@@ -55,7 +55,7 @@ export default function EmailChangeModal() {
 
               <div className="account-modal__field">
                 <label className="form-label">New Email</label>
-                <input
+                <input aria-label="New Email"
                   className="form-input"
                   type="email"
                   autoComplete="email"
@@ -99,7 +99,7 @@ export default function EmailChangeModal() {
 
               <div className="account-modal__field">
                 <label className="form-label">6-Digit Code</label>
-                <input
+                <input aria-label="6-Digit Code"
                   className="form-input"
                   type="text"
                   inputMode="numeric"

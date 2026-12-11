@@ -1,3 +1,4 @@
+import { haptic } from '../utils/haptics'
 import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react'
 import { isMiscOnlyHearing } from '../components/misc/miscUtils'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -809,6 +810,7 @@ export function AppProvider({ children }) {
   // Shows a toast message for 3 seconds; identical messages are not shown twice at once
   const addToast = useCallback((msg, type = 'success') => {
     const id = ++toastSeq.current
+    haptic(type === 'error' ? 'error' : 'success')
 
     setToasts(t =>
       t.some(x => x.msg === msg && x.type === type)
@@ -836,6 +838,10 @@ export function AppProvider({ children }) {
   }, [loggedIn, currentUser?.id, isAdmin])
 
   // Without a chosen court the default is the court with the most cases, so adding or removing a case can change it
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-loading', Boolean(loggedIn && !isAdmin && !dataLoaded))
+  }, [loggedIn, isAdmin, dataLoaded])
+
   useEffect(() => {
     if (loggedIn && currentUser?.id && !isAdmin && dataLoaded) loadCourtPreferences(true).catch(() => {})
   }, [cases.length])
@@ -3852,6 +3858,8 @@ export function AppProvider({ children }) {
 
         // Auth and session
         loggedIn,
+
+        dataLoaded,
 
         currentUser,
 

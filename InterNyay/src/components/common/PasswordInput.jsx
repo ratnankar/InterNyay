@@ -18,7 +18,6 @@ export default function PasswordInput({ className = '', showToggle = true, ...re
         <button
           type="button"
           className="password-field__toggle"
-          tabIndex={-1}
           onClick={() => setShown(s => !s)}
           aria-label={shown ? 'Hide password' : 'Show password'}
           aria-pressed={shown}

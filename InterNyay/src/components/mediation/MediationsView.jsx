@@ -168,7 +168,7 @@ export default function MediationsView({ showAdd, setShowAdd }) {
 
       <div className="case-filters" ref={chipsRef}>
         {STATUS_FILTERS.map(([value, label]) => (
-          <button
+          <button aria-pressed={!!(status === value)}
             key={label}
             data-chip={value === MEDIATION_DISPOSED ? 'disposed' : undefined}
             type="button"
@@ -191,7 +191,7 @@ export default function MediationsView({ showAdd, setShowAdd }) {
           style={elbowX != null ? { '--elbow-x': `${elbowX}px`, '--child-x': `${childX ?? 0}px` } : undefined}
         >
           {OUTCOME_FILTERS.map(([value, label]) => (
-            <button
+            <button aria-pressed={!!(outcome === value)}
               key={label}
               type="button"
               className={`case-filter-btn${CHIP_CLASS[value] ? ` case-filter-btn--tinted ${CHIP_CLASS[value]}` : ''}${outcome === value ? ' case-filter-btn--active' : ''}`}

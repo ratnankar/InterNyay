@@ -206,7 +206,7 @@ export default function JudgeProfilesAdmin() {
               <div className="admin__form">
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Name *</label>
-                  <input
+                  <input aria-label="Name"
                     className={`form-input${error ? ' form-input--error' : ''}`}
                     value={editing.name}
                     onChange={e => { setEditing(s => ({ ...s, name: e.target.value })); setError('') }}

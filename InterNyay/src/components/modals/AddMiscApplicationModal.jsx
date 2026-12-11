@@ -333,7 +333,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
                 {chosenCase && (
                   <div className="u-mt-12">
                     <label className="form-label">Case title</label>
-                    <input className="form-input" value={chosenCase.title || ''} readOnly />
+                    <input aria-label="Case title" className="form-input" value={chosenCase.title || ''} readOnly />
                   </div>
                 )}
               </>
@@ -358,7 +358,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
                 <div className="misc-grid u-mt-12">
                   <div className="misc-grid__wide">
                     <label className="form-label">CNR number</label>
-                    <input className="form-input" maxLength={24} placeholder="16-character CNR"
+                    <input aria-label="CNR number" className="form-input" maxLength={24} placeholder="16-character CNR"
                       autoComplete="off" value={form.cnrNo} onChange={e => changeCnr(e.target.value)} />
                     {looking && <p className="form-hint">Reading the case from eCourts…</p>}
                     {!looking && fetched && <p className="form-hint">Details taken from eCourts. Check them before adding.</p>}
@@ -372,7 +372,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
 
                   <div>
                     <label className="form-label">Case number</label>
-                    <input className="form-input" maxLength={255} placeholder="e.g. CC 1234/2026"
+                    <input aria-label="Case number" className="form-input" maxLength={255} placeholder="e.g. CC 1234/2026"
                       value={form.caseNo} onChange={e => set({ caseNo: e.target.value })} />
                   </div>
 
@@ -473,7 +473,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
               {form.applicationChoice === MISC_TYPE_MANUAL && (
                 <div className="u-mt-12">
                   <label className="form-label">Application name<Req /></label>
-                  <input className="form-input" maxLength={255} placeholder="Type the application name…"
+                  <input aria-label="Type the application name…" className="form-input" maxLength={255} placeholder="Type the application name…"
                     value={form.applicationCustom} onChange={e => set({ applicationCustom: e.target.value })} />
                 </div>
               )}
@@ -481,7 +481,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
               <div className="misc-grid u-mt-12">
                 <div>
                   <label className="form-label">Filing date</label>
-                  <ClearableDateInput className="form-input"  value={form.filingDate}
+                  <ClearableDateInput aria-label="Filing date" className="form-input"  value={form.filingDate}
                     onChange={e => set({ filingDate: e.target.value })} />
                 </div>
                 <div>

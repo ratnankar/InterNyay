@@ -66,7 +66,7 @@ export default function PartyDetailsModal({ title = 'Opposite Party Details', pa
 
           <div>
             <label className="form-label">Name<Req /></label>
-            <input
+            <input aria-label="Full name"
               className="form-input"
               placeholder="Full name"
               maxLength={200}
@@ -79,7 +79,7 @@ export default function PartyDetailsModal({ title = 'Opposite Party Details', pa
 
           <div>
             <label className="form-label">Father's Name</label>
-            <input
+            <input aria-label="Father's Name"
               className="form-input"
               placeholder="Father's full name"
               maxLength={255}
@@ -91,7 +91,7 @@ export default function PartyDetailsModal({ title = 'Opposite Party Details', pa
 
           <div>
             <label className="form-label">Address</label>
-            <textarea
+            <textarea aria-label="Address"
               className="form-input"
               rows={3}
               placeholder="Full address"
@@ -103,7 +103,7 @@ export default function PartyDetailsModal({ title = 'Opposite Party Details', pa
 
           <div>
             <label className="form-label">Phone Number</label>
-            <input
+            <input aria-label="Phone Number"
               className="form-input"
               type="tel"
               inputMode="tel"

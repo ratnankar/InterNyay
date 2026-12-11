@@ -133,7 +133,7 @@ export default function ChangeJudgeModal({ listing, judges, listings, onClose, o
             <div className="judge-new judge-new--form">
               <div className="form-group">
                 <label className="form-label">Name *</label>
-                <input className="form-input" value={newName} onChange={e => setNewName(e.target.value)} />
+                <input aria-label="Name" className="form-input" value={newName} onChange={e => setNewName(e.target.value)} />
               </div>
               <div className="form-group">
                 <label className="form-label">Photo</label>

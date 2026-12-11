@@ -176,7 +176,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
       {/* Status chips, the same as on the Cases page */}
       <div className="case-filters" ref={chipsRef}>
         {FILTERS.map(([value, label]) => (
-          <button
+          <button aria-pressed={!!(status === value)}
             key={label}
             data-chip={value === MISC_DISPOSED ? 'disposed' : undefined}
             type="button"
@@ -196,7 +196,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
         <div className="case-filters misc-subfilters" role="group" aria-label="Disposed off applications" ref={subChipsRef}
           style={elbowX != null ? { '--elbow-x': `${elbowX}px`, '--child-x': `${childX ?? 0}px` } : undefined}>
           {OUTCOME_FILTERS.map(([value, label]) => (
-            <button
+            <button aria-pressed={!!(outcome === value)}
               key={label}
               type="button"
               className={`case-filter-btn${CHIP_COLORS[value] ? ' case-filter-btn--tinted' : ''}${outcome === value ? ' case-filter-btn--active' : ''}`}
@@ -212,7 +212,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
       )}
 
       <div className="list-toolbar">
-        <SearchInput placeholder="Search by application, case, case number or client…" value={search} onChange={setSearch} />
+        <SearchInput aria-label="Search applications" placeholder="Search by application, case, case number or client…" value={search} onChange={setSearch} />
       </div>
 
       {items.length === 0 && !loading && (
@@ -220,6 +220,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
           <Icon name="folders" />
           <p>{search || status ? 'No applications match your search.' : 'No applications yet.'}</p>
           {!search && !status && <button type="button" className="btn-gold" onClick={() => setShowAdd(true)}>+ Add your first application</button>}
+          {(search || status) && <button type="button" className="btn-outline" onClick={() => { setSearch(''); setStatus(''); setOutcome('') }}>Clear search and filters</button>}
         </div>
       )}
 

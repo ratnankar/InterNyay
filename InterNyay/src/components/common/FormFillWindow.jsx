@@ -319,7 +319,7 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
       <div className="legal-fill__case">
         <label className="form-label u-m-0" >Case</label>
         <div className="picker__field legal-fill__search" ref={searchRef}>
-          <input
+          <input aria-label="Type to search a case (title, client, case no…)"
             className="form-input"
             type="text"
             role="combobox"

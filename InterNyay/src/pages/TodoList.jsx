@@ -244,14 +244,14 @@ export default function TodoList() {
           <div className="todo-form-grid">
             <div className="form-field-group form-field-group--full">
               <label className="form-label">Title</label>
-              <input className="form-input" placeholder="What needs to be done?"
+              <input aria-label="Title" className="form-input" placeholder="What needs to be done?"
                 value={newTodo.title}
                 onChange={e => setNewTodo({ ...newTodo, title: e.target.value })} />
             </div>
 
             <div className="form-field-group form-field-group--full">
               <label className="form-label">Description</label>
-              <textarea className="form-input" placeholder="Add details..."
+              <textarea aria-label="Description" className="form-input" placeholder="Add details..."
                 value={newTodo.description}
                 onChange={e => setNewTodo({ ...newTodo, description: e.target.value })}
                 rows={3} />
@@ -278,7 +278,7 @@ export default function TodoList() {
                 </Dropdown>
               ) : (
                 <div className="todo-new-category">
-                  <input
+                  <input aria-label="New category name"
                     className="form-input"
                     autoFocus
                     placeholder="New category name"
@@ -311,14 +311,14 @@ export default function TodoList() {
 
             <div className="form-field-group">
               <label className="form-label">Due Date</label>
-              <ClearableDateInput className="form-input" 
+              <ClearableDateInput aria-label="Due Date" className="form-input" 
                 value={newTodo.dueDate}
                 onChange={e => setNewTodo({ ...newTodo, dueDate: e.target.value })} />
             </div>
 
             <div className="form-field-group form-field-group--full">
               <label className="form-label">Linked Case</label>
-              <Dropdown
+              <Dropdown aria-label="Linked Case"
                 className="form-input"
                 value={newTodo.caseId}
                 placeholder="No case"
@@ -375,7 +375,7 @@ export default function TodoList() {
           </div>
           {sidebarAdding && (
             <div className="todo-sidebar__add">
-              <input
+              <input aria-label="New category name"
                 className="form-input"
                 autoFocus
                 maxLength={100}
@@ -391,7 +391,7 @@ export default function TodoList() {
             </div>
           )}
           <nav className="todo-sidebar__nav">
-            <button
+            <button aria-pressed={!!(selectedCategory === 'All')}
               className={`todo-sidebar__item${selectedCategory === 'All' ? ' active' : ''}`}
               onClick={() => setSelectedCategory('All')}
             >
@@ -404,7 +404,7 @@ export default function TodoList() {
             {/* One button per category */}
             {categoryList.map(({ name, count }) => (
               <div key={name} className="todo-sidebar__row">
-                <button
+                <button aria-pressed={!!(selectedCategory === name)}
                   className={`todo-sidebar__item${selectedCategory === name ? ' active' : ''}`}
                   onClick={() => setSelectedCategory(name)}
                 >
@@ -450,8 +450,9 @@ export default function TodoList() {
           {filtered.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="check" duotone /></div>
-              <p className="empty-state__title">All caught up!</p>
-              <p className="empty-state__desc">No tasks match your filters</p>
+              <p className="empty-state__title">{todos.length === 0 ? 'No tasks yet' : 'No matching tasks'}</p>
+              <p className="empty-state__desc">{todos.length === 0 ? 'Add a task to keep track of your work.' : 'No tasks match your filters.'}</p>
+              {todos.length === 0 && <button type="button" className="btn-gold" onClick={() => setShowAdd(true)}>+ Add Task</button>}
             </div>
           ) : (
             <div className="todo-list">
@@ -491,7 +492,7 @@ export default function TodoList() {
                     </div>
                     {linkingId === todo.id && (
                       <div className="todo-link-editor">
-                        <Dropdown
+                        <Dropdown aria-label="No case"
                           className="form-input"
                           value={todo.caseId ? String(todo.caseId) : ''}
                           placeholder="No case"
@@ -505,7 +506,7 @@ export default function TodoList() {
                   </div>
 
                   <div className="todo-item__actions">
-                    <button
+                    <button aria-pressed={!!(linkingId === todo.id)}
                       type="button"
                       aria-label="Link to a case"
                       title={todo.caseId ? 'Change or remove the linked case' : 'Link to a case'}

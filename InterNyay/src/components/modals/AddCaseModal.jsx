@@ -49,7 +49,7 @@ function ChallanDetails({ form, setForm }) {
 
       <div>
         <label className="form-label">FIR No.</label>
-        <input
+        <input aria-label="FIR No."
           className="form-input"
           placeholder="e.g. 123/2024"
           maxLength={100}
@@ -60,7 +60,7 @@ function ChallanDetails({ form, setForm }) {
 
       <div>
         <label className="form-label">Section</label>
-        <input
+        <input aria-label="Section"
           className="form-input"
           placeholder="e.g. 303(2) BNS"
           maxLength={255}
@@ -94,7 +94,7 @@ function ChequeDetails({ form, setForm }) {
 
       <div>
         <label className="form-label">Cheque Number</label>
-        <input
+        <input aria-label="Cheque Number"
           className="form-input"
           placeholder="e.g. 004512"
           maxLength={50}
@@ -105,12 +105,12 @@ function ChequeDetails({ form, setForm }) {
 
       <div>
         <label className="form-label">Cheque Date</label>
-        <ClearableDateInput className="form-input"  value={form.chequeDate} onChange={set('chequeDate')} />
+        <ClearableDateInput aria-label="Cheque Date" className="form-input"  value={form.chequeDate} onChange={set('chequeDate')} />
       </div>
 
       <div>
         <label className="form-label">Memo Date</label>
-        <ClearableDateInput className="form-input"  value={form.memoDate} onChange={set('memoDate')} />
+        <ClearableDateInput aria-label="Memo Date" className="form-input"  value={form.memoDate} onChange={set('memoDate')} />
       </div>
 
       <div>
@@ -142,7 +142,7 @@ function ChequeDetails({ form, setForm }) {
 
       <div>
         <label className="form-label">Notice Date</label>
-        <ClearableDateInput className="form-input"  value={form.noticeDate} onChange={set('noticeDate')} />
+        <ClearableDateInput aria-label="Notice Date" className="form-input"  value={form.noticeDate} onChange={set('noticeDate')} />
       </div>
     </div>
   )
@@ -409,7 +409,7 @@ function PartiesSection() {
         <span className="case-parties__side-label">Our client is the</span>
         <div className="fee-type-toggle case-parties__toggle">
           {PARTY_SIDES.map(p => (
-            <button
+            <button aria-pressed={!!(side === p.value)}
               key={p.value}
               type="button"
               className={`fee-type-btn${side === p.value ? ' fee-type-btn--active' : ''}`}
@@ -917,14 +917,14 @@ export default function AddCaseModal() {
           <div className="form-grid-2 form-grid-2--case">
             <div>
               <label className="form-label">Case Nature</label>
-              <Dropdown className="form-input" touchSearch={false} value={newCaseForm.caseNature} onChange={e => changeNature(e.target.value)}>
+              <Dropdown aria-label="Case Nature" className="form-input" touchSearch={false} value={newCaseForm.caseNature} onChange={e => changeNature(e.target.value)}>
                 <option value="">Select Case Nature</option>
                 {CASE_NATURES.map(n => <option key={n} value={n}>{n}</option>)}
               </Dropdown>
             </div>
             <div>
               <label className="form-label">Relief Sought</label>
-              <Dropdown
+              <Dropdown aria-label="Relief Sought"
                 className="form-input"
                 value={newCaseForm.reliefSought}
                 disabled={!newCaseForm.caseNature}
@@ -938,7 +938,7 @@ export default function AddCaseModal() {
             </div>
             <div className="form-grid-full">
               <label className="form-label">Case Type</label>
-              <Dropdown
+              <Dropdown aria-label="Case Type"
                 className="form-input"
                 value={newCaseForm.caseType}
                 disabled={caseTypes.length === 0}
@@ -1051,22 +1051,22 @@ export default function AddCaseModal() {
             )}
             <div>
               <label className="form-label">Filing Date</label>
-              <ClearableDateInput className="form-input" 
+              <ClearableDateInput aria-label="Filing Date" className="form-input" 
                 value={newCaseForm.filingDate} onChange={e => setNewCaseForm(f => ({ ...f, filingDate: e.target.value }))} />
             </div>
             <div>
               <label className="form-label">Registration Date</label>
-              <ClearableDateInput className="form-input"
+              <ClearableDateInput aria-label="Registration Date" className="form-input"
                 value={newCaseForm.registrationDate} onChange={e => setNewCaseForm(f => ({ ...f, registrationDate: e.target.value }))} />
             </div>
             <div>
               <label className="form-label">First Hearing Date</label>
-              <ClearableDateInput className="form-input"
+              <ClearableDateInput aria-label="First Hearing Date" className="form-input"
                 value={newCaseForm.firstHearingDate} onChange={e => setNewCaseForm(f => ({ ...f, firstHearingDate: e.target.value }))} />
             </div>
             <div>
               <label className="form-label">Case Stage</label>
-              <input className="form-input" placeholder="e.g. Arguments" maxLength={255}
+              <input aria-label="Case Stage" className="form-input" placeholder="e.g. Arguments" maxLength={255}
                 value={newCaseForm.caseStage} onChange={e => setNewCaseForm(f => ({ ...f, caseStage: e.target.value }))} />
             </div>
             <div className="form-grid-full">
@@ -1085,12 +1085,12 @@ export default function AddCaseModal() {
               <>
                 <div>
                   <label className="form-label">Decision Date</label>
-                  <ClearableDateInput className="form-input"
+                  <ClearableDateInput aria-label="Decision Date" className="form-input"
                     value={newCaseForm.decisionDate} onChange={e => setNewCaseForm(f => ({ ...f, decisionDate: e.target.value }))} />
                 </div>
                 <div>
                   <label className="form-label">Nature of Disposal</label>
-                  <input className="form-input" placeholder="As eCourts gives it" maxLength={255}
+                  <input aria-label="Nature of Disposal" className="form-input" placeholder="As eCourts gives it" maxLength={255}
                     value={newCaseForm.disposalNature} onChange={e => setNewCaseForm(f => ({ ...f, disposalNature: e.target.value }))} />
                 </div>
               </>
@@ -1111,7 +1111,7 @@ export default function AddCaseModal() {
             )}
             <div className="form-grid-full">
               <label className="form-label">Description</label>
-              <textarea className="form-input" rows={3} style={{ resize: 'none' }} placeholder="Brief description of the case…"
+              <textarea aria-label="Description" className="form-input" rows={3} style={{ resize: 'none' }} placeholder="Brief description of the case…"
                 value={newCaseForm.description} onChange={e => setNewCaseForm(f => ({ ...f, description: e.target.value }))} />
             </div>
           </div>

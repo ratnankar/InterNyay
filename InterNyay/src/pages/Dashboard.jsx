@@ -80,7 +80,7 @@ export default function Dashboard() {
     openCase,
     expandedHearingCaseId, setExpandedHearingCaseId,
     whatsappBusy, sendHearingReminder, toggleCaseReminders, caseRemindersOn, caseHasReminderNumber,
-    openEditFee, currentUser,
+    openEditFee, currentUser, dataLoaded,
   } = useApp()
 
   // The user's courts, most cases first. Hearings at these courts come first, grouped under a court heading
@@ -114,7 +114,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (expandedHearingCaseId == null) return
     const el = document.getElementById(`hearing-card-${expandedHearingCaseId}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' })
   }, [expandedHearingCaseId, calendarDateKey])
 
   // Expand a hearing card, or collapse it if it is already open
@@ -155,10 +155,15 @@ export default function Dashboard() {
           </div>
 
           {/* Empty state, otherwise one card per hearing */}
-          {hearingTotal === 0 ? (
+          {!dataLoaded && hearingTotal === 0 ? (
+            <div className="empty-state" role="status">
+              <p className="empty-state__desc">Loading hearings…</p>
+            </div>
+          ) : hearingTotal === 0 ? (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="scale" duotone /></div>
               <p className="empty-state__desc">No hearings scheduled for {dayWord(calendarDate).toLowerCase() || 'this date'}</p>
+              <Link to={navToPath('cases')} className="btn-outline">View cases</Link>
             </div>
           ) : null}
 
@@ -259,7 +264,8 @@ export default function Dashboard() {
 
                   <div className="hearing-row__body">
                     <div className="hearing-row__heading">
-                      <p className="hearing-row__title">
+                      <p className="hearing-row__title" role="button" tabIndex={0} aria-expanded={expanded}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExpanded(c.id) } }}>
                         <span className="hearing-row__caret">{expanded ? '▾' : '▸'}</span>
                         {c.title}
                       </p>

@@ -357,28 +357,28 @@ export default function JudgeLeaveAdmin() {
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Judge name *</label>
-                  <input className={`form-input${errors.name ? ' form-input--error' : ''}`}
+                  <input aria-label="Judge name" className={`form-input${errors.name ? ' form-input--error' : ''}`}
                          value={editing.form.name} onChange={e => setField('name', e.target.value)} />
                   {errors.name && <p className="admin__hint admin__hint--error">{errors.name}</p>}
                 </div>
 
                 <div className="form-group">
                   <label className="form-label">On leave from *</label>
-                  <ClearableDateInput  className={`form-input${errors.leaveFrom ? ' form-input--error' : ''}`}
+                  <ClearableDateInput aria-label="On leave from"  className={`form-input${errors.leaveFrom ? ' form-input--error' : ''}`}
                          value={editing.form.leaveFrom} onChange={e => setField('leaveFrom', e.target.value)} />
                   {errors.leaveFrom && <p className="admin__hint admin__hint--error">{errors.leaveFrom}</p>}
                 </div>
 
                 <div className="form-group">
                   <label className="form-label">On leave till *</label>
-                  <ClearableDateInput  className={`form-input${errors.leaveTo ? ' form-input--error' : ''}`}
+                  <ClearableDateInput aria-label="On leave till"  className={`form-input${errors.leaveTo ? ' form-input--error' : ''}`}
                          value={editing.form.leaveTo} onChange={e => setField('leaveTo', e.target.value)} />
                   {errors.leaveTo && <p className="admin__hint admin__hint--error">{errors.leaveTo}</p>}
                 </div>
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Nature of leave</label>
-                  <input className="form-input" placeholder="e.g. Casual Leave"
+                  <input aria-label="Nature of leave" className="form-input" placeholder="e.g. Casual Leave"
                          value={editing.form.reason} onChange={e => setField('reason', e.target.value)} />
                 </div>
               </div>

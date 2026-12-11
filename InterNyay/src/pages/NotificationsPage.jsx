@@ -68,7 +68,7 @@ export default function NotificationsPage() {
       {/* Filter buttons, one per notification source */}
       <div className="case-filters">
         {NOTIFICATION_SOURCES.map(s => (
-          <button
+          <button aria-pressed={!!(source === s)}
             key={s}
             className={`case-filter-btn${source === s ? ' case-filter-btn--active' : ''}`}
             onClick={() => setSource(s)}
@@ -80,7 +80,7 @@ export default function NotificationsPage() {
 
       {/* Search box */}
       <div className="list-toolbar">
-        <SearchInput placeholder="Search notifications by title, source, or message…" value={search} onChange={setSearch} />
+        <SearchInput aria-label="Search notifications" placeholder="Search notifications by title, source, or message…" value={search} onChange={setSearch} />
       </div>
 
       {/* Loading skeleton, error with retry, empty state, or the notification list */}
@@ -103,6 +103,12 @@ export default function NotificationsPage() {
                 ? 'Nothing has been published for this source yet.'
                 : 'Try a different search or source.'}
             </p>
+            {items.length > 0 && (
+              <div className="form-actions">
+                {search.trim() && <button type="button" className="btn-outline" onClick={() => setSearch('')}>Clear search</button>}
+                {source !== 'All' && <button type="button" className="btn-outline" onClick={() => setSource('All')}>Show all sources</button>}
+              </div>
+            )}
           </div>
         </div>
       ) : (

@@ -539,14 +539,14 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
 
                   <div className="form-group">
                     <label className="form-label">Label (what it is)</label>
-                    <input className="form-input" value={sel.label || ''}
+                    <input aria-label="Label (what it is)" className="form-input" value={sel.label || ''}
                            placeholder="e.g. Name of Applicant"
                            onChange={e => patch(sel._id, { label: e.target.value })} />
                   </div>
 
                   <div className="form-group">
                     <label className="form-label">Type</label>
-                    <Dropdown searchable={false} className="form-input" value={sel.type}
+                    <Dropdown aria-label="Type" searchable={false} className="form-input" value={sel.type}
                             onChange={e => {
                               const type = e.target.value
                               const bad = type === 'date' && !DATE_AUTOFILL_OPTIONS.some(o => o[0] === (sel.autoFill || ''))
@@ -562,7 +562,7 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
                   {sel.type === 'date' && (
                     <div className="form-group">
                       <label className="form-label">Date format</label>
-                      <Dropdown searchable={false} className="form-input" value={sel.dateFormat || 'dd/mm/yyyy'}
+                      <Dropdown aria-label="Date format" searchable={false} className="form-input" value={sel.dateFormat || 'dd/mm/yyyy'}
                               onChange={e => patch(sel._id, { dateFormat: e.target.value })}>
                         {DATE_FORMATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </Dropdown>
@@ -573,7 +573,7 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
                     <>
                       <div className="form-group">
                         <label className="form-label">Text position</label>
-                        <Dropdown searchable={false} className="form-input" value={sel.align || 'left'}
+                        <Dropdown aria-label="Text position" searchable={false} className="form-input" value={sel.align || 'left'}
                                 onChange={e => patch(sel._id, { align: e.target.value })}>
                           <option value="left">Left</option>
                           <option value="center">Centre</option>
@@ -583,7 +583,7 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
 
                       <div className="form-group">
                         <label className="form-label">Font size (pt)</label>
-                        <input className="form-input" type="number" min="0" max="40" step="0.5"
+                        <input aria-label="Font size (pt)" className="form-input" type="number" min="0" max="40" step="0.5"
                                value={sel.fontSize ?? 10}
                                onChange={e => patch(sel._id, { fontSize: e.target.value })} />
                         <p className="admin__hint u-mt-4">Enter 0 to fit the text to the box automatically.</p>
@@ -591,7 +591,7 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
 
                       <div className="form-group">
                         <label className="form-label">Font style</label>
-                        <Dropdown searchable={false} className="form-input" value={sel.fontFamily || 'helvetica'}
+                        <Dropdown aria-label="Font style" searchable={false} className="form-input" value={sel.fontFamily || 'helvetica'}
                                 onChange={e => patch(sel._id, { fontFamily: e.target.value })}>
                           {FONT_FAMILIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                         </Dropdown>
@@ -624,7 +624,7 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
                                 {!isDate && <option value="__custom">Other (type below)…</option>}
                               </Dropdown>
                               {!isDate && !known && (
-                                <input className="form-input u-mt-6" value={sel.autoFill}
+                                <input aria-label="case.propertyName" className="form-input u-mt-6" value={sel.autoFill}
                                        placeholder="case.propertyName"
                                        onChange={e => patch(sel._id, { autoFill: e.target.value })} />
                               )}

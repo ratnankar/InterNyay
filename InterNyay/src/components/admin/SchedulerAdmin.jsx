@@ -187,7 +187,7 @@ function TimeFields({ time, onChange, disabled }) {
       <div className="sched-row__fields">
         <div className="sched-field">
           <label className="form-label">Repeats</label>
-          <Dropdown className="form-input" value={time.mode} disabled={disabled}
+          <Dropdown aria-label="Repeats" className="form-input" value={time.mode} disabled={disabled}
             onChange={e => set({ mode: e.target.value })}>
             <option value="DAILY">Once a day</option>
             <option value="WINDOW">Every hour</option>
@@ -201,7 +201,7 @@ function TimeFields({ time, onChange, disabled }) {
             {hourField('At hour', 'hour')}
             <div className="sched-field sched-field--narrow">
               <label className="form-label">Minute</label>
-              <input className="form-input" type="number" min="0" max="59" disabled={disabled}
+              <input aria-label="Minute" className="form-input" type="number" min="0" max="59" disabled={disabled}
                 value={time.minute} onChange={e => set({ minute: toMinute(e.target.value) })} />
             </div>
           </>
@@ -213,7 +213,7 @@ function TimeFields({ time, onChange, disabled }) {
             {hourField('Until', 'to')}
             <div className="sched-field sched-field--narrow">
               <label className="form-label">At minute</label>
-              <input className="form-input" type="number" min="0" max="59" disabled={disabled}
+              <input aria-label="At minute" className="form-input" type="number" min="0" max="59" disabled={disabled}
                 value={time.minute} onChange={e => set({ minute: toMinute(e.target.value) })} />
             </div>
           </>
@@ -223,7 +223,7 @@ function TimeFields({ time, onChange, disabled }) {
           <>
             <div className="sched-field sched-field--narrow">
               <label className="form-label">Every</label>
-              <Dropdown className="form-input" value={time.every} disabled={disabled}
+              <Dropdown aria-label="Every" className="form-input" value={time.every} disabled={disabled}
                 onChange={e => set({ every: Number(e.target.value) })}>
                 {INTERVALS.map(n => <option key={n} value={n}>{n} min</option>)}
               </Dropdown>
@@ -236,7 +236,7 @@ function TimeFields({ time, onChange, disabled }) {
         {time.mode === 'CUSTOM' && (
           <div className="sched-field sched-field--wide">
             <label className="form-label">Time (second minute hour day month weekday)</label>
-            <input className="form-input" disabled={disabled} value={time.custom}
+            <input aria-label="Time (second minute hour day month weekday)" className="form-input" disabled={disabled} value={time.custom}
               placeholder="0 0 10 * * *" onChange={e => set({ custom: e.target.value })} />
           </div>
         )}
@@ -363,7 +363,7 @@ function JobRow({ job, onSaved, onRan }) {
             <div className="sched-row__fields">
               <div className="sched-field sched-field--wide-ish">
                 <label className="form-label">Hearing date</label>
-                <Dropdown className="form-input" value={time.target || ''} disabled={!form.enabled}
+                <Dropdown aria-label="Hearing date" className="form-input" value={time.target || ''} disabled={!form.enabled}
                   onChange={e => setTime(i, { ...time, target: e.target.value })}>
                   {job.targets.map(t => <option key={t} value={t}>{TARGET_LABELS[t] || t}</option>)}
                 </Dropdown>

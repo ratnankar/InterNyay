@@ -149,6 +149,7 @@ export default function TransactionHistory({ embedded = false }) {
               <button
                 key={t.key}
                 className={`case-filter-btn${subTab === t.key ? ' case-filter-btn--active' : ''}`}
+                aria-pressed={subTab === t.key}
                 onClick={() => setSubTab(t.key)}
               >
                 {t.label}
@@ -198,6 +199,7 @@ export default function TransactionHistory({ embedded = false }) {
           <button
             key={s}
             className={`case-filter-btn${statusFilter === s ? ' case-filter-btn--active' : ''}`}
+            aria-pressed={statusFilter === s}
             onClick={() => setStatusFilter(s)}
           >
             {s}
@@ -214,6 +216,7 @@ export default function TransactionHistory({ embedded = false }) {
             <button
               key={p.key}
               className={`case-filter-btn${period === p.key ? ' case-filter-btn--active' : ''}`}
+              aria-pressed={period === p.key}
               onClick={() => pickPeriod(p.key)}
             >
               {p.label}
@@ -233,6 +236,7 @@ export default function TransactionHistory({ embedded = false }) {
 
           <button
             className={`case-filter-btn${period === 'custom' ? ' case-filter-btn--active' : ''}`}
+            aria-pressed={period === 'custom'}
             onClick={pickCustom}
           >
             Custom Range
@@ -240,6 +244,7 @@ export default function TransactionHistory({ embedded = false }) {
 
           <button
             className={`case-filter-btn${period === 'all' ? ' case-filter-btn--active' : ''}`}
+            aria-pressed={period === 'all'}
             onClick={() => pickPeriod('all')}
           >
             All Time
@@ -253,7 +258,7 @@ export default function TransactionHistory({ embedded = false }) {
               <label className="form-label">From</label>
               <ClearableDateInput
                 className="form-input"
-                
+                aria-label="From date"
                 value={fromDate}
                 max={toDate || undefined}
                 onChange={e => setFromDate(e.target.value)}
@@ -263,7 +268,7 @@ export default function TransactionHistory({ embedded = false }) {
               <label className="form-label">To</label>
               <ClearableDateInput
                 className="form-input"
-                
+                aria-label="To date"
                 value={toDate}
                 min={fromDate || undefined}
                 onChange={e => setToDate(e.target.value)}
@@ -297,6 +302,19 @@ export default function TransactionHistory({ embedded = false }) {
                   ? `No transactions found for "${clientSearch.trim()}" in this period or status — try another period, or All Time.`
                   : 'Nothing falls in this period or status — try another period, or All Time.'}
             </p>
+            {transactions.length > 0 && (
+              <div className="form-actions">
+                {clientSearch.trim() && (
+                  <button type="button" className="btn-outline" onClick={() => setClientSearch('')}>Clear search</button>
+                )}
+                {period !== 'all' && (
+                  <button type="button" className="btn-outline" onClick={() => pickPeriod('all')}>Show all time</button>
+                )}
+                {statusFilter !== 'All' && (
+                  <button type="button" className="btn-outline" onClick={() => setStatusFilter('All')}>Show all statuses</button>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <table className="fee-summary__table txn-table">
@@ -332,6 +350,7 @@ export default function TransactionHistory({ embedded = false }) {
                     {/* Paid or Due badge; clicking toggles the fee's paid status */}
                     <button
                       className="badge fee-status-btn"
+                      aria-label={t.status === 'Paid' ? `Paid. Mark as due for ${t.clientName}` : `Due. Mark as paid for ${t.clientName}`}
                       style={{
                         background: t.status === 'Paid' ? '#0F6E5615' : '#A32D2D15',
                         color: t.status === 'Paid' ? 'var(--color-active)' : 'var(--color-critical)',

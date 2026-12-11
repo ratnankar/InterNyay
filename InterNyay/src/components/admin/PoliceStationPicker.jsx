@@ -106,7 +106,7 @@ export default function PoliceStationPicker({ label = 'Jurisdiction', value, onC
       {/* Search input and district filter */}
       <div className="picker__field" ref={fieldRef}>
         <div className="picker__row">
-          <input
+          <input aria-label="Search police station — e.g. Saket, Kalkaji, 110017"
             className="form-input"
             type="search"
             value={query}

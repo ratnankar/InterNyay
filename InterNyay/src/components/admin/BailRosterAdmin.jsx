@@ -350,7 +350,7 @@ export default function BailRosterAdmin() {
 
                 <div className="form-group">
                   <label className="form-label">Date this roster came *</label>
-                  <ClearableDateInput
+                  <ClearableDateInput aria-label="Date this roster came"
                     className={`form-input${errors.issuedOn ? ' form-input--error' : ''}`}
                     
                     value={form.issuedOn}

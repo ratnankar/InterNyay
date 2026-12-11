@@ -47,7 +47,7 @@ describe('navToPath', () => {
     for (const id of ['dashboard', 'cases', 'clients', 'attendance', 'quickaccess', 'judgeleave', 'myplan', 'miscapps', 'contact']) {
       expect(parseNavPath(navToPath(id)).nav).toBe(id)
     }
-    expect(Object.keys(NAV_SLUGS).sort()).toEqual(['judgeleave', 'miscapps', 'myplan', 'quickaccess'])
+    expect(Object.keys(NAV_SLUGS).sort()).toEqual(['allotted', 'judgeleave', 'miscapps', 'myplan', 'quickaccess'])
   })
   it('puts the admin profile under /admin', () => {
     expect(navToPath('profile', true)).toBe('/admin/profile')

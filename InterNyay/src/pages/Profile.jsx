@@ -340,6 +340,7 @@ export default function Profile() {
                   ) : (
                     <input
                       className="form-input"
+                      aria-label={label}
                       type={type}
                       placeholder={ph}
                       value={profileForm[key] || ''}
@@ -549,6 +550,7 @@ export default function Profile() {
                   <div>
                     <label className="form-label">6-Digit Code</label>
                     <input
+                      aria-label="6-digit code"
                       className="form-input"
                       type="text"
                       inputMode="numeric"

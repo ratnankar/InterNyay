@@ -96,7 +96,7 @@ export default function PoliceStationLinkPicker({ label = 'Police stations', val
       {/* Search input and district filter */}
       <div className="picker__field" ref={fieldRef}>
         <div className="picker__row">
-          <input
+          <input aria-label="Search the police directory — e.g. Saket, Kalkaji, 110017"
             className="form-input"
             type="search"
             value={query}

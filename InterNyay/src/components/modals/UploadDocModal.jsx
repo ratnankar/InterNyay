@@ -52,7 +52,7 @@ export default function UploadDocModal() {
 
           <div>
             <label className="form-label">Document Type *</label>
-            <Dropdown
+            <Dropdown aria-label="Document Type"
               className="form-input"
               value={docType}
               onChange={e => setDocType(e.target.value)}

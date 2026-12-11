@@ -251,13 +251,13 @@ function StationsView({ directory }) {
                    onClose={() => setEditing(null)} onSave={save} saving={saving}>
           <div className="form-group">
             <label className="form-label">District *</label>
-            <Dropdown className="form-input" value={editing.districtId} onChange={e => setDistrict(e.target.value)}>
+            <Dropdown aria-label="District" className="form-input" value={editing.districtId} onChange={e => setDistrict(e.target.value)}>
               {districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Dropdown>
           </div>
           <div className="form-group">
             <label className="form-label">Sub-division (ACP) *</label>
-            <Dropdown className={`form-input${errors.subDivisionId ? ' form-input--error' : ''}`}
+            <Dropdown aria-label="Sub-division (ACP)" className={`form-input${errors.subDivisionId ? ' form-input--error' : ''}`}
                     value={editing.subDivisionId} onChange={e => set('subDivisionId', e.target.value)}>
               {subOptions.length === 0 && <option value="">— none in this district —</option>}
               {subOptions.map(sd => <option key={sd.id} value={sd.id}>{sd.acp}</option>)}
@@ -389,7 +389,7 @@ function SubDivisionsView({ directory }) {
                    onClose={() => setEditing(null)} onSave={save} saving={saving}>
           <div className="form-group">
             <label className="form-label">District *</label>
-            <Dropdown className="form-input" value={editing.districtId} onChange={e => set('districtId', e.target.value)}>
+            <Dropdown aria-label="District" className="form-input" value={editing.districtId} onChange={e => set('districtId', e.target.value)}>
               {districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Dropdown>
           </div>
@@ -502,7 +502,7 @@ function DistrictsView({ directory }) {
           <Field label="Police range" value={editing.range} onChange={v => set('range', v)} placeholder="Southern Range" />
           <div className="form-group">
             <label className="form-label">Court</label>
-            <Dropdown className="form-input" value={editing.court} onChange={e => set('court', e.target.value)}>
+            <Dropdown aria-label="Court" className="form-input" value={editing.court} onChange={e => set('court', e.target.value)}>
               <option value="">No court</option>
               {courtNames.map(c => <option key={c} value={c}>{c}</option>)}
               {editing.court && !courtNames.includes(editing.court) && <option value={editing.court}>{editing.court} (not in court table)</option>}
@@ -589,7 +589,7 @@ export default function PoliceAdmin() {
       {/* Tab buttons */}
       <div className="admin__tabs u-mb-12">
         {VIEWS.map(v => (
-          <button key={v.id}
+          <button aria-pressed={!!(view === v.id)} key={v.id}
                   className={`admin__tab${view === v.id ? ' admin__tab--active' : ''}`}
                   onClick={() => setView(v.id)}>
             {v.label}

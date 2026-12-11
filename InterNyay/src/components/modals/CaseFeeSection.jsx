@@ -21,14 +21,14 @@ function FeeAmountDateNote({ date }) {
 function PaidStatusToggle({ paid, onChange }) {
   return (
     <div className="paid-status-toggle" role="group" aria-label="Payment status">
-      <button
+      <button aria-pressed={!!(!paid)}
         type="button"
         className={`paid-status-btn paid-status-btn--unpaid${!paid ? ' paid-status-btn--active' : ''}`}
         onClick={() => onChange(false)}
       >
         Unpaid
       </button>
-      <button
+      <button aria-pressed={!!(paid)}
         type="button"
         className={`paid-status-btn paid-status-btn--paid${paid ? ' paid-status-btn--active' : ''}`}
         onClick={() => onChange(true)}
@@ -355,7 +355,7 @@ export default function CaseFeeSection({
       ) : (
         <div className="fee-type-toggle">
           {feeTypes.map(t => (
-            <button
+            <button aria-pressed={!!(feeType === t.value)}
               key={t.value}
               type="button"
               className={`fee-type-btn${feeType === t.value ? ' fee-type-btn--active' : ''}`}
@@ -459,7 +459,7 @@ export default function CaseFeeSection({
                 <label className="form-label">Initial Amount</label>
                 <div className="form-input-wrap">
                   <span className="form-input-prefix">₹</span>
-                  <input
+                  <input aria-label="Paid at the start"
                     className="form-input form-input--prefix"
                     type="number"
                     min="0"
@@ -518,7 +518,7 @@ export default function CaseFeeSection({
                 <label className="form-label">Initial Amount</label>
                 <div className="form-input-wrap">
                   <span className="form-input-prefix">₹</span>
-                  <input
+                  <input aria-label="Paid at filing"
                     className="form-input form-input--prefix"
                     type="number"
                     min="0"
@@ -540,7 +540,7 @@ export default function CaseFeeSection({
                 <label className="form-label">Date-wise Amount</label>
                 <div className="form-input-wrap">
                   <span className="form-input-prefix">₹</span>
-                  <input
+                  <input aria-label="Charged at every hearing"
                     className="form-input form-input--prefix"
                     type="number"
                     min="0"

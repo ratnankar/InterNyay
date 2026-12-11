@@ -152,6 +152,7 @@ export default function ContactUs() {
             <label className="form-label">{starLabel('Topic')}</label>
             <Dropdown
               className="form-input"
+              aria-label="Topic"
               value={form.category}
               onChange={e => set('category', e.target.value)}
             >
@@ -163,6 +164,7 @@ export default function ContactUs() {
             {/* Subject input */}
             <label className="form-label">Subject</label>
             <input
+              aria-label="Subject"
               className={`form-input${errors.subject ? ' form-input--error' : ''}`}
               value={form.subject}
               maxLength={CONTACT_SUBJECT_MAX}
@@ -176,6 +178,7 @@ export default function ContactUs() {
             {/* Message box with character counter */}
             <label className="form-label">{starLabel('Message')}</label>
             <textarea
+              aria-label="Message"
               className={`form-input contact-textarea${errors.message ? ' form-input--error' : ''}`}
               rows={7}
               value={form.message}

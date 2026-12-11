@@ -5,7 +5,7 @@ export default function ValidityFields({ form, onChange, error }) {
     <div className="validity-fields">
       <div className="form-group u-mb-0">
         <label className="form-label">From date</label>
-        <ClearableDateInput
+        <ClearableDateInput aria-label="From date"
           className="form-input"
           
           value={form.fromDate}
@@ -16,7 +16,7 @@ export default function ValidityFields({ form, onChange, error }) {
       <div className="form-group u-mb-0">
         {/* Till date is cleared and disabled when 'further order' is ticked */}
         <label className="form-label">Till date</label>
-        <ClearableDateInput
+        <ClearableDateInput aria-label="Till date"
           className={`form-input${error ? ' form-input--error' : ''}`}
           
           value={form.furtherOrder ? '' : form.tillDate}

@@ -276,6 +276,7 @@ export default function Admin() {
   const [userFormErrors, setUserFormErrors] = useState({})
 
   // Court calendar list and the calendar being edited
+  const [failedTabs, setFailedTabs] = useState({})
   const [calendars,        setCalendars]        = useState([])
   const [calendarLoading,  setCalendarLoading]  = useState(false)
   const [calendarEditing,  setCalendarEditing]  = useState(null)
@@ -427,12 +428,14 @@ export default function Admin() {
   const loadCalendars = useCallback(async () => {
     if (!isAdmin) return true
     setCalendarLoading(true)
+    setFailedTabs(f => ({ ...f, calendar: false }))
     try {
       const res = await api.courtCalendar.list()
       setCalendars(Array.isArray(res) ? res : [])
       return true
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not load court calendars'), 'error')
+      setFailedTabs(f => ({ ...f, calendar: true }))
       return false
     } finally {
       setCalendarLoading(false)
@@ -443,12 +446,14 @@ export default function Admin() {
   const loadForms = useCallback(async () => {
     if (!isAdmin) return true
     setFormsLoading(true)
+    setFailedTabs(f => ({ ...f, forms: false }))
     try {
       const res = await api.legalForms.list()
       setForms(Array.isArray(res) ? res : [])
       return true
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not load legal forms'), 'error')
+      setFailedTabs(f => ({ ...f, forms: true }))
       return false
     } finally {
       setFormsLoading(false)
@@ -459,12 +464,14 @@ export default function Admin() {
   const loadNotifs = useCallback(async () => {
     if (!isAdmin) return true
     setNotifsLoading(true)
+    setFailedTabs(f => ({ ...f, notifs: false }))
     try {
       const res = await api.notifications.list()
       setNotifs(Array.isArray(res) ? res : [])
       return true
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not load notifications'), 'error')
+      setFailedTabs(f => ({ ...f, notifs: true }))
       return false
     } finally {
       setNotifsLoading(false)
@@ -475,12 +482,14 @@ export default function Admin() {
   const loadHolidays = useCallback(async () => {
     if (!isAdmin) return true
     setHolidaysLoading(true)
+    setFailedTabs(f => ({ ...f, holidays: false }))
     try {
       const res = await api.holidays.list()
       setHolidaysList(Array.isArray(res) ? res : [])
       return true
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not load holidays'), 'error')
+      setFailedTabs(f => ({ ...f, holidays: true }))
       return false
     } finally {
       setHolidaysLoading(false)
@@ -1052,7 +1061,7 @@ export default function Admin() {
     if (!bar || !active) return
     const b = bar.getBoundingClientRect(), r = active.getBoundingClientRect()
     if (r.left >= b.left && r.right <= b.right) return
-    bar.scrollTo?.({ left: bar.scrollLeft + (r.left + r.width / 2) - (b.left + b.width / 2), behavior: 'smooth' })
+    bar.scrollTo?.({ left: bar.scrollLeft + (r.left + r.width / 2) - (b.left + b.width / 2), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [activeGroup.id])
 
   // Soft fade on the side of a tab bar that still has hidden tabs (replaces the old scrollbar)
@@ -1165,7 +1174,7 @@ export default function Admin() {
       {/* Main tabs, one per group. Clicking one opens its first sub tab */}
       <div className="admin__tabs" ref={tabBarRef}>
         {TAB_GROUPS.map(g => (
-          <button type="button"
+          <button aria-pressed={!!(activeGroup.id === g.id)} type="button"
             key={g.id}
             className={`admin__tab${activeGroup.id === g.id ? ' admin__tab--active' : ''}`}
             onClick={() => setTab(g.tabs[0].id)}
@@ -1180,7 +1189,7 @@ export default function Admin() {
       {activeGroup.tabs.length > 1 && (
         <div className="admin__subtabs" ref={subTabBarRef}>
           {activeGroup.tabs.map(t => (
-            <button type="button"
+            <button aria-pressed={!!(tab === t.id)} type="button"
               key={t.id}
               className={`admin__subtab${tab === t.id ? ' admin__subtab--active' : ''}`}
               onClick={() => setTab(t.id)}
@@ -1330,7 +1339,9 @@ export default function Admin() {
               </thead>
               <tbody>
                 {calendars.length === 0 && !calendarLoading && (
-                  <tr><td colSpan={5} className="admin__empty">No calendars uploaded yet</td></tr>
+                  <tr><td colSpan={5} className="admin__empty">
+                    {failedTabs.calendar ? <>Could not load the calendars. <button type="button" className="btn-outline btn-outline--sm" onClick={loadCalendars}>Try again</button></> : 'No calendars uploaded yet'}
+                  </td></tr>
                 )}
                 {[...calendars].sort((x, y) => y.year - x.year).map(c => (
                   <tr key={c.id}>
@@ -1386,7 +1397,9 @@ export default function Admin() {
               </thead>
               <tbody>
                 {forms.length === 0 && !formsLoading && (
-                  <tr><td colSpan={5} className="admin__empty">No legal forms uploaded yet</td></tr>
+                  <tr><td colSpan={5} className="admin__empty">
+                    {failedTabs.forms ? <>Could not load the forms. <button type="button" className="btn-outline btn-outline--sm" onClick={loadForms}>Try again</button></> : 'No legal forms uploaded yet'}
+                  </td></tr>
                 )}
                 {formDrag.ordered(forms, f => f.id).map((f, idx) => (
                   <tr key={f.id} ref={formDrag.rowRef(f.id)} style={formDrag.rowStyle(f.id)}>
@@ -1453,6 +1466,10 @@ export default function Admin() {
             </span>
           </div>
 
+          {failedTabs.notifs && notifs.length === 0 && !notifsLoading && (
+            <p className="admin__empty">Could not load the notifications. <button type="button" className="btn-outline btn-outline--sm" onClick={loadNotifs}>Try again</button></p>
+          )}
+
           <NotificationArchive
             items={notifs}
             loading={notifsLoading}
@@ -1485,7 +1502,11 @@ export default function Admin() {
           {/* Holidays grouped year -> month, each with a colour swatch for the court */}
           {holidays.length === 0 ? (
             <div className="admin__table-wrap">
-              <p className="admin__empty">{holidaysLoading ? 'Loading…' : 'No holidays added yet'}</p>
+              <p className="admin__empty">
+                {holidaysLoading ? 'Loading…' : failedTabs.holidays
+                  ? <>Could not load the holidays. <button type="button" className="btn-outline btn-outline--sm" onClick={loadHolidays}>Try again</button></>
+                  : 'No holidays added yet'}
+              </p>
             </div>
           ) : (
             <ArchiveTree
@@ -1851,7 +1872,7 @@ export default function Admin() {
               <div className="admin__form admin__form--single">
                 <div className="form-group">
                   <label className="form-label">Year</label>
-                  <input
+                  <input aria-label="Year"
                     className="form-input"
                     type="number"
                     disabled={!calendarEditing.isNew}
@@ -1907,7 +1928,7 @@ export default function Admin() {
               <div className="admin__form">
                 <div className="form-group">
                   <label className="form-label">Name</label>
-                  <input
+                  <input aria-label="Name"
                     className="form-input"
                     value={formEditing.form.name}
                     onChange={e => setFormEditing(s => ({ ...s, form: { ...s.form, name: e.target.value } }))}
@@ -1916,7 +1937,7 @@ export default function Admin() {
 
                 <div className="form-group">
                   <label className="form-label">Description</label>
-                  <textarea
+                  <textarea aria-label="Description"
                     className="form-input"
                     rows={2}
                     value={formEditing.form.description}
@@ -2039,7 +2060,7 @@ export default function Admin() {
               <div className="admin__form">
                 <div className="form-group">
                   <label className="form-label">Source</label>
-                  <Dropdown
+                  <Dropdown aria-label="Source"
                     className="form-input"
                     value={notifForm.source}
                     onChange={e => setNotifForm(s => ({ ...s, source: e.target.value }))}
@@ -2052,7 +2073,7 @@ export default function Admin() {
 
                 <div className="form-group">
                   <label className="form-label">Date</label>
-                  <ClearableDateInput
+                  <ClearableDateInput aria-label="Date"
                     className="form-input"
                     
                     value={notifForm.date}
@@ -2062,7 +2083,7 @@ export default function Admin() {
 
                 <div className="form-group">
                   <label className="form-label">Title</label>
-                  <input
+                  <input aria-label="Title"
                     className="form-input"
                     value={notifForm.title}
                     onChange={e => setNotifForm(s => ({ ...s, title: e.target.value }))}
@@ -2071,7 +2092,7 @@ export default function Admin() {
 
                 <div className="form-group">
                   <label className="form-label">Message (optional)</label>
-                  <textarea
+                  <textarea aria-label="Message (optional)"
                     className="form-input"
                     rows={2}
                     value={notifForm.message}
@@ -2141,7 +2162,7 @@ export default function Admin() {
               <div className="admin__form admin__form--single">
                 <div className="form-group">
                   <label className="form-label">Date</label>
-                  <ClearableDateInput
+                  <ClearableDateInput aria-label="Date"
                     className="form-input"
                     
                     value={holidayEditing.form.date}
@@ -2151,7 +2172,7 @@ export default function Admin() {
 
                 <div className="form-group">
                   <label className="form-label">Label</label>
-                  <input
+                  <input aria-label="Label"
                     className="form-input"
                     placeholder="e.g. Diwali, Court Winter Vacation"
                     value={holidayEditing.form.label}
@@ -2161,7 +2182,7 @@ export default function Admin() {
 
                 <div className="form-group">
                   <label className="form-label">Court closed</label>
-                  <Dropdown
+                  <Dropdown aria-label="Court closed"
                     className="form-input"
                     value={holidayEditing.form.courtType}
                     onChange={e => setHolidayEditing(s => ({ ...s, form: { ...s.form, courtType: e.target.value } }))}
@@ -2176,7 +2197,7 @@ export default function Admin() {
 
                 <div className="form-group">
                   <label className="form-label">Description (optional)</label>
-                  <textarea
+                  <textarea aria-label="Description (optional)"
                     className="form-input"
                     rows={2}
                     value={holidayEditing.form.description}

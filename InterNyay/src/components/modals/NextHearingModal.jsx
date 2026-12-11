@@ -94,7 +94,7 @@ function NextHearingForm({ caseItem: c }) {
 
           <div className="next-hearing__note">
             <label className="form-label">Note</label>
-            <textarea
+            <textarea aria-label="Note"
               className="form-input"
               rows={3}
               placeholder="Note for the hearing just held…"

@@ -84,10 +84,10 @@ function PricingRow({ title, unit, v, period, patch }) {
       <h4 className="plans-admin__section-title">{title}</h4>
       <div className="plans-admin__grid plans-admin__grid--4">
         <div className="form-group"><label className="form-label">Price ({unit})</label>
-          <input className="form-input" type="number" min="0" placeholder="Blank = no price" value={v[f.price] ?? ''}
+          <input aria-label="Blank = no price" className="form-input" type="number" min="0" placeholder="Blank = no price" value={v[f.price] ?? ''}
             onChange={e => patch({ [f.price]: e.target.value })} /></div>
         <div className="form-group"><label className="form-label">Discount price ({unit})</label>
-          <input className="form-input" type="number" min="0" placeholder="Blank = no discount" value={v[f.discount] ?? ''}
+          <input aria-label="Blank = no discount" className="form-input" type="number" min="0" placeholder="Blank = no discount" value={v[f.discount] ?? ''}
             onChange={e => patch(discountPatch(v, period, e.target.value))} /></div>
         <DiscountPreview price={v[f.price]} discountPrice={v[f.discount]} />
         <div className="form-group"><label className="form-label">Free</label>
@@ -109,18 +109,18 @@ function PlanFields({ v, patch, isNew, canDisable }) {
       <div className="plans-admin__grid plans-admin__grid--3">
         {isNew && (
           <div className="form-group"><label className="form-label">Code</label>
-            <input className="form-input" placeholder="GOLD" maxLength={30} autoFocus value={v.code}
+            <input aria-label="Code" className="form-input" placeholder="GOLD" maxLength={30} autoFocus value={v.code}
               onChange={e => patch({ code: e.target.value.toUpperCase() })} /></div>
         )}
         <div className="form-group"><label className="form-label">Name</label>
-          <input className="form-input" placeholder={isNew ? 'Gold' : undefined} value={v.name}
+          <input aria-label="Name" className="form-input" placeholder={isNew ? 'Gold' : undefined} value={v.name}
             onChange={e => patch({ name: e.target.value })} /></div>
         <div className="form-group"><label className="form-label">Associates</label>
-          <input className="form-input" type="number" min="-1" value={v.associateLimit}
+          <input aria-label="Associates" className="form-input" type="number" min="-1" value={v.associateLimit}
             onChange={e => patch({ associateLimit: e.target.value })} /></div>
         {!isNew && (
           <div className="form-group"><label className="form-label">Display order</label>
-            <input className="form-input" type="number" value={v.sortOrder}
+            <input aria-label="Display order" className="form-input" type="number" value={v.sortOrder}
               onChange={e => patch({ sortOrder: e.target.value })} /></div>
         )}
       </div>
@@ -129,12 +129,12 @@ function PlanFields({ v, patch, isNew, canDisable }) {
       <PricingRow title="Yearly price" unit="₹/year" v={v} period="year" patch={patch} />
 
       <div className="form-group"><label className="form-label">Tagline</label>
-        <input className="form-input" value={v.tagline || ''} onChange={e => patch({ tagline: e.target.value })} /></div>
+        <input aria-label="Tagline" className="form-input" value={v.tagline || ''} onChange={e => patch({ tagline: e.target.value })} /></div>
 
       <div className="plans-admin__section">
         <h4 className="plans-admin__section-title">Visibility</h4>
         <div className="form-group"><label className="form-label">Shown to</label>
-          <Dropdown searchable={false} className="form-input" value={v.audience || 'ADVOCATE'} onChange={e => patch({ audience: e.target.value })}>
+          <Dropdown aria-label="Shown to" searchable={false} className="form-input" value={v.audience || 'ADVOCATE'} onChange={e => patch({ audience: e.target.value })}>
             <option value="ADVOCATE">Advocates (landing page and My Plan)</option>
             <option value="BUSINESS">Business accounts only (hidden from advocates)</option>
             <option value="BOTH">Both advocates and business accounts</option>
@@ -213,12 +213,12 @@ function MovePlanUsers({ plans, onMoved }) {
       </p>
       <div className="plans-admin__grid plans-admin__grid--2">
         <div className="form-group"><label className="form-label">From plan</label>
-          <Dropdown searchable={false} className="form-input" value={from} onChange={pick(setFrom)}>
+          <Dropdown aria-label="From plan" searchable={false} className="form-input" value={from} onChange={pick(setFrom)}>
             <option value="">Select a plan</option>
             {plans.map(p => <option key={p.code} value={p.code}>{planLabel(p, plans)}</option>)}
           </Dropdown></div>
         <div className="form-group"><label className="form-label">To plan</label>
-          <Dropdown searchable={false} className="form-input" value={to} onChange={pick(setTo)}>
+          <Dropdown aria-label="To plan" searchable={false} className="form-input" value={to} onChange={pick(setTo)}>
             <option value="">Select a plan</option>
             {plans.filter(p => p.code !== from && p.enabled !== false && !p.comingSoon)
               .map(p => <option key={p.code} value={p.code}>{planLabel(p, plans)}</option>)}
@@ -400,7 +400,7 @@ export default function PlansAdmin() {
       setOpenCodes(o => ({ ...o, [saved.code]: true }))
       addToast(`${saved.name} plan added. Set its features on its card at the end of the list and save.`)
       // The new card is the last one in the list: bring it into view
-      setTimeout(() => document.getElementById(`plan-${saved.code}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+      setTimeout(() => document.getElementById(`plan-${saved.code}`)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }), 50)
     } catch (e) {
       setAddError(getErrorMessage(e, 'Could not add the plan'))
     } finally {
@@ -501,7 +501,7 @@ export default function PlansAdmin() {
 
               {/* Features shown on the plan card, one per line */}
               <div className="form-group"><label className="form-label">Features (one per line)</label>
-                <textarea className="form-input" rows={6} value={p.featuresText} onChange={e => change(p.code, { featuresText: e.target.value })} /></div>
+                <textarea aria-label="Features (one per line)" className="form-input" rows={6} value={p.featuresText} onChange={e => change(p.code, { featuresText: e.target.value })} /></div>
 
               {/* Checkboxes for which app features this plan unlocks */}
               <div className="form-group"><label className="form-label">Unlocked app features (what this plan can actually use)</label>

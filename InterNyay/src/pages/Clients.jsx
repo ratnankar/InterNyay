@@ -176,7 +176,12 @@ export default function Clients() {
                 </div>
                 <div>
                   {/* Client name and type badge */}
-                  <p className="client-card__name">{cl.name}</p>
+                  <p className="client-card__name">
+                    <span role="button" tabIndex={0}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } }}>
+                      {cl.name}
+                    </span>
+                  </p>
                   {relation && <p className="client-card__relation">{relation}</p>}
                   <span className={`badge badge--${cl.type === 'Corporate' ? 'corporate' : 'individual'}`}>
                     {cl.type}
@@ -226,6 +231,11 @@ export default function Clients() {
             <p className="empty-state__title">
               {clients.length === 0 ? 'No clients yet' : 'No clients match your search'}
             </p>
+            <div className="u-actions-center">
+              {clients.length === 0
+                ? <button type="button" className="btn-gold" onClick={() => setShowAddClient(true)}>+ Add Client</button>
+                : <button type="button" className="btn-outline btn-outline--sm" onClick={() => setSearch('')}>Clear search</button>}
+            </div>
           </div>
         )}
       </div>

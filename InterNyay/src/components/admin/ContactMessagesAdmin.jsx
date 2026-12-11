@@ -196,13 +196,13 @@ export default function ContactMessagesAdmin({ onLoaded }) {
       {/* Tabs to switch between account messages and landing page queries (same look as the other admin sub tabs) */}
       <div className="contact-subbar">
       <div className="admin__subtabs">
-        <button
+        <button aria-pressed={!!(source === 'ACCOUNT')}
           className={`admin__subtab${source === 'ACCOUNT' ? ' admin__subtab--active' : ''}`}
           onClick={() => { setSource('ACCOUNT'); setFilter('ALL') }}
         >
           Advocates &amp; associates{newBySource.ACCOUNT > 0 ? ` (${newBySource.ACCOUNT} new)` : ''}
         </button>
-        <button
+        <button aria-pressed={!!(source === 'LANDING')}
           className={`admin__subtab${source === 'LANDING' ? ' admin__subtab--active' : ''}`}
           onClick={() => { setSource('LANDING'); setFilter('ALL') }}
         >
@@ -224,7 +224,7 @@ export default function ContactMessagesAdmin({ onLoaded }) {
         <SearchInput placeholder="Search messages…" value={search} onChange={setSearch} />
         <div className="contact-filters">
           {filters.map(f => (
-            <button
+            <button aria-pressed={!!(filter === f.value)}
               key={f.value}
               className={`qa-filter-btn${filter === f.value ? ' active' : ''}`}
               onClick={() => setFilter(f.value)}
@@ -321,7 +321,7 @@ export default function ContactMessagesAdmin({ onLoaded }) {
 
               <div className="form-group contact-reply-box">
                 <label className="form-label">Your reply</label>
-                <textarea
+                <textarea aria-label="Your reply"
                   className="form-input contact-textarea"
                   rows={4}
                   value={draft}

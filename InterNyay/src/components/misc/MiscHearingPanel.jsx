@@ -150,7 +150,7 @@ export default function MiscHearingPanel({ app, onChange, defaultOpen = false })
                         <label className="form-label">Hearing date</label>
                         <HearingDateInput value={draft} caseId={app.caseId} onChange={setDraft} clearable={false} />
                       </div>
-                      <textarea
+                      <textarea aria-label="Note for this hearing date…"
                         className="form-input hearing-entry__note-input"
                         rows={3}
                         maxLength={2000}

@@ -264,7 +264,7 @@ export default function QuickLinksAdmin() {
               <h3 className="section-title">{groupEditor.id ? 'Rename group' : 'Add group'}</h3>
               <div className="form-group">
                 <label className="form-label">Group name *</label>
-                <input
+                <input aria-label="Group name"
                   className={`form-input${errors.title ? ' form-input--error' : ''}`}
                   value={groupEditor.title}
                   maxLength={120}
@@ -295,21 +295,21 @@ export default function QuickLinksAdmin() {
               <div className="admin__form">
                 <div className="form-group">
                   <label className="form-label">Group</label>
-                  <Dropdown className="form-input" value={linkEditor.groupId} onChange={e => patchLink('groupId', e.target.value)}>
+                  <Dropdown aria-label="Group" className="form-input" value={linkEditor.groupId} onChange={e => patchLink('groupId', e.target.value)}>
                     {groups.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}
                   </Dropdown>
                 </div>
 
                 <div className="form-group">
                   <label className="form-label">Icon</label>
-                  <Dropdown className="form-input" value={linkEditor.icon} onChange={e => patchLink('icon', e.target.value)}>
+                  <Dropdown aria-label="Icon" className="form-input" value={linkEditor.icon} onChange={e => patchLink('icon', e.target.value)}>
                     {LINK_ICONS.map(i => <option key={i.value} value={i.value}>{i.label}</option>)}
                   </Dropdown>
                 </div>
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Name *</label>
-                  <input
+                  <input aria-label="Name"
                     className={`form-input${errors.label ? ' form-input--error' : ''}`}
                     value={linkEditor.label}
                     maxLength={200}
@@ -320,7 +320,7 @@ export default function QuickLinksAdmin() {
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Address (URL) *</label>
-                  <input
+                  <input aria-label="Address (URL)"
                     className={`form-input${errors.url ? ' form-input--error' : ''}`}
                     value={linkEditor.url}
                     maxLength={1000}
@@ -332,7 +332,7 @@ export default function QuickLinksAdmin() {
 
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Description</label>
-                  <textarea
+                  <textarea aria-label="Description"
                     className="form-input"
                     rows={2}
                     maxLength={500}

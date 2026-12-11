@@ -435,7 +435,7 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
             <div className="misc-details misc-details--edit">
               <div className="misc-grid__wide">
                 <label className="form-label">Application</label>
-                <Dropdown className="form-input" value={draft.applicationChoice}
+                <Dropdown aria-label="Application" className="form-input" value={draft.applicationChoice}
                   onChange={e => setDraft(d => ({ ...d, applicationChoice: e.target.value }))}>
                   {APPLICATION_CHOICES.map(t => <option key={t} value={t}>{t}</option>)}
                 </Dropdown>
@@ -443,13 +443,13 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
               {draft.applicationChoice === MISC_TYPE_MANUAL && (
                 <div className="misc-grid__wide">
                   <label className="form-label">Application name</label>
-                  <input className="form-input" maxLength={255} value={draft.applicationCustom}
+                  <input aria-label="Application name" className="form-input" maxLength={255} value={draft.applicationCustom}
                     onChange={e => setDraft(d => ({ ...d, applicationCustom: e.target.value }))} />
                 </div>
               )}
               <div>
                 <label className="form-label">Filing date</label>
-                <ClearableDateInput className="form-input"  value={draft.filingDate}
+                <ClearableDateInput aria-label="Filing date" className="form-input"  value={draft.filingDate}
                   onChange={e => setDraft(d => ({ ...d, filingDate: e.target.value }))} />
               </div>
 
@@ -495,12 +495,12 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
                   </div>
                   <div>
                     <label className="form-label">Case number</label>
-                    <input className="form-input" maxLength={255} placeholder="e.g. CC 1234/2026" value={draft.caseNo}
+                    <input aria-label="Case number" className="form-input" maxLength={255} placeholder="e.g. CC 1234/2026" value={draft.caseNo}
                       onChange={e => setDraft(d => ({ ...d, caseNo: e.target.value }))} />
                   </div>
                   <div>
                     <label className="form-label">CNR number{portal && <Req />}</label>
-                    <input className="form-input" maxLength={24} placeholder="16-character CNR" value={draft.cnrNo}
+                    <input aria-label="16-character CNR" className="form-input" maxLength={24} placeholder="16-character CNR" value={draft.cnrNo}
                       onChange={e => setDraft(d => ({ ...d, cnrNo: e.target.value }))} />
                   </div>
                   <div>

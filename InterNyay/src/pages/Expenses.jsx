@@ -345,7 +345,7 @@ export default function Expenses({ embedded = false }) {
           </p>
 
           <div className="expenses-row">
-            <input
+            <input aria-label="UPI ID — name@okhdfcbank"
               className="form-input"
               type="text"
               placeholder="UPI ID — name@okhdfcbank"
@@ -464,7 +464,7 @@ export default function Expenses({ embedded = false }) {
               <div className="form-grid-2">
                 <div className="form-group">
                   <label className="form-label">What was it for? *</label>
-                  <input
+                  <input aria-label="What was it for?"
                     className="form-input"
                     autoFocus
                     placeholder="e.g. Stamp paper, courier, stationery"
@@ -477,7 +477,7 @@ export default function Expenses({ embedded = false }) {
                   <label className="form-label">Amount *</label>
                   <div className="form-input-wrap">
                     <span className="form-input-prefix">₹</span>
-                    <input
+                    <input aria-label="0"
                       className="form-input form-input--prefix"
                       type="number"
                       min="0"
@@ -541,7 +541,7 @@ export default function Expenses({ embedded = false }) {
         <div className="case-filters u-mb-0">
           {/* Paid / Due filter buttons */}
           {STATUS_FILTERS.map(s => (
-            <button
+            <button aria-pressed={!!(statusFilter === s)}
               key={s}
               className={`case-filter-btn${statusFilter === s ? ' case-filter-btn--active' : ''}`}
               onClick={() => setStatusFilter(s)}
@@ -558,7 +558,7 @@ export default function Expenses({ embedded = false }) {
 
         <div className="txn-period__chips">
             {PERIOD_PRESETS.map(p => (
-              <button
+              <button aria-pressed={!!(period === p.key)}
                 key={p.key}
                 className={`case-filter-btn${period === p.key ? ' case-filter-btn--active' : ''}`}
                 onClick={() => pickPeriod(p.key)}
@@ -578,14 +578,14 @@ export default function Expenses({ embedded = false }) {
               {years.map(y => <option key={y} value={y}>{y}</option>)}
             </Dropdown>
 
-            <button
+            <button aria-pressed={!!(period === 'custom')}
               className={`case-filter-btn${period === 'custom' ? ' case-filter-btn--active' : ''}`}
               onClick={pickCustom}
             >
               Custom Range
             </button>
 
-            <button
+            <button aria-pressed={!!(period === 'all')}
               className={`case-filter-btn${period === 'all' ? ' case-filter-btn--active' : ''}`}
               onClick={() => pickPeriod('all')}
             >
@@ -598,7 +598,7 @@ export default function Expenses({ embedded = false }) {
           <div className="txn-timeline-filter">
             <div className="txn-timeline-filter__field">
               <label className="form-label">From</label>
-              <ClearableDateInput
+              <ClearableDateInput aria-label="From"
                 className="form-input"
                 
                 value={fromDate}
@@ -608,7 +608,7 @@ export default function Expenses({ embedded = false }) {
             </div>
             <div className="txn-timeline-filter__field">
               <label className="form-label">To</label>
-              <ClearableDateInput
+              <ClearableDateInput aria-label="To"
                 className="form-input"
                 
                 value={toDate}
@@ -635,6 +635,7 @@ export default function Expenses({ embedded = false }) {
             <p className="empty-state__title">
               {expenses.length === 0 ? 'No expenses yet' : 'No expenses match this filter'}
             </p>
+            {expenses.length === 0 && <button type="button" className="btn-gold" onClick={() => setShowAdd(true)}>+ Add Expense</button>}
             <p className="empty-state__desc">
               {expenses.length > 0
                 ? 'Try a different submitter, period or status.'

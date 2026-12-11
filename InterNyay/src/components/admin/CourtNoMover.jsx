@@ -97,7 +97,7 @@ export default function CourtNoMover({ row, high, onClose }) {
           <option value={NEW_BUILDING}>+ Add new building</option>
         </Dropdown>
         {adding && (
-          <input className="form-input" placeholder="New building" value={newBuilding}
+          <input aria-label="New building" className="form-input" placeholder="New building" value={newBuilding}
                  onChange={e => setNewBuilding(e.target.value)} />
         )}
         <Dropdown className="form-input" value={floor}
@@ -107,7 +107,7 @@ export default function CourtNoMover({ row, high, onClose }) {
           <option value={NEW_FLOOR}>+ Add new floor</option>
         </Dropdown>
         {addingFloor && (
-          <input className="form-input" placeholder="New floor" value={newFloor}
+          <input aria-label="New floor" className="form-input" placeholder="New floor" value={newFloor}
                  onChange={e => setNewFloor(e.target.value)} />
         )}
       </div>

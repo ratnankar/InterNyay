@@ -68,11 +68,11 @@ function HearingRow({ hearing: h, upcoming, disabled, onSave, onDelete }) {
           </div>
           <div className="misc-grid__wide">
             <label className="form-label">Mediator name</label>
-            <input className="form-input" maxLength={255} autoComplete="off" value={draft.mediatorName} onChange={e => setField({ mediatorName: e.target.value })} />
+            <input aria-label="Mediator name" className="form-input" maxLength={255} autoComplete="off" value={draft.mediatorName} onChange={e => setField({ mediatorName: e.target.value })} />
           </div>
           <div className="misc-grid__wide">
             <label className="form-label">Note</label>
-            <textarea className="form-input" rows={3} maxLength={2000} value={draft.note} onChange={e => setField({ note: e.target.value })} />
+            <textarea aria-label="Note" className="form-input" rows={3} maxLength={2000} value={draft.note} onChange={e => setField({ note: e.target.value })} />
           </div>
         </div>
         <div className="form-actions">
@@ -339,21 +339,21 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
                     {hasHeld && (
                       <div className="misc-grid__wide">
                         <label className="form-label">Mediator name</label>
-                        <input className="form-input" maxLength={255} autoComplete="off" value={update.mediatorName} onChange={e => setUpdate(u => ({ ...u, mediatorName: e.target.value }))} />
+                        <input aria-label="Mediator name" className="form-input" maxLength={255} autoComplete="off" value={update.mediatorName} onChange={e => setUpdate(u => ({ ...u, mediatorName: e.target.value }))} />
                       </div>
                     )}
                     <div>
                       <label className="form-label">Next date</label>
-                      <ClearableDateInput value={update.nextDate} onChange={e => setUpdate(u => ({ ...u, nextDate: e.target.value }))} />
+                      <ClearableDateInput aria-label="Next date" value={update.nextDate} onChange={e => setUpdate(u => ({ ...u, nextDate: e.target.value }))} />
                     </div>
                     <div>
                       <label className="form-label">Next time</label>
-                      <input className="form-input" type="time" value={update.nextTime} onChange={e => setUpdate(u => ({ ...u, nextTime: e.target.value }))} />
+                      <input aria-label="Next time" className="form-input" type="time" value={update.nextTime} onChange={e => setUpdate(u => ({ ...u, nextTime: e.target.value }))} />
                     </div>
                     {hasHeld && (
                       <div className="misc-grid__wide">
                         <label className="form-label">Note</label>
-                        <textarea className="form-input" rows={3} maxLength={2000} placeholder="What happened at this mediation…" value={update.note} onChange={e => setUpdate(u => ({ ...u, note: e.target.value }))} />
+                        <textarea aria-label="Note" className="form-input" rows={3} maxLength={2000} placeholder="What happened at this mediation…" value={update.note} onChange={e => setUpdate(u => ({ ...u, note: e.target.value }))} />
                       </div>
                     )}
                   </div>
@@ -388,7 +388,7 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
                 <div className="misc-grid">
                   <div>
                     <label className="form-label">Disposed off on</label>
-                    <ClearableDateInput value={disposedOn} onChange={e => setDisposedOn(e.target.value)} />
+                    <ClearableDateInput aria-label="Disposed off on" value={disposedOn} onChange={e => setDisposedOn(e.target.value)} />
                   </div>
                   <div>
                     <label className="form-label">Documents (optional)</label>

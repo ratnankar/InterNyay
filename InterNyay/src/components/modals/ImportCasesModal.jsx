@@ -192,7 +192,7 @@ export default function ImportCasesModal({ items, onLoaded, onClear, onAdd, onCl
                 <div className="import-bar__row">
                   <div className="import-filters" role="group" aria-label="Status">
                     {[['pending', 'Pending'], ['decided', 'Decided'], ['all', 'All']].map(([value, label]) => (
-                      <button
+                      <button aria-pressed={!!(status === value)}
                         key={value}
                         type="button"
                         className={`case-filter-btn${status === value ? ' case-filter-btn--active' : ''}`}
