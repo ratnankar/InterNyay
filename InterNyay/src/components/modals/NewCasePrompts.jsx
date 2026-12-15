@@ -43,8 +43,35 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
   const [scanned, setScanned] = useState(!!initialCnr)
   const startedFor = useRef('')
   const closed = useRef(false)
+  const attempt = useRef(0)
 
   useEffect(() => () => { closed.current = true }, [])
+
+  function cancelPending() {
+    attempt.current += 1
+    setBusy(false)
+  }
+
+  function handleClose() {
+    cancelPending()
+    onClose()
+  }
+
+  function goBack(to) {
+    cancelPending()
+    setStep(to)
+    setProblem('')
+  }
+
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      handleClose()
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  })
 
   // Shows the CAPTCHA image of a step answer
   function showCaptcha(answer, note = '') {
@@ -62,17 +89,20 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
 
     setProblem('')
     setBusy(true)
+    const id = ++attempt.current
+    const stale = () => closed.current || id !== attempt.current
     try {
       const answer = await api.cases.cnrStart(clean)
-      if (closed.current) return
+      if (stale()) return
       if (answer.status === 'DONE') onFetched(answer.detail, answer.sessionId)
       else showCaptcha(answer)
     } catch (e) {
+      if (stale()) return
       const message = getErrorMessage(e, 'Could not reach eCourts')
       if (/already have a case/i.test(message)) { setProblem(message); setStep('cnr') }
-      else if (!closed.current) onFailed(clean, message)
+      else onFailed(clean, message)
     } finally {
-      if (!closed.current) setBusy(false)
+      if (!stale()) setBusy(false)
     }
   }
 
@@ -89,31 +119,35 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
 
     setProblem('')
     setBusy(true)
+    const id = ++attempt.current
+    const stale = () => closed.current || id !== attempt.current
     try {
       const answer = await api.cases.cnrAnswer(session.id, captcha.trim())
-      if (closed.current) return
+      if (stale()) return
       if (answer.status === 'DONE') onFetched(answer.detail, answer.sessionId)
       else if (answer.status === 'CAPTCHA') showCaptcha(answer)
       else { setProblem(answer.message || 'This session expired, start again'); setStep('cnr') }
     } catch (e) {
-      if (!closed.current) onFailed(cleanCnr(cnr), getErrorMessage(e, 'Could not read the case from eCourts'))
+      if (!stale()) onFailed(cleanCnr(cnr), getErrorMessage(e, 'Could not read the case from eCourts'))
     } finally {
-      if (!closed.current) setBusy(false)
+      if (!stale()) setBusy(false)
     }
   }
 
   // A new picture, when the CAPTCHA cannot be read
   async function newCaptcha() {
     setBusy(true)
+    const id = ++attempt.current
+    const stale = () => closed.current || id !== attempt.current
     try {
       const answer = await api.cases.cnrRefresh(session.id)
-      if (closed.current) return
+      if (stale()) return
       if (answer.status === 'CAPTCHA') showCaptcha(answer)
       else { setProblem(answer.message || 'This session expired, start again'); setStep('cnr') }
     } catch (e) {
-      if (!closed.current) setProblem(getErrorMessage(e, 'Could not get a new CAPTCHA'))
+      if (!stale()) setProblem(getErrorMessage(e, 'Could not get a new CAPTCHA'))
     } finally {
-      if (!closed.current) setBusy(false)
+      if (!stale()) setBusy(false)
     }
   }
 
@@ -124,7 +158,7 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
 
           <div className="modal__header">
             <h2 className="modal__title">New Case</h2>
-            <button aria-label="Close" title="Close" type="button" className="btn-icon" onClick={onClose} disabled={busy}>
+            <button aria-label="Close" title="Close" type="button" className="btn-icon" onClick={handleClose}>
               <Icon name="close" />
             </button>
           </div>
@@ -169,7 +203,7 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
                 value={cnr}
                 autoFocus
                 autoComplete="off"
-                disabled={busy}
+                disabled={working}
                 onChange={e => { setCnr(e.target.value); setProblem('') }}
               />
 
@@ -180,7 +214,7 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
               </p>
 
               <div className="form-actions">
-                <button type="button" className="btn-outline" onClick={() => { setStep('choose'); setProblem('') }} disabled={busy}>Back</button>
+                <button type="button" className="btn-outline" onClick={() => goBack('choose')}>Back</button>
                 <button type="submit" className="btn-gold" disabled={busy}>
                   {busy ? 'Contacting eCourts…' : 'Next'}
                 </button>
@@ -214,7 +248,7 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
               {problem && <p className="case-judge-hint case-judge-hint--none u-mt-6" role="alert">{problem}</p>}
 
               <div className="form-actions">
-                <button type="button" className="btn-outline" onClick={() => { setStep('cnr'); setProblem('') }} disabled={busy}>Back</button>
+                <button type="button" className="btn-outline" onClick={() => goBack('cnr')}>Back</button>
                 <button type="submit" className="btn-gold" disabled={busy}>
                   {busy ? 'Fetching…' : 'Fetch case'}
                 </button>

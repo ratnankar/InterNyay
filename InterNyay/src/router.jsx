@@ -3,7 +3,7 @@
 //   /                         landing page (signed out) -> dashboard (signed in)
 //   /login /register /forgot-password   sign-in screens (signed out only)
 //   /corporate-login /corporate-register /corporate-forgot-password   the same for corporate accounts
-//   /dashboard /cases /cases/:caseId /clients /clients/:clientId /transactions /expenses /attendance /notifications
+//   /dashboard /ecourts /cases /cases/:caseId /clients /clients/:clientId /transactions /expenses /attendance /notifications
 //   /documents /misc-applications /forms /todos /calculator /quick-access /judges-on-leave /contact /profile /my-plan   (signed in)
 //                             (the old /quickaccess /judgeleave /myplan addresses redirect to the new ones)
 //   /forms/fill/:formId       form-fill screen that opens in its own window (no sidebar)
@@ -19,7 +19,7 @@ import { useApp } from './context/AppContext'
 
 import LandingPage        from './pages/LandingPage'
 import {
-  AuthPage, AppLayout, Dashboard, Cases, CorporateHub, AllottedCases, Clients, TransactionHistory, Expenses, Attendance, NotificationsPage, Documents, MiscApplications,
+  AuthPage, AppLayout, Dashboard, Cases, EcourtsSearch, CorporateHub, AllottedCases, Clients, TransactionHistory, Expenses, Attendance, NotificationsPage, Documents, MiscApplications,
   LegalForms, TodoList, CourtFeeCalculator, QuickAccess, JudgesOnLeave, ContactUs, Profile, MyPlan, Admin, FillFormPage,
 } from './routes/lazy'
 import { MISC_APP_NAME } from './constants/data'
@@ -105,6 +105,7 @@ const routes = [
             element: <AppLayout />,
             children: [
               { path: 'dashboard',     element: page('dashboard', Dashboard),            handle: { title: 'Dashboard' } },
+              { path: 'ecourts',       element: page('ecourts', EcourtsSearch),          handle: { title: 'eCourts Search' } },
               // Optional :caseId / :clientId keep one route (and one mounted page) when a case or client is opened
               { path: 'cases/:caseId?',     element: page('cases', Cases),               handle: { title: 'Cases' } },
               { path: 'clients/:clientId?',  element: page('clients', Clients),          handle: { title: 'Clients' } },

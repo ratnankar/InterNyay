@@ -657,6 +657,7 @@ export default function AddCaseModal() {
   const { courtNames, highCourts, rows: courtRows } = useCourts()
   const {
     showAddCase, setShowAddCase, scanCnr, setScanCnr,
+    fetchedCnr, setFetchedCnr,
     newCaseForm, setNewCaseForm,
     remapClientSubTypes,
     handleSaveCase,
@@ -784,11 +785,18 @@ export default function AddCaseModal() {
     setStage(1)
   }
 
+  // Opened from the eCourts Search page with the case already read: fill the form with it straight away
+  useEffect(() => {
+    if (!showAddCase || !fetchedCnr) return
+    onCnrFetched(fetchedCnr.detail, fetchedCnr.token)
+    setFetchedCnr(null)
+  }, [showAddCase, fetchedCnr])
+
   // A CNR the advocate already has a case for is not fetched again
   const hasCnr = cnr => (cases || []).some(c => String(c.cnrNo || '').toUpperCase().replace(/[\s-]/g, '') === cnr)
 
   // Nothing to show while the modal is closed
-  if (!showAddCase) return null
+  if (!showAddCase || fetchedCnr) return null
 
   // Adding a new case: ask how it is added (by CNR or manually) before the form opens
   if (!editingCaseId && stage === 0) {

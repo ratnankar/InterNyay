@@ -511,6 +511,8 @@ export function AppProvider({ children }) {
   const [showAddCase, setShowAddCase] = useState(false)
   // A CNR read from a scanned QR: the Add Case window fetches that case as soon as it opens
   const [scanCnr, setScanCnr] = useState('')
+  // A case already read on the eCourts Search page ({ detail, token }): the Add Case window opens filled with it
+  const [fetchedCnr, setFetchedCnr] = useState(null)
   const [showAddClient, setShowAddClient] = useState(false)
   const [uploadDocCaseId, setUploadDocCaseId] = useState(null)
   const [docPreview, setDocPreview] = useState(null)
@@ -2158,6 +2160,11 @@ export function AppProvider({ children }) {
     setSelectedCase(null)
     setScanCnr(cnr)
     setShowAddCase(true)
+  }
+
+  function openAddFetchedCase(detail, token) {
+    openAddCase()
+    setFetchedCnr({ detail, token })
   }
 
   function openAddCaseForClient(client) {
@@ -4074,6 +4081,9 @@ export function AppProvider({ children }) {
         resetCaseModal,
         openAddCase,
         openAddCaseForClient,
+        openAddFetchedCase,
+        fetchedCnr,
+        setFetchedCnr,
 
         editingCaseId,
         openEditCase,

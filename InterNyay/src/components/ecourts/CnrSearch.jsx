@@ -1,0 +1,294 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useApp } from '../../context/AppContext'
+import api from '../../services/api'
+import { getErrorMessage } from '../../utils/errorMessages'
+import usePdfViewer from '../../hooks/usePdfViewer'
+import Icon from '../common/Icon'
+import CopyButton from '../common/CopyButton'
+import PdfViewerModal from '../common/PdfViewerModal'
+import CaptchaBox from './CaptchaBox'
+
+const cleanCnr = text => String(text || '').toUpperCase().replace(/[\s-]/g, '')
+
+const LOOKUP_LIFE_MS = 25 * 60 * 1000
+
+const day = iso => iso
+  ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  : ''
+
+const dash = v => (v === null || v === undefined || String(v).trim() === '' ? '—' : v)
+
+const orderName = o => `${o.kind === 'FINAL' ? 'judgment' : 'order'}-${o.number}.pdf`
+const orderTitle = o => `${o.kind === 'FINAL' ? 'Judgment' : 'Order'} ${o.number}${o.date ? ` · ${day(o.date)}` : ''}`
+
+export default function CnrSearch({ picked }) {
+  const { cases, openCase, openCaseWindow, openAddFetchedCase, addToast } = useApp()
+  const navigate = useNavigate()
+  const viewer = usePdfViewer()
+  const [cnr, setCnr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const [captcha, setCaptcha] = useState(null)
+  const [result, setResult] = useState(null)
+  const [fetching, setFetching] = useState(null)
+  const [fileName, setFileName] = useState('')
+  const latest = useRef(0)
+
+  function show(answer) {
+    if (answer.status === 'DONE') { setResult({ ...answer, at: Date.now() }); setCaptcha(null); setProblem('') }
+    else if (answer.status === 'CAPTCHA') setCaptcha(answer)
+    else { setCaptcha(null); setProblem(answer.message || 'This session expired, search again') }
+  }
+
+  async function run(call) {
+    const id = ++latest.current
+    setBusy(true)
+    setProblem('')
+    try {
+      const answer = await call()
+      if (id === latest.current) show(answer)
+    } catch (e) {
+      if (id === latest.current) { setCaptcha(null); setProblem(getErrorMessage(e, 'Could not read the case from eCourts')) }
+    } finally {
+      if (id === latest.current) setBusy(false)
+    }
+  }
+
+  function search(raw) {
+    const clean = cleanCnr(raw)
+    setResult(null)
+    setCaptcha(null)
+    if (!/^[A-Z0-9]{16}$/.test(clean)) { latest.current++; setBusy(false); setProblem('Enter the 16-character CNR number'); return }
+    run(() => api.cases.cnrStart(clean, true))
+  }
+
+  useEffect(() => {
+    if (!picked) return
+    setCnr(picked.cnr)
+    search(picked.cnr)
+  }, [picked])
+
+  const detail = result?.detail
+  const view = result?.view
+  const mine = detail && (cases || []).find(c => cleanCnr(c.cnrNo) === cleanCnr(detail.cnr))
+  const existingId = mine?.id ?? view?.existingCaseId
+
+  const orders = useMemo(() => [...(view?.orders || [])].sort((a, b) => {
+    const byDate = String(b.date || '').localeCompare(String(a.date || ''))
+    return byDate || b.number - a.number
+  }), [view])
+
+  function add() {
+    if (Date.now() - result.at > LOOKUP_LIFE_MS) {
+      addToast('This result is old. Searching again so the hearing history is saved with the case.', 'error')
+      search(detail.cnr)
+      return
+    }
+    openAddFetchedCase(detail, result.sessionId)
+  }
+
+  async function openOrder(o) {
+    setFetching(`${o.index}:view`)
+    try {
+      setFileName(orderName(o))
+      await viewer.open(() => api.cases.cnrOrder(result.sessionId, o.index), orderTitle(o))
+    } catch (e) {
+      addToast(getErrorMessage(e, 'Could not open the order'), 'error')
+    } finally {
+      setFetching(null)
+    }
+  }
+
+  async function downloadOrder(o) {
+    setFetching(`${o.index}:download`)
+    try {
+      const url = await api.cases.cnrOrder(result.sessionId, o.index)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${detail.cnr}-${orderName(o)}`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) {
+      addToast(getErrorMessage(e, 'Could not download the order'), 'error')
+    } finally {
+      setFetching(null)
+    }
+  }
+
+  const disposed = detail && (/dispos/i.test(detail.status || '') || !!detail.decisionDate)
+
+  const firRaw = detail ? String(detail.firNo || '') : ''
+  const firSplit = firRaw.lastIndexOf('/')
+  const firNumber = detail ? (detail.firNumber || (firSplit >= 0 ? firRaw.slice(0, firSplit) : firRaw)) : ''
+  const firYear = detail ? (detail.firYear || (firSplit >= 0 ? firRaw.slice(firSplit + 1) : '')) : ''
+
+  const highlights = detail ? [
+    ['Next hearing', day(detail.nextHearing) || (disposed ? 'Case disposed' : '')],
+    ['Court', [detail.courtNo && `Court ${detail.courtNo}`, detail.courtName].filter(Boolean).join(' · ')],
+    ['Judge', detail.judge],
+  ] : []
+
+  const facts = detail ? [
+    ['Case number', detail.caseNo], ['Case type', detail.caseType], ['Nature', detail.caseNature], ['Stage', detail.caseStage],
+    ['Filing number', detail.filingNo], ['Filed on', day(detail.filingDate)],
+    ['Registration number', detail.registrationNo], ['Registered on', day(detail.registrationDate)],
+    ['e-Filing number', detail.efilingNo], ['First hearing', day(detail.firstHearingDate)],
+    ['Decided on', day(detail.decisionDate)], ['Nature of disposal', detail.disposalNature],
+    ['Acts and sections', detail.actsSections],
+  ] : []
+
+  const firFacts = detail ? [['Police station', detail.policeStation], ['FIR number', firNumber], ['FIR year', firYear]] : []
+
+  const parties = (names, advocates) => (
+    <>
+      <p className="ecs-party__names">{dash((names || []).join(', '))}</p>
+      <p className="ecs-muted">Advocate: {dash((advocates || []).join(', '))}</p>
+    </>
+  )
+
+  return (
+    <>
+      <div className="card ecs-card ecs-hero">
+        <form className="ecs-row" onSubmit={e => { e.preventDefault(); if (!busy) search(cnr) }}>
+          <div className="ecs-cnr">
+            <span className="ecs-cnr__icon"><Icon name="search" /></span>
+            <input aria-label="CNR number" className="form-input ecs-cnr__input" placeholder="Enter 16-character CNR, e.g. DLND020047882015"
+              maxLength={30} value={cnr} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+              onChange={e => { setCnr(e.target.value.toUpperCase()); setProblem('') }} />
+          </div>
+          <button type="submit" className="btn-gold ecs-submit" disabled={busy}>{busy ? 'Searching…' : 'Search case'}</button>
+        </form>
+        {problem
+          ? <p className="ecs-note ecs-note--error" role="alert">{problem}</p>
+          : <p className="ecs-note">{busy ? 'Reading the case from eCourts, this can take a few seconds…' : 'Case status, hearing history and order PDFs straight from eCourts'}</p>}
+        {captcha && (
+          <CaptchaBox image={captcha.captchaImage} note={captcha.message} busy={busy}
+            onSubmit={text => run(() => api.cases.cnrAnswer(captcha.sessionId, text))}
+            onRefresh={() => run(() => api.cases.cnrRefresh(captcha.sessionId))}
+            onCancel={() => setCaptcha(null)} />
+        )}
+      </div>
+
+      {detail && (
+        <>
+          <div className="card ecs-card">
+            <div className="ecs-head">
+              <div className="ecs-head__main">
+                <div className="ecs-badges">
+                  <span className={`ecs-status ${disposed ? 'ecs-status--closed' : 'ecs-status--live'}`}>{detail.status || (disposed ? 'Disposed' : 'Pending')}</span>
+                  {detail.caseStage && <span className="ecs-chip">{detail.caseStage}</span>}
+                </div>
+                <h2 className="ecs-title">{detail.petitioners[0] || detail.respondents[0]
+                  ? `${detail.petitioners[0] || '…'} v. ${detail.respondents[0] || '…'}`
+                  : detail.caseNo || detail.cnr}</h2>
+                <p className="ecs-cnrline">
+                  <span>CNR {detail.cnr}</span>
+                  <CopyButton text={detail.cnr} label="Copy" title="Copy CNR" />
+                </p>
+              </div>
+              <div className="ecs-head__action">
+                {existingId
+                  ? (view?.existingMisc || mine?.miscPortal
+                    ? <button type="button" className="btn-outline" onClick={() => navigate('/misc-applications')}>Already in Misc. Applications</button>
+                    : <button type="button" className="btn-outline" onClick={() => (mine ? openCase(mine) : openCaseWindow({ id: existingId }))}>Open my case</button>)
+                  : <button type="button" className="btn-gold" onClick={add}>+ Add this case</button>}
+              </div>
+            </div>
+
+            <div className="ecs-highlights">
+              {highlights.map(([label, value]) => (
+                <div key={label} className="ecs-highlight"><span>{label}</span><strong>{dash(value)}</strong></div>
+              ))}
+            </div>
+
+            <dl className="ecs-facts">
+              {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{dash(value)}</dd></div>)}
+            </dl>
+          </div>
+
+          <div className="ecs-parties">
+            <div className="card ecs-card ecs-party"><h3>Petitioner</h3>{parties(detail.petitioners, detail.petitionerAdvocates)}</div>
+            <div className="card ecs-card ecs-party"><h3>Respondent</h3>{parties(detail.respondents, detail.respondentAdvocates)}</div>
+          </div>
+
+          <div className="card ecs-card">
+            <div className="ecs-head">
+              <h3 className="ecs-title">FIR details</h3>
+            </div>
+            <dl className="ecs-facts ecs-facts--plain">
+              {firFacts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{dash(value)}</dd></div>)}
+            </dl>
+          </div>
+
+          {view && (
+            <div className="card ecs-card">
+              <div className="ecs-head">
+                <h3 className="ecs-title">Hearing history</h3>
+                <span className="ecs-count">{(view.history || []).length}</span>
+              </div>
+              {(view.history || []).length === 0 ? <p className="ecs-empty">—</p> : (
+              <div className="admin__table-wrap ecs-table-wrap">
+                <table className="admin__table ecs-table">
+                  <thead><tr><th>Business on</th><th>Next date</th><th>Purpose</th><th>Judge</th></tr></thead>
+                  <tbody>
+                    {[...view.history].reverse().map((h, i) => (
+                      <tr key={i}>
+                        <td>{day(h.businessOn) || '—'}</td>
+                        <td>{day(h.hearingDate) || '—'}</td>
+                        <td>{h.purpose || '—'}</td>
+                        <td>{h.judge || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              )}
+            </div>
+          )}
+          {view && (
+            <div className="card ecs-card">
+              <div className="ecs-head">
+                <h3 className="ecs-title">Orders and judgments</h3>
+                <span className="ecs-count">{orders.length}</span>
+              </div>
+              {orders.length === 0 ? <p className="ecs-empty">—</p> : (
+              <div className="admin__table-wrap ecs-table-wrap">
+                <table className="admin__table ecs-table">
+                  <thead><tr><th>No.</th><th>Type</th><th>Order date</th><th className="ecs-table__end">PDF</th></tr></thead>
+                  <tbody>
+                    {orders.map(o => (
+                      <tr key={o.index}>
+                        <td>{o.number}</td>
+                        <td><span className={`ecs-chip${o.kind === 'FINAL' ? ' ecs-chip--final' : ''}`}>{o.kind === 'FINAL' ? 'Judgment' : 'Order'}</span></td>
+                        <td>{day(o.date) || '—'}</td>
+                        <td className="ecs-table__end">
+                          {o.pdf ? (
+                            <div className="ecs-pdfbtns">
+                              <button type="button" className="btn-outline btn-outline--sm" disabled={!!fetching} onClick={() => openOrder(o)}>
+                                <Icon name="pdf" /> {fetching === `${o.index}:view` ? 'Opening…' : 'View'}
+                              </button>
+                              <button type="button" className="btn-outline btn-outline--sm" disabled={!!fetching} onClick={() => downloadOrder(o)}>
+                                <Icon name="download" /> {fetching === `${o.index}:download` ? 'Downloading…' : 'Download'}
+                              </button>
+                            </div>
+                          ) : <span className="ecs-muted">Not available</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              )}
+            </div>
+          )}
+
+        </>
+      )}
+
+      <PdfViewerModal viewer={viewer.viewer} onClose={viewer.close} fileName={fileName} />
+    </>
+  )
+}

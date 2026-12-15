@@ -208,6 +208,16 @@ async function saveAs(path, fileName) {
   URL.revokeObjectURL(url)
 }
 
+// eCourts Search page: the whole cause list of any district court
+const causeSearch = {
+  districts: ()                  => get('/cause-list/districts'),
+  complexes: (district)          => get('/cause-list/complexes', { params: { district } }),
+  courts:    (district, complex) => get('/cause-list/courts', { params: { district, complex } }),
+  search:    (body)              => post('/cause-list/search', { body }),
+  answer:    (id, captcha)       => post(`/cause-list/search/${encodeURIComponent(id)}/answer`, { body: { captcha } }),
+  refresh:   (id)                => post(`/cause-list/search/${encodeURIComponent(id)}/refresh`),
+}
+
 // The courts the signed-in user works at: chosen on the profile or right after sign-up.
 // get() also returns the courts to open by default (the chosen ones, or the courts with the most cases when nothing was chosen)
 const courtPreferences = {
@@ -331,9 +341,11 @@ export const cases = {
   // Case details from eCourts by CNR, used to fill the Add Case form. Fails with a readable message when eCourts
   // cannot give the case
   // Case details from the eCourts portal by CNR: start gives the CAPTCHA image, answer gives the case (or a new CAPTCHA)
-  cnrStart:   (cnr)         => post('/cases/cnr/start', { params: { cnr } }),
+  // view: a search only, a CNR the advocate already has may be read again
+  cnrStart:   (cnr, view)   => post('/cases/cnr/start', { params: view ? { cnr, view } : { cnr } }),
   cnrAnswer:  (id, captcha) => post(`/cases/cnr/${encodeURIComponent(id)}/answer`, { body: { captcha } }),
   cnrRefresh: (id)          => post(`/cases/cnr/${encodeURIComponent(id)}/refresh`),
+  cnrOrder:   (id, index)   => blobUrl(`/cases/cnr/${encodeURIComponent(id)}/orders/${index}`),
 
   // Basic create / update / delete for cases
   create:    (body)         => post('/cases', { body }),
@@ -1141,5 +1153,5 @@ export const corporate = {
   downloadSheet:  (id, fileName)     => saveAs(`/corporate/manage/sheet/${id}`, fileName),
 }
 
-const api = { corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, mediations, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, attendance, feeCalculator }
+const api = { causeSearch, corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, mediations, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, attendance, feeCalculator }
 export default api

@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { id: 'corporate',    icon: 'folders',  label: 'Corporate Hub' },
   { id: 'dashboard',    icon: 'bank',  label: 'Dashboard' },
   { id: 'cases',        icon: 'folder',  label: 'Cases' },
+  { id: 'ecourts',      icon: 'search',  label: 'eCourts Search' },
   { id: 'clients',      icon: 'user',  label: 'Clients' },
   { id: 'miscapps',     icon: 'folders',  label: MISC_APP_NAME.full, shortLabel: MISC_APP_NAME.short },
   { id: 'transactions', icon: 'money',  label: 'Transactions' },
