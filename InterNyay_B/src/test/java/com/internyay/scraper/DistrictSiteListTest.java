@@ -59,6 +59,18 @@ class DistrictSiteListTest {
     }
 
     @Test
+    void readsTheWholeListWithHeadingsAndCnr() {
+        var sections = DistrictCauseListParser.sections(RESULT);
+
+        assertEquals(2, sections.size());
+        assertEquals("Misc. cases", sections.get(0).title());
+        assertEquals(2, sections.get(0).rows().size());
+        assertEquals("Party Name", sections.get(0).headers().get(2));
+        assertEquals("DLST010061802020", sections.get(0).rows().get(0).cnr());
+        assertEquals("LATA Vs KRISHAN PAL SINGH", sections.get(1).rows().get(0).cells().get(2));
+    }
+
+    @Test
     void districtWebsiteIsTheLeavePageWithoutItsLastSegment() {
         assertEquals(Optional.of("https://southdelhi.dcourts.gov.in/"), DistrictSiteUrls.baseUrlFor("South"));
         assertEquals(Optional.of("https://southeastdelhi.dcourts.gov.in/"), DistrictSiteUrls.baseUrlFor("South East"));

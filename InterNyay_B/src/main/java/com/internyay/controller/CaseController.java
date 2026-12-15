@@ -69,14 +69,24 @@ public class CaseController {
     }
 
     @PostMapping("/cnr/start")
-    public ResponseEntity<CnrLookupService.Step> startCnr(@RequestParam String cnr) {
-        return ResponseEntity.ok(cnrLookup.start(auth.currentUserId(), cnr));
+    public ResponseEntity<CnrLookupService.Step> startCnr(@RequestParam String cnr,
+                                                          @RequestParam(defaultValue = "false") boolean view) {
+        return ResponseEntity.ok(cnrLookup.start(auth.currentUserId(), cnr, view));
     }
 
     @PostMapping("/cnr/{sessionId}/answer")
     public ResponseEntity<CnrLookupService.Step> answerCnr(
             @PathVariable String sessionId, @Valid @RequestBody CnrAnswer body) {
         return ResponseEntity.ok(cnrLookup.answer(auth.currentUserId(), sessionId, body.captcha()));
+    }
+
+    @GetMapping("/cnr/{sessionId}/orders/{index}")
+    public ResponseEntity<byte[]> cnrOrder(@PathVariable String sessionId, @PathVariable int index) {
+        CnrLookupService.OrderFile file = cnrLookup.order(auth.currentUserId(), sessionId, index);
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.fileName() + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(file.pdf());
     }
 
     @PostMapping("/cnr/{sessionId}/refresh")

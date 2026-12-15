@@ -163,12 +163,9 @@ public final class PortalCaseParser {
             acts.add(section.isEmpty() ? cells[0] : cells[0] + " - Section " + section);
         }
 
-        List<String> fir = section(lines, "FIR Details");
-        String firText = String.join("\n", fir);
-        String firNumber = value(firText, "FIR Number");
-        String firYear = value(firText, "Year");
-        String firNo = firNumber.isEmpty() ? "" : (firYear.isEmpty() ? firNumber : firNumber + "/" + firYear);
-        String policeStation = value(firText, "Police Station");
+        String[] fir = firDetails(lines, text);
+        String firNo = fir[0];
+        String policeStation = fir[1];
 
         // Case history: judge, business on date, hearing date, purpose
         List<HistoryRow> history = new ArrayList<>();
@@ -298,6 +295,67 @@ public final class PortalCaseParser {
             if (!t.isEmpty()) out.add(t);
         }
         return out.toArray(new String[0]);
+    }
+
+    private static final Pattern FIR_LABEL = Pattern.compile(
+            "^(?:police station|fir (?:number|no\\.?)|year)\\s*:?$", Pattern.CASE_INSENSITIVE);
+
+    private static String[] firDetails(List<String> lines, String fullText) {
+        List<String> block = section(lines, "FIR Details");
+        String[] found = firFromLabels(String.join("\n", block), true);
+        if (found[0].isEmpty() && found[1].isEmpty()) found = firFromTable(block);
+        if (found[0].isEmpty() && found[1].isEmpty()) found = firFromTable(lines);
+        if (found[0].isEmpty() && found[1].isEmpty()) found = firFromLabels(fullText, false);
+        return found;
+    }
+
+    private static String[] firFromLabels(String text, boolean withYear) {
+        String number = firValue(text, "FIR Number", "FIR No.", "FIR No");
+        String year = withYear ? firValue(text, "Year", "FIR Year") : "";
+        String station = firValue(text, "Police Station");
+        String firNo = number.isEmpty() ? "" : (year.isEmpty() || number.contains("/") ? number : number + "/" + year);
+        return new String[] {firNo, station};
+    }
+
+    private static String firValue(String text, String... labels) {
+        for (String label : labels) {
+            Matcher m = Pattern.compile("(?:^|[\\t\\n])[ ]*" + Pattern.quote(label) + "(?:[ \\t]*:[ \\t]*|[ \\t]+)([^\\t\\n]*)",
+                    Pattern.CASE_INSENSITIVE).matcher(text);
+            while (m.find()) {
+                String v = m.group(1).strip().replaceFirst("^:\\s*", "");
+                if (!v.isEmpty() && !FIR_LABEL.matcher(v).matches()) return v;
+            }
+        }
+        return "";
+    }
+
+    private static String[] firFromTable(List<String> rows) {
+        for (int i = 0; i + 1 < rows.size(); i++) {
+            String[] head = cells(rows.get(i));
+            int station = cellIndex(head, "police station");
+            int number = Math.max(cellIndex(head, "fir number"), cellIndex(head, "fir no"));
+            int year = cellIndex(head, "year");
+            if (station < 0 || number < 0) continue;
+            for (int k = i + 1; k < rows.size() && k <= i + 3; k++) {
+                String[] data = cells(rows.get(k));
+                if (data.length == 0) continue;
+                String no = number >= 0 && number < data.length ? data[number].replaceFirst("^:\\s*", "") : "";
+                String yr = year >= 0 && year < data.length ? data[year].replaceFirst("^:\\s*", "") : "";
+                String st = station >= 0 && station < data.length ? data[station].replaceFirst("^:\\s*", "") : "";
+                if (FIR_LABEL.matcher(no).matches()) no = "";
+                if (FIR_LABEL.matcher(st).matches()) st = "";
+                String firNo = no.isEmpty() ? "" : (yr.isEmpty() || no.contains("/") ? no : no + "/" + yr);
+                return new String[] {firNo, st};
+            }
+        }
+        return new String[] {"", ""};
+    }
+
+    private static int cellIndex(String[] cells, String label) {
+        for (int i = 0; i < cells.length; i++) {
+            if (cells[i].replaceAll("[:.]", "").strip().equalsIgnoreCase(label)) return i;
+        }
+        return -1;
     }
 
     // The lines of a section: after its heading, up to the next heading

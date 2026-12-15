@@ -138,4 +138,40 @@ class PortalCaseParserTest {
         assertFalse(p.disposed());
         assertEquals("Misc Crl/35875/2026", EcourtsCaseService.detailOf(p).caseNo());
     }
+
+    @Test
+    void readsFirDetailsListedAsLabelsAndValues() {
+        List<String> lines = new ArrayList<>(List.of(
+                "Case Details", "CNR Number\tDLST020159882023",
+                "FIR Details",
+                "Police Station\t: SARITA VIHAR", "FIR Number\t: 123", "Year\t: 2020",
+                "Case History"));
+        ParsedCase p = PortalCaseParser.fromLines(lines, List.of());
+        assertEquals("123/2020", p.firNo());
+        assertEquals("SARITA VIHAR", p.policeStation());
+    }
+
+    @Test
+    void readsFirDetailsListedAsAHeaderRowAndAValueRow() {
+        List<String> lines = new ArrayList<>(List.of(
+                "Case Details", "CNR Number\tDLST020159882023",
+                "FIR Details",
+                "Police Station\tFIR Number\tYear",
+                "KALKAJI\t45\t2022",
+                "Case History"));
+        ParsedCase p = PortalCaseParser.fromLines(lines, List.of());
+        assertEquals("45/2022", p.firNo());
+        assertEquals("KALKAJI", p.policeStation());
+    }
+
+    @Test
+    void readsFirDetailsWhenTheHeadingIsNotRecognised() {
+        List<String> lines = new ArrayList<>(List.of(
+                "Case Details", "CNR Number\tDLST020159882023",
+                "FIR Particulars",
+                "Police Station\tNEB SARAI", "FIR Number\t9/2021"));
+        ParsedCase p = PortalCaseParser.fromLines(lines, List.of());
+        assertEquals("9/2021", p.firNo());
+        assertEquals("NEB SARAI", p.policeStation());
+    }
 }

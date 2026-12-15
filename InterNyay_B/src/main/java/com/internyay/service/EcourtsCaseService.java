@@ -74,7 +74,11 @@ public class EcourtsCaseService {
             String firstHearingDate,
             String efilingNo,
             String decisionDate,
-            String disposalNature) {}
+            String disposalNature,
+            String filingNo,
+            String registrationNo,
+            String firNumber,
+            String firYear) {}
 
     // The case page of the portal as the Add Case form wants it
     public static CaseDetail detailOf(ParsedCase p) {
@@ -97,6 +101,10 @@ public class EcourtsCaseService {
                 : (p.filingNumber() == null ? "" : p.filingNumber().trim());
 
         boolean hasFir = !p.firNo().isEmpty() || !p.policeStation().isEmpty();
+        String firRaw = nz(p.firNo());
+        int firSlash = firRaw.lastIndexOf('/');
+        String firNumber = firSlash >= 0 ? firRaw.substring(0, firSlash).trim() : firRaw;
+        String firYear = firSlash >= 0 ? firRaw.substring(firSlash + 1).trim() : "";
 
         // A case that is over has no stage: the portal keeps the last one, which would only mislead
         boolean disposed = p.decisionDate() != null || !nz(p.natureOfDisposal()).isEmpty();
@@ -128,7 +136,11 @@ public class EcourtsCaseService {
                 iso(p.firstHearing()),
                 nz(p.efilingNumber()),
                 iso(p.decisionDate()),
-                nz(p.natureOfDisposal()));
+                nz(p.natureOfDisposal()),
+                nz(p.filingNumber()),
+                regNo,
+                firNumber,
+                firYear);
     }
 
     private static String nz(String s) { return s == null ? "" : s.trim(); }

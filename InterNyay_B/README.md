@@ -120,3 +120,8 @@ mvn test        # unit tests, plus the MySQL tests when Docker is running
 - Use `STORAGE_TYPE=s3` if the server's disk is not permanent.
 - Keep `LOG_LEVEL=INFO`, and keep `*_DRY_RUN` off.
 - Take database backups before deploying a release that adds migrations.
+
+## Workspaces API (InterNyay Scan)
+
+`GET /api/workspaces?since=<ms>`, `PUT|DELETE /api/workspaces/{id}`, `PUT|DELETE /api/workspaces/entries/{id}`.
+Offline-first sync like `/api/notes`: client ids, newest `updatedAt` wins, deletions kept as markers. Plan feature: `documents`. Migration `V81__workspaces.sql`.

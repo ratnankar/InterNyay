@@ -40,7 +40,7 @@ public class ScrapingService {
     public ScrapingService(
             DistrictPortalClient portal,
             CaptchaSolverClient solver,
-            @Value("${cnr.portal.page:casestatus/index,cnr_status/index}") String pages,
+            @Value("${cnr.portal.page:home/index,casestatus/index,cnr_status/index}") String pages,
             @Value("${cnr.portal.path.search:cnr_status/searchByCNR/}") String searchPath,
             @Value("${causelist.district.state-code:26}") String stateCode,
             @Value("${cnr.portal.path.display-pdf:home/display_pdf}") String displayPdfPath) {

@@ -41,13 +41,17 @@ public class DistrictPortalClient {
     private static final List<Pattern> TOKENS = List.of(
             Pattern.compile("<input[^>]*id=[\"']app_token[\"'][^>]*value=[\"']([A-Za-z0-9]{16,})[\"']", Pattern.CASE_INSENSITIVE),
             Pattern.compile("<input[^>]*value=[\"']([A-Za-z0-9]{16,})[\"'][^>]*id=[\"']app_token[\"']", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("<input[^>]*name=[\"']app_token[\"'][^>]*value=[\"']([A-Za-z0-9]{16,})[\"']", Pattern.CASE_INSENSITIVE),
+            Pattern.compile("<input[^>]*value=[\"']([A-Za-z0-9]{16,})[\"'][^>]*name=[\"']app_token[\"']", Pattern.CASE_INSENSITIVE),
             Pattern.compile("app_token\\s*[=:]\\s*[\"']([A-Za-z0-9]{16,})[\"']"),
             Pattern.compile("app_token=([A-Fa-f0-9]{16,})"));
     // The portal's components.js defines `var delimeter="<value>"` and sends it under rotating header names
     // (`"delimeter": delimeter, "X7trgfq": delimeter`); both the names and the value change between releases
     private static final Pattern SCRIPT_SRC = Pattern.compile("src=[\"']([^\"']*components\\.js[^\"']*)[\"']");
-    private static final Pattern GUARD_VALUE = Pattern.compile("var\\s+delimeter\\s*=\\s*[\"']([^\"']+)[\"']");
-    private static final Pattern GUARD_NAME = Pattern.compile("[\"']([A-Za-z0-9_-]+)[\"']\\s*:\\s*delimeter\\b");
+    private static final Pattern GUARD_VALUE = Pattern.compile("\\bdelimeter\\s*=\\s*[\"']([^\"']+)[\"']");
+    private static final List<Pattern> GUARD_NAMES = List.of(
+            Pattern.compile("[\"']([A-Za-z0-9_-]+)[\"']\\s*:\\s*delimeter\\b"),
+            Pattern.compile("[{,]\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*delimeter\\b"));
     private static final DateTimeFormatter PORTAL_DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     public record Option(String value, String text) {}
@@ -94,7 +98,7 @@ public class DistrictPortalClient {
             @Value("${causelist.district.path.establishments:casestatus/fillCourtEstablishment}") String establishmentsPath,
             @Value("${causelist.district.path.courts:cause_list/fillCauseList}") String courtsPath,
             @Value("${causelist.district.path.submit:cause_list/submitCauseList}") String submitPath,
-            @Value("${causelist.district.guard-header-value:mnbcvb54}") String defaultGuard) {
+            @Value("${causelist.district.guard-header-value:hhgf38f}") String defaultGuard) {
         this.defaultGuard = defaultGuard;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
         this.districtsPath = districtsPath;
@@ -168,43 +172,45 @@ public class DistrictPortalClient {
     private Map<String, String> guardHeaders(HttpClient http, String page, String portalPage, PortalSession session) {
         Map<String, String> headers = new LinkedHashMap<>();
         String guardNote = "";
+        String script = "";
 
         try {
             Matcher src = SCRIPT_SRC.matcher(page);
 
             if (src.find()) {
-                String script = text(send(http, browserHeaders(HttpRequest.newBuilder(
+                script = text(send(http, browserHeaders(HttpRequest.newBuilder(
                         URI.create(baseUrl).resolve(src.group(1))))
                         .header("Accept", "*/*")
                         .header("Referer", baseUrl + "?p=" + portalPage)
                         .timeout(Duration.ofSeconds(30))
                         .GET()
                         .build()));
-
-                Matcher value = GUARD_VALUE.matcher(script);
-                List<String> values = new ArrayList<>();
-                while (value.find()) values.add(value.group(1));
-
-                if (!values.isEmpty()) {
-                    // Some script variants hold more than one `var delimeter` (an earlier one is overwritten later):
-                    // the last assignment is the one the page's own code ends up sending
-                    String chosen = values.get(values.size() - 1);
-                    Matcher name = GUARD_NAME.matcher(script);
-
-                    while (name.find()) {
-                        headers.put(name.group(1), chosen);
-                    }
-                    guardNote = "delimeter assignments=" + values.size() + (values.size() > 1 ? " (using the last)" : "")
-                            + ", names=" + headers.keySet() + ", context: " + contextAround(script, "delimeter", 3, 160);
-                    if (values.size() > 1) {
-                        log.warn("District portal script assigns delimeter {} times, using the last: {}", values.size(), guardNote);
-                    }
-                } else {
-                    guardNote = "no `var delimeter` in script, context: " + contextAround(script, "delimeter", 3, 160);
-                }
             }
         } catch (IOException | RuntimeException e) {
             log.warn("District portal script could not be read: {}", e.getMessage());
+        }
+
+        String source = script + "\n" + page;
+        Matcher value = GUARD_VALUE.matcher(source);
+        List<String> values = new ArrayList<>();
+        while (value.find()) values.add(value.group(1));
+
+        if (!values.isEmpty()) {
+            String chosen = values.get(values.size() - 1);
+
+            for (Pattern namePattern : GUARD_NAMES) {
+                Matcher name = namePattern.matcher(source);
+                while (name.find()) {
+                    headers.put(name.group(1), chosen);
+                }
+            }
+            guardNote = "delimeter assignments=" + values.size() + (values.size() > 1 ? " (using the last)" : "")
+                    + ", names=" + headers.keySet() + ", context: " + contextAround(source, "delimeter", 3, 160);
+            if (values.size() > 1) {
+                log.warn("District portal script assigns delimeter {} times, using the last: {}", values.size(), guardNote);
+            }
+        } else {
+            guardNote = "no delimeter assignment in the portal script, context: " + contextAround(source, "delimeter", 3, 160);
         }
 
         if (session != null) session.guardNote = guardNote;
@@ -212,7 +218,7 @@ public class DistrictPortalClient {
         if (headers.isEmpty()) {
             log.warn("District portal guard headers not found in its scripts, using the configured value");
             headers.put("delimeter", defaultGuard);
-            headers.put("qyuiwer34", defaultGuard);
+            headers.put("Z64gfr3r", defaultGuard);
         } else {
             log.info("District portal guard headers read from its script: {}", headers.keySet());
         }
