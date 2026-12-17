@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import useSessionState from '../../hooks/useSessionState'
 import api from '../../services/api'
 import Dropdown from '../common/Dropdown'
 import SearchInput from '../common/SearchInput'
@@ -6,6 +7,7 @@ import Icon from '../common/Icon'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { formatDate } from '../../utils/dateUtils'
 import CaptchaBox from './CaptchaBox'
+import { isFresh } from './freshness'
 
 const KIND_LABEL = { civ: 'Civil', cri: 'Criminal' }
 const EMPTY = { district: '', complex: '', court: '' }
@@ -15,9 +17,9 @@ export default function CauseListSearch({ onViewCase }) {
   const [districts, setDistricts] = useState([])
   const [complexes, setComplexes] = useState([])
   const [courts, setCourts] = useState([])
-  const [pick, setPick] = useState(EMPTY)
-  const [date, setDate] = useState(() => formatDate(new Date()))
-  const [kind, setKind] = useState('auto')
+  const [pick, setPick] = useSessionState('ecs.cause.pick', EMPTY)
+  const [date, setDate] = useSessionState('ecs.cause.date', formatDate(new Date()))
+  const [kind, setKind] = useSessionState('ecs.cause.kind', 'auto')
   const [loadingDistricts, setLoadingDistricts] = useState(true)
   const [loadingComplexes, setLoadingComplexes] = useState(false)
   const [loadingCourts, setLoadingCourts] = useState(false)
@@ -26,9 +28,13 @@ export default function CauseListSearch({ onViewCase }) {
   const [attempt, setAttempt] = useState(0)
   const [listFailed, setListFailed] = useState(false)
   const [captcha, setCaptcha] = useState(null)
-  const [lists, setLists] = useState([])
-  const [filter, setFilter] = useState('')
+  const [lists, setLists] = useSessionState('ecs.cause.lists', [])
+  const [filter, setFilter] = useSessionState('ecs.cause.filter', '')
   const job = useRef({ id: 0, query: null, queue: [] })
+
+  useEffect(() => {
+    if (lists.some(l => !isFresh(l))) { setLists([]); setFilter('') }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -100,7 +106,7 @@ export default function CauseListSearch({ onViewCase }) {
         if (answer.status === 'CAPTCHA') { setCaptcha(answer); break }
         setCaptcha(null)
         if (answer.status !== 'DONE') { setProblem(answer.message || 'This session expired, search again'); break }
-        const done = { kind: job.current.query.kind, auto: job.current.auto, message: answer.message, sections: answer.sections || [] }
+        const done = { at: Date.now(), court: courtName, kind: job.current.query.kind, auto: job.current.auto, message: answer.message, sections: answer.sections || [] }
         setLists(all => [...all, done])
         if (job.current.auto && done.sections.some(sec => sec.rows.length > 0)) job.current.queue = []
         const next = job.current.queue.shift()
@@ -193,7 +199,7 @@ export default function CauseListSearch({ onViewCase }) {
         <div className="ecs-toolbar">
           <div className="ecs-toolbar__court">
             <Icon name="court" />
-            <span>{courtName}</span>
+            <span>{courtName || lists[0]?.court}</span>
           </div>
           <SearchInput wrapperClassName="ecs-toolbar__search" aria-label="Search this cause list" placeholder="Search by case number, party or advocate" value={filter} onChange={setFilter} />
         </div>

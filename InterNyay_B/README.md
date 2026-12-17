@@ -125,3 +125,5 @@ mvn test        # unit tests, plus the MySQL tests when Docker is running
 
 `GET /api/workspaces?since=<ms>`, `PUT|DELETE /api/workspaces/{id}`, `PUT|DELETE /api/workspaces/entries/{id}`.
 Offline-first sync like `/api/notes`: client ids, newest `updatedAt` wins, deletions kept as markers. Plan feature: `documents`. Migration `V81__workspaces.sql`.
+
+Entry kinds: `excerpt`, `note`, `heading`, `link` and `ink` (a freehand drawing; points as JSON in `body`, `z` = 1 for a highlighter stroke).

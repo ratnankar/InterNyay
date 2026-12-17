@@ -439,6 +439,24 @@ public class DistrictPortalClient {
         return pdf;
     }
 
+    public String call(PortalSession session, String path, Map<String, String> form) throws IOException {
+        checkNotPaused();
+        return post(session, path, form);
+    }
+
+    public List<String> texts(String body) {
+        return strings(body);
+    }
+
+    public String script(PortalSession session, String name) throws IOException {
+        return text(send(session.http, browserHeaders(HttpRequest.newBuilder(URI.create(baseUrl + "js/" + name)))
+                .header("Accept", "*/*")
+                .header("Referer", baseUrl + "?p=" + session.page)
+                .timeout(Duration.ofSeconds(30))
+                .GET()
+                .build()));
+    }
+
     private List<Option> options(PortalSession session, String path, Map<String, String> form) throws IOException {
         String body = post(session, path, form);
 

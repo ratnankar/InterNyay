@@ -218,6 +218,13 @@ const causeSearch = {
   refresh:   (id)                => post(`/cause-list/search/${encodeURIComponent(id)}/refresh`),
 }
 
+const caseSearch = {
+  options: params        => get('/case-search/options', { params }),
+  search:  body          => post('/case-search/search', { body }),
+  answer:  (id, captcha) => post(`/case-search/search/${encodeURIComponent(id)}/answer`, { body: { captcha } }),
+  refresh: id            => post(`/case-search/search/${encodeURIComponent(id)}/refresh`),
+}
+
 // The courts the signed-in user works at: chosen on the profile or right after sign-up.
 // get() also returns the courts to open by default (the chosen ones, or the courts with the most cases when nothing was chosen)
 const courtPreferences = {
@@ -1153,5 +1160,5 @@ export const corporate = {
   downloadSheet:  (id, fileName)     => saveAs(`/corporate/manage/sheet/${id}`, fileName),
 }
 
-const api = { causeSearch, corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, mediations, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, attendance, feeCalculator }
+const api = { causeSearch, caseSearch, corporate, captcha, publicApi, contact, chat, courts, courtPreferences, quickAccess, police, quickLinks, jurisdiction, judgesList, judgeProfiles, districtPdfs, bailRoster, dutyMagistrate, cases, clients, hearings, tasks, taskCategories, documents, miscApplications, mediations, notifications, whatsapp, courtCalendar, holidays, noHearingDates, hearingLimits, auth, legalForms, admin, officeExpenses, attendance, feeCalculator }
 export default api

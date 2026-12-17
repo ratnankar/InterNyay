@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import useSessionState from '../../hooks/useSessionState'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
@@ -8,6 +9,7 @@ import Icon from '../common/Icon'
 import CopyButton from '../common/CopyButton'
 import PdfViewerModal from '../common/PdfViewerModal'
 import CaptchaBox from './CaptchaBox'
+import { isFresh } from './freshness'
 
 const cleanCnr = text => String(text || '').toUpperCase().replace(/[\s-]/g, '')
 
@@ -22,15 +24,17 @@ const dash = v => (v === null || v === undefined || String(v).trim() === '' ? 'â
 const orderName = o => `${o.kind === 'FINAL' ? 'judgment' : 'order'}-${o.number}.pdf`
 const orderTitle = o => `${o.kind === 'FINAL' ? 'Judgment' : 'Order'} ${o.number}${o.date ? ` Â· ${day(o.date)}` : ''}`
 
-export default function CnrSearch({ picked }) {
+export default function CnrSearch({ picked, onBack }) {
   const { cases, openCase, openCaseWindow, openAddFetchedCase, addToast } = useApp()
   const navigate = useNavigate()
   const viewer = usePdfViewer()
-  const [cnr, setCnr] = useState('')
+  const [cnr, setCnr] = useSessionState('ecs.cnr.input', '')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [captcha, setCaptcha] = useState(null)
-  const [result, setResult] = useState(null)
+  const [result, setResult] = useSessionState('ecs.cnr.result', null)
+  // Where this case was opened from (cause list or another case status search), so a Back button can return there
+  const [origin, setOrigin] = useSessionState('ecs.cnr.origin', null)
   const [fetching, setFetching] = useState(null)
   const [fileName, setFileName] = useState('')
   const latest = useRef(0)
@@ -63,8 +67,14 @@ export default function CnrSearch({ picked }) {
     run(() => api.cases.cnrStart(clean, true))
   }
 
+  // A remembered result whose eCourts session has expired is dropped, the typed CNR stays
+  useEffect(() => {
+    if (result && !isFresh(result)) { setResult(null); setOrigin(null) }
+  }, [])
+
   useEffect(() => {
     if (!picked) return
+    setOrigin(picked.back || null)
     setCnr(picked.cnr)
     search(picked.cnr)
   }, [picked])
@@ -152,7 +162,7 @@ export default function CnrSearch({ picked }) {
   return (
     <>
       <div className="card ecs-card ecs-hero">
-        <form className="ecs-row" onSubmit={e => { e.preventDefault(); if (!busy) search(cnr) }}>
+        <form className="ecs-row" onSubmit={e => { e.preventDefault(); if (busy) return; setOrigin(null); search(cnr) }}>
           <div className="ecs-cnr">
             <span className="ecs-cnr__icon"><Icon name="search" /></span>
             <input aria-label="CNR number" className="form-input ecs-cnr__input" placeholder="Enter 16-character CNR, e.g. DLND020047882015"
@@ -177,6 +187,11 @@ export default function CnrSearch({ picked }) {
           <div className="card ecs-card">
             <div className="ecs-head">
               <div className="ecs-head__main">
+                {origin && onBack && (
+                  <button type="button" className="ecs-back" aria-label={origin.label} title={origin.label} onClick={() => onBack(origin)}>
+                    <Icon name="arrow-left" /> <span>Back</span>
+                  </button>
+                )}
                 <div className="ecs-badges">
                   <span className={`ecs-status ${disposed ? 'ecs-status--closed' : 'ecs-status--live'}`}>{detail.status || (disposed ? 'Disposed' : 'Pending')}</span>
                   {detail.caseStage && <span className="ecs-chip">{detail.caseStage}</span>}

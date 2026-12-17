@@ -145,6 +145,14 @@ class WorkspaceServiceTest {
     }
 
     @Test
+    void savesAFreehandDrawingWithoutLinkEnds() {
+        WorkspaceEntryDto dto = service.saveEntry(1L, "i1", entryReq("ink", "a", "b", 2000L));
+        assertThat(dto.kind()).isEqualTo("ink");
+        assertThat(dto.fromId()).isNull();
+        assertThat(dto.toId()).isNull();
+    }
+
+    @Test
     void anOlderEntryEditIsIgnored() {
         WorkspaceEntry stored = WorkspaceEntry.builder().accountId(1L).workspaceId("ws1").clientId("e1").kind("note")
                 .body("newer").createdAt(1L).updatedAt(5000L).build();

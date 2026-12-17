@@ -13,6 +13,8 @@ public class WorkspaceEntry {
     public static final String NOTE = "note";
     public static final String HEADING = "heading";
     public static final String LINK = "link";
+    // Freehand drawing on the canvas (FingerDraw): body holds the points as JSON
+    public static final String INK = "ink";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +30,7 @@ public class WorkspaceEntry {
     @Column(nullable = false, length = 64)
     private String clientId;
 
-    // excerpt, note, heading or link
+    // excerpt, note, heading, link or ink
     @Column(nullable = false, length = 16)
     private String kind;
 

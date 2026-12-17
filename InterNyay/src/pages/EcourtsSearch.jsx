@@ -1,23 +1,24 @@
 import { useState } from 'react'
-import CnrSearch from '../components/ecourts/CnrSearch'
+import useSessionState from '../hooks/useSessionState'
+import CaseSearch from '../components/ecourts/CaseSearch'
 import CauseListSearch from '../components/ecourts/CauseListSearch'
 import Icon from '../components/common/Icon'
 import '../styles/pages/ecourts.css'
 
-const TABS = [['cnr', 'Case by CNR', 'search'], ['list', 'Cause List', 'court']]
+const TABS = [['case', 'Case Status', 'search'], ['list', 'Cause List', 'court']]
 
 export default function EcourtsSearch() {
-  const [tab, setTab] = useState('cnr')
+  const [tab, setTab] = useSessionState('ecs.tab', 'case')
   const [picked, setPicked] = useState(null)
 
-  const viewCase = cnr => { setPicked({ cnr, at: Date.now() }); setTab('cnr') }
+  const viewCase = cnr => { setPicked({ cnr, at: Date.now(), back: { tab: 'list', label: 'Back to Cause List' } }); setTab('case') }
 
   return (
     <div className="ecs-page">
       <div className="page-header">
         <div>
           <h1 className="page-title">eCourts Search</h1>
-          <p className="page-subtitle">Look up a case by CNR, or read the cause list of any district court</p>
+          <p className="page-subtitle">Search a case by CNR, party, number, advocate, FIR or act, or read the cause list of any district court</p>
         </div>
       </div>
 
@@ -30,7 +31,7 @@ export default function EcourtsSearch() {
         ))}
       </div>
 
-      <div hidden={tab !== 'cnr'}><CnrSearch picked={picked} /></div>
+      <div hidden={tab !== 'case'}><CaseSearch picked={picked} onTab={setTab} /></div>
       <div hidden={tab !== 'list'}><CauseListSearch onViewCase={viewCase} /></div>
     </div>
   )
