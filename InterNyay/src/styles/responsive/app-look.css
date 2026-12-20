@@ -1,0 +1,98 @@
+/* ==========================================================================
+   APP LOOK (phones and small tablets, 860px and narrower). Keep right before phone-compact.css.
+   - Floating bottom bar: two rounded pills of icon buttons instead of a full-width bar with labels.
+   - Softer, rounder cards; filled pill chips without outlines; rounded fields; segmented tabs.
+   Colours come from the theme tokens, so it follows light and dark mode (Dark mode is in the account menu).
+   ========================================================================== */
+@media (max-width: 860px) {
+  :root {
+    --border-radius-lg: 1.125rem;
+    --border-radius-xl: 1.5rem;
+    --pill-bg: #ffffff;
+    --pill-line: #dde4ee;
+    --pill-active: var(--color-navy, #0a1628);
+    --pill-active-ink: var(--color-gold, #c9a84c);
+    --pill-ink: #566176;
+    --chip-bg: var(--color-surface-2, #f1f4f9);
+    --chip-ink: var(--color-text-mid, #3d4859);
+    --chip-active-bg: var(--color-navy, #0a1628);
+    --chip-active-ink: #ffffff;
+  }
+  html[data-theme="dark"] {
+    --pill-bg: #1a2535;
+    --pill-line: #2a3850;
+    --pill-active: #33445d;
+    --pill-active-ink: #f1d98a;
+    --pill-ink: #b5c0d4;
+    --chip-bg: #0f1826;
+    --chip-ink: #c3cde0;
+    --chip-active-bg: #33445d;
+    --chip-active-ink: #ffffff;
+  }
+
+  /* ---- Floating bottom bar ---- */
+  html body .bottom-nav {
+    display: flex !important; align-items: center; justify-content: space-between; gap: 0.75rem;
+    left: 0; right: 0; bottom: 0;
+    padding: 0 max(0.75rem, env(safe-area-inset-right)) calc(0.625rem + env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left));
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    pointer-events: none;           /* the gap between the pills never blocks taps on the page */
+  }
+  html body .bottom-nav::before, html body .bottom-nav::after { display: none !important; }
+  html body .bottom-nav__pill {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: 0.125rem;
+    padding: 0.3125rem; border-radius: 62.44rem;
+    background: var(--pill-bg); border: 1px solid var(--pill-line);
+    box-shadow: 0 0.625rem 1.5rem -0.5rem rgba(8, 16, 32, 0.45);
+  }
+  html body .bottom-nav__item {
+    width: 2.875rem; height: 2.875rem; min-height: 0; padding: 0; gap: 0;
+    flex: 0 0 auto; justify-content: center; align-items: center;
+    border-radius: 50%; color: var(--pill-ink); overflow: hidden;
+  }
+  html body .bottom-nav__item .bottom-nav__icon {
+    width: auto; height: auto; font-size: 1.375rem; background: none !important; filter: none; line-height: 1;
+  }
+  html body .bottom-nav__item[aria-current="page"] { background: var(--pill-active); color: var(--pill-active-ink); }
+  html body .bottom-nav__item[aria-current="page"] .bottom-nav__icon { background: none !important; }
+  /* Labels stay for screen readers and the long-press tooltip, but are not drawn */
+  html body .bottom-nav__label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  html body .app-main { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+
+  /* ---- Cards ---- */
+  html body :is(.card, .stat-card, .calendar, .profile-card) { border-radius: 1.25rem; }
+  html[data-theme="dark"] body :is(.card, .stat-card, .calendar, .profile-card) { box-shadow: none; }
+
+  /* ---- Chips: filled pills, no outline; the active one is lifted ---- */
+  html body :is(.admin, .app-main, .modal, .drawer) :is(button, a):is(.qa-filter-btn, .case-filter-btn, .txn-year-select, .fee-type-btn):not(.ecs-tab, [data-compact] > *),
+  html body :is(.court-pref__chip, .contact-filters button) {
+    background: var(--chip-bg); color: var(--chip-ink); border-color: transparent !important; box-shadow: none;
+  }
+  html body :is(.admin, .app-main, .modal, .drawer) :is(button, a):is(.qa-filter-btn, .case-filter-btn, .txn-year-select, .fee-type-btn).active:not(.ecs-tab),
+  html body :is(.admin, .app-main, .modal, .drawer) :is(button, a):is(.qa-filter-btn, .case-filter-btn).case-filter-btn--active,
+  html body .court-pref__chip.is-selected, html body .court-pref__chip[aria-pressed="true"] {
+    background: var(--chip-active-bg); color: var(--chip-active-ink);
+  }
+
+  /* ---- Fields ---- */
+  html body :is(.form-input, .form-select, input[type="search"], input[type="date"], select, textarea) { border-radius: 0.875rem; }
+  html[data-theme="dark"] body :is(.form-input, .form-select, input[type="search"], input[type="date"], select, textarea) { background-color: #0f1826; }
+
+  /* ---- Segmented tabs (eCourts Case Status / Cause List, Attendance status) ---- */
+  html body .ecs-tabs { background: var(--chip-bg); padding: 0.25rem; border-radius: 62.44rem; gap: 0.25rem; border: 0; }
+  html body .ecs-tabs .ecs-tab { background: transparent; border-color: transparent !important; color: var(--chip-ink); box-shadow: none; }
+  html body .ecs-tabs .ecs-tab.active { background: var(--chip-active-bg); color: var(--chip-active-ink); }
+  html body .attendance-status { background: var(--chip-bg); border-color: transparent; }
+  html body .attendance-status__btn.is-active { color: #fff; }
+
+  /* ---- Top bar: flat, no divider line ---- */
+  html body .topbar { border-bottom: 0; }
+
+  /* Dark mode: gold icon on the active bar button, visible menu button */
+  html[data-theme="dark"] body .bottom-nav__item[aria-current="page"] { color: var(--pill-active-ink); }
+  html[data-theme="dark"] body .topbar__hamburger span { background: #e8edf6; }
+}

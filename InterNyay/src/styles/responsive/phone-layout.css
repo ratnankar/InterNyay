@@ -265,7 +265,7 @@
 
 /* Once utils/touchStrips.js is running it scrolls these rows itself, so the browser must leave the sideways swipe to it
    (a vertical swipe still scrolls the page natively) */
-html.js-touch-strips :is(.case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs.admin__tabs, .admin__subtabs.admin__subtabs, [data-hscroll]) {
+html.js-touch-strips :is(.case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs.admin__tabs, .admin__subtabs.admin__subtabs, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters) {
   touch-action: pan-y;
 }
 

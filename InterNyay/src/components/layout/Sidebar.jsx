@@ -44,13 +44,18 @@ const NAV_ITEMS = [
   { id: 'allotted',     icon: 'file',  label: 'Allotted Cases' },
 ]
 
-// Primary tabs on small screens; the More tab opens the existing drawer for all other pages.
-const BOTTOM_ITEMS = [
-  { id: 'dashboard', icon: 'bank', label: 'Dashboard', shortLabel: 'Home' },
+// Floating bottom bar on small screens: two pills of icon buttons (left: home, cases, to-do; right: eCourts, quick access, More).
+// The More button opens the existing drawer for all other pages.
+const BOTTOM_LEFT = [
+  { id: 'dashboard', icon: 'bank', label: 'Dashboard' },
   { id: 'cases', icon: 'folder', label: 'Cases' },
-  { id: 'todos', icon: 'note', label: 'To-Do List', shortLabel: 'To-Do' },
+  { id: 'todos', icon: 'note', label: 'To-Do List' },
+]
+const BOTTOM_RIGHT = [
+  { id: 'ecourts', icon: 'search', label: 'eCourts Search' },
   { id: 'quickaccess', icon: 'bolt', label: 'Quick Access' },
 ]
+const BOTTOM_ITEMS = [...BOTTOM_LEFT, ...BOTTOM_RIGHT]
 
 // Admins only see the admin console
 const ADMIN_NAV_ITEMS = [
@@ -78,6 +83,8 @@ export default function Sidebar() {
   const { activeNav, setActiveNav, currentUser, handleLogout, switchAccount, addAccount, isAdmin, isAssociate } = useApp()
   // Whether the drawer is open on small screens
   const [menuOpen, setMenuOpen] = useState(false)
+  // Tablets held sideways show the sidebar as an icon rail; this widens it to show the labels (see tablet-polish.css)
+  const [railOpen, setRailOpen] = useState(false)
   const [theme, toggleTheme] = useTheme()
 
   // Sign-out confirmation dialog (built into the sidebar so it always shows on the app UI)
@@ -130,6 +137,48 @@ export default function Sidebar() {
     if (swipeStartX.current !== null && e.changedTouches[0].clientX - swipeStartX.current < -60) setMenuOpen(false)
     swipeStartX.current = null
   }
+
+  // Swipe gestures anywhere on the page: swipe right from the left edge (or from the icon rail) to open the menu, swipe left to close it.
+  // Tablets held sideways expand the icon rail; phones and portrait tablets open the drawer.
+  useEffect(() => {
+    const EDGE = 32          // px from the left edge where an opening swipe may start
+    const RAIL = 72          // the icon rail is 4.5rem wide
+    const MIN_DX = 60        // distance that counts as a swipe
+    const tablet = window.matchMedia('(min-width: 861px) and (max-width: 1199px)')
+    const small  = window.matchMedia('(max-width: 860px)')
+    // Rows that scroll sideways, text fields and sliders keep their own swipe
+    const OWN_SWIPE = '[data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters, .case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs, .admin__subtabs, .calendar, input, textarea, select, [role="slider"], .qa-table-wrap, .admin__table-wrap, .txn-table-wrap, .drawer__table-wrap, .modal'
+    let start = null
+
+    const onStart = e => {
+      if (e.touches.length !== 1) { start = null; return }
+      const t = e.touches[0]
+      start = { x: t.clientX, y: t.clientY, own: !!(e.target.closest && e.target.closest(OWN_SWIPE)) }
+    }
+    const onEnd = e => {
+      if (!start) return
+      const t = e.changedTouches[0]
+      const dx = t.clientX - start.x
+      const dy = t.clientY - start.y
+      const from = start
+      start = null
+      if (Math.abs(dx) < MIN_DX || Math.abs(dx) < Math.abs(dy) * 1.5) return   // too short or mostly vertical
+      if (dx > 0) {
+        // Opening: only from the left edge (or the rail), and never from inside a row that scrolls sideways
+        if (tablet.matches && from.x <= RAIL) setRailOpen(true)
+        else if (small.matches && from.x <= EDGE && !from.own) setMenuOpen(true)
+      } else if (!from.own || from.x > RAIL) {
+        setRailOpen(false)
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('touchstart', onStart, { passive: true })
+    document.addEventListener('touchend', onEnd, { passive: true })
+    return () => {
+      document.removeEventListener('touchstart', onStart)
+      document.removeEventListener('touchend', onEnd)
+    }
+  }, [])
 
   // Number of unread admin replies, shown on Contact Us and on the account row
   const [unreadReplies, setUnreadReplies] = useState(0)
@@ -194,6 +243,7 @@ export default function Sidebar() {
   const closeMenus = () => {
     setMenuOpen(false)
     setUserMenuOpen(false)
+    setRailOpen(false)
   }
 
   // Change page from a button and close any open menu
@@ -251,7 +301,9 @@ export default function Sidebar() {
         <div className="sidebar-overlay" onClick={() => setMenuOpen(false)} />
       )}
 
-      <div className={`sidebar${menuOpen ? ' sidebar--open' : ''}`} onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd}>
+      {railOpen && <div className="sidebar-rail-scrim" onClick={() => setRailOpen(false)} />}
+
+      <div className={`sidebar${menuOpen ? ' sidebar--open' : ''}${railOpen ? ' sidebar--rail-open' : ''}`} onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd}>
         <button type="button"
           className="sidebar__close"
           onClick={() => setMenuOpen(false)}
@@ -276,10 +328,11 @@ export default function Sidebar() {
               to={pathFor(id)}
               className={`nav-item${isActive(id) ? ' active' : ''}`}
               aria-current={isActive(id) ? 'page' : undefined}
+              title={label}
               onClick={closeMenus}
             >
               <span className="nav-item__icon"><Icon name={icon} /></span>
-              {shortLabel ? <FitLabel full={label} short={shortLabel} /> : label}
+              {shortLabel ? <FitLabel full={label} short={shortLabel} /> : <span className="nav-item__label">{label}</span>}
             </Link>
           ))}
         </nav>
@@ -397,30 +450,56 @@ export default function Sidebar() {
             </div>
             {hasUserMenu && !userMenuOpen && unreadBadge}
           </button>
-          <button type="button" className="nav-item nav-item--danger" onClick={() => setConfirmSignOut(true)}>
+          <button type="button" className="nav-item nav-item--danger" title="Sign Out" onClick={() => setConfirmSignOut(true)}>
             <span className="nav-item__icon"><Icon name="logout" /></span>
-            Sign Out
+            <span className="nav-item__label">Sign Out</span>
           </button>
         </div>
       </div>
 
+      {/* Tablet rail: expands the icon rail to show labels (see sidebar-rail.css) */}
+      <button type="button"
+        className={`sidebar__rail-toggle${railOpen ? ' is-open' : ''}`}
+        onClick={() => setRailOpen(o => !o)}
+        aria-expanded={railOpen}
+        aria-label={railOpen ? 'Collapse menu' : 'Expand menu'}
+        title={railOpen ? 'Collapse menu' : 'Expand menu'}
+      >
+        <svg className="sidebar__rail-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+          strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="9 6 15 12 9 18" />
+        </svg>
+                </button>
+
       {!isAdmin && (
         <>
           <nav className="bottom-nav" aria-label="Primary">
-            {BOTTOM_ITEMS.map(({ id, icon, label, shortLabel }) => (
-              <Link key={id} to={pathFor(id)} onClick={closeMenus}
-                className="bottom-nav__item"
-                aria-current={activeNav === id ? 'page' : undefined}>
-                <span className="bottom-nav__icon"><Icon name={icon} /></span>
-                {shortLabel ? <FitLabel full={label} short={shortLabel} className="fit-label--center" /> : <span>{label}</span>}
-              </Link>
-            ))}
-            <button type="button" className="bottom-nav__item" onClick={() => setMenuOpen(true)}
-              aria-label="More pages" aria-expanded={menuOpen}
-              aria-current={activeNav && !BOTTOM_ITEMS.some(i => i.id === activeNav) ? 'page' : undefined}>
-              <span className="bottom-nav__icon" aria-hidden="true">⋯</span>
-              <span>More</span>
-            </button>
+            <div className="bottom-nav__pill">
+              {BOTTOM_LEFT.map(({ id, icon, label }) => (
+                <Link key={id} to={pathFor(id)} onClick={closeMenus}
+                  className="bottom-nav__item" title={label} aria-label={label}
+                  aria-current={activeNav === id ? 'page' : undefined}>
+                  <span className="bottom-nav__icon"><Icon name={icon} /></span>
+                  <span className="bottom-nav__label">{label}</span>
+                </Link>
+              ))}
+            </div>
+            <div className="bottom-nav__pill">
+              {BOTTOM_RIGHT.map(({ id, icon, label }) => (
+                <Link key={id} to={pathFor(id)} onClick={closeMenus}
+                  className="bottom-nav__item" title={label} aria-label={label}
+                  aria-current={activeNav === id ? 'page' : undefined}>
+                  <span className="bottom-nav__icon"><Icon name={icon} /></span>
+                  <span className="bottom-nav__label">{label}</span>
+                </Link>
+              ))}
+              <button type="button" className="bottom-nav__item" onClick={() => setMenuOpen(true)}
+                title="More" aria-label="More pages" aria-expanded={menuOpen}
+                aria-current={activeNav && !BOTTOM_ITEMS.some(i => i.id === activeNav) ? 'page' : undefined}>
+                <span className="bottom-nav__icon" aria-hidden="true">⋯</span>
+                <span className="bottom-nav__label">More</span>
+              </button>
+            </div>
           </nav>
         </>
       )}

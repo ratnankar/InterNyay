@@ -158,3 +158,16 @@
 @import './styles/theme/dark.generated.css';
 @import './styles/theme/dark.css';
 @import './styles/theme/fluid.css';
+
+/* Tablet and phone polish: icon rail sidebar, dashboard order, squeezed cards. Keep last */
+@import './styles/responsive/tablet-polish.css';
+@import './styles/responsive/sidebar-rail.css';
+
+/* App look: floating bottom bar, round cards, pill chips. Keep before phone-compact */
+@import './styles/responsive/app-look.css';
+
+/* Phone compact pass: chips, tabs, calendar buttons. Keep last */
+@import './styles/responsive/phone-compact.css';
+
+/* Chip rows scroll sideways everywhere and run edge to edge on phones. Keep last */
+@import './styles/responsive/chip-scroll.css';

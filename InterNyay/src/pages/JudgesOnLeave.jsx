@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useApp } from '../context/AppContext'
 import api from '../services/api'
 import { onLiveRefresh } from '../utils/liveRefresh'
@@ -91,34 +91,60 @@ function ErrorState({ message, onRetry }) {
   )
 }
 
-// Court buttons and, for courts with named districts, district buttons
+// Court buttons and, for courts with named districts, district buttons.
+// Each group has a small label and its own row, so both are always visible; on phones a row scrolls sideways
+// and the selected chip is brought into view.
 function CourtFilter({ court, setCourt, district, setDistrict }) {
-  const { courtNames, hierarchy } = useCourts()
+  const { courtNames, hierarchy, loaded } = useCourts()
+  const rootRef = useRef(null)
+
+  // Keep the selected chips inside the visible part of their row
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    root.querySelectorAll('.qa-filter-btn.active').forEach(btn => {
+      const row = btn.parentElement
+      if (row && row.scrollWidth > row.clientWidth) {
+        row.scrollLeft = Math.max(0, btn.offsetLeft - (row.clientWidth - btn.offsetWidth) / 2)
+      }
+    })
+  }, [court, district, courtNames.length])
+
+  const showDistricts = court !== 'All' && hasNamedDistricts(court)
+
   return (
-    <div className="qa-court-filter">
-      <div className="qa-filter-row">
-        {courtNames.map(c => (
-          <button aria-pressed={!!(court === c)}
-            key={c}
-            className={`qa-filter-btn${court === c ? ' active' : ''}`}
-            onClick={() => {
-              setCourt(c)
-              setDistrict(hierarchy[c][0])
-            }}
-          >{c}</button>
-        ))}
+    <div className="qa-court-filter leave-filters" ref={rootRef}>
+      <div className="leave-filters__group">
+        <div className="qa-filter-row leave-filters__row" data-hscroll role="group" aria-label="Court">
+          {!loaded && courtNames.length === 0
+            ? [0, 1, 2, 3].map(i => <span key={i} className="leave-filters__skeleton" aria-hidden="true" />)
+            : courtNames.map(c => (
+              <button aria-pressed={!!(court === c)}
+                key={c}
+                type="button"
+                className={`qa-filter-btn${court === c ? ' active' : ''}`}
+                onClick={() => {
+                  setCourt(c)
+                  setDistrict(hierarchy[c][0])
+                }}
+              >{c}</button>
+            ))}
+        </div>
       </div>
 
       {/* District buttons for the selected court */}
-      {court !== 'All' && hasNamedDistricts(court) && (
-        <div className="qa-filter-row qa-filter-row--sub">
-          {hierarchy[court].map(d => (
-            <button aria-pressed={!!(district === d)}
-              key={d}
-              className={`qa-filter-btn qa-filter-btn--sub${district === d ? ' active' : ''}`}
-              onClick={() => setDistrict(d)}
-            >{d}</button>
-          ))}
+      {showDistricts && (
+        <div className="leave-filters__group">
+          <div className="qa-filter-row leave-filters__row" data-hscroll role="group" aria-label="District">
+            {hierarchy[court].map(d => (
+              <button aria-pressed={!!(district === d)}
+                key={d}
+                type="button"
+                className={`qa-filter-btn qa-filter-btn--sub${district === d ? ' active' : ''}`}
+                onClick={() => setDistrict(d)}
+              >{d}</button>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -554,7 +580,7 @@ function JudgesOnLeaveBody({ onSelectJudge }) {
   const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
   return (
-    <div>
+    <div className="leave-page">
       {/* Search box, kept in view while the page scrolls */}
       <div className="list-toolbar">
         <SearchInput

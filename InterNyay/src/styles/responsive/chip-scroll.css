@@ -1,0 +1,78 @@
+/* ==========================================================================
+   Chip rows scroll sideways, everywhere (court / district chips, Pending / On Hold / Decided status chips, case type and
+   next hearing chips, Quick Access, Misc, Expenses, Transactions, Notifications, Documents, Mediations, admin filters...).
+   - A row never wraps and never grows past its box: it stays on one line and scrolls (swipe, drag, trackpad, Shift + wheel).
+   - On phones and tablets the row runs edge to edge: negative side margins cancel the page padding and the same amount is
+     added back as inner padding, so the first chip lines up with the page and the last chip can scroll fully into view with
+     no empty strip left at the screen edge.
+   Keep last in index.css.
+   ========================================================================== */
+
+:root { --chip-bleed: 0rem; }
+@media (max-width: 860px) { :root { --chip-bleed: 0.9rem; } }
+
+:is(
+  .case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes,
+  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters
+) {
+  display: flex;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+:is(
+  .case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes,
+  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters
+)::-webkit-scrollbar { display: none; }
+
+/* Chips keep their size, they never shrink or wrap their text */
+:is(
+  .case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes,
+  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters
+) > * { flex: 0 0 auto !important; white-space: nowrap; }
+
+/* Room for the focus ring / lifted active chip, so nothing is shaved off at the top or bottom of a scrolling row */
+:is(.case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters) {
+  padding-block: 0.125rem;
+}
+
+/* Phones and tablets: page-level rows bleed to the screen edges, no blank strip at the corners */
+@media (max-width: 860px) {
+  .app-main :is(
+    .case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes, .txn-period__chips, .misc-subfilters
+  ) {
+    margin-left: calc(-1 * var(--chip-bleed));
+    margin-right: calc(-1 * var(--chip-bleed));
+    padding-left: var(--chip-bleed);
+    padding-right: var(--chip-bleed);
+    scroll-padding-inline: var(--chip-bleed);
+    max-width: none;
+    width: auto;
+  }
+  /* The district row is indented under the court row on desktop; on a phone it is a full-width row like the rest */
+  .app-main .qa-filter-row--sub { border-left: 0; padding-left: var(--chip-bleed); margin-left: calc(-1 * var(--chip-bleed)); }
+  /* Rows inside the Judges on Leave filter block */
+  .app-main .leave-filters, .app-main .leave-filters__group, .app-main .qa-court-filter { max-width: none; }
+}
+
+/* Rows with a label beside them (Case type / Next hearing / How soon): the label stays put, only the chips scroll */
+.import-chiprow { min-width: 0; }
+.import-chiprow > .import-chips { flex: 1 1 auto; }
+@media (max-width: 640px) {
+  .import-chiprow > .import-chips { width: 100%; }
+}
+
+/* The Judges on Leave archive button no longer drops below the chips with empty space around it */
+@media (max-width: 640px) {
+  .leave-filterbar { gap: 0; }
+  .leave-filterbar .qa-court-filter { min-width: 0; width: 100%; }
+}

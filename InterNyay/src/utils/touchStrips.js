@@ -2,7 +2,7 @@
 // iPhone Safari sometimes ignores the native swipe on these rows (they sit inside a page that hides sideways overflow),
 // so on touch screens the swipe is handled here: a mostly sideways drag moves the row's scrollLeft directly, with a short
 // glide after release. A mostly vertical drag is left alone, so the page still scrolls normally. Taps still reach the chips.
-const STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs, .admin__subtabs, [data-hscroll]'
+const STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs, .admin__subtabs, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters'
 const SLOP = 6
 
 export function touchStrips() {
@@ -64,7 +64,7 @@ export function touchStrips() {
 
   // Mouse: click and drag a row sideways (a narrow desktop window or a phone simulator). The admin tab bars have their own
   // mouse drag in the Admin page. A drag does not click the chip it started on.
-  const MOUSE_STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, [data-hscroll]'
+  const MOUSE_STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters'
   let m = null
   let suppressClick = false
   document.addEventListener('mousedown', e => {

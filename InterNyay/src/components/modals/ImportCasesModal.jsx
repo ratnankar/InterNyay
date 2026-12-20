@@ -4,7 +4,6 @@ import usePersistedState from '../../hooks/usePersistedState'
 import { useApp } from '../../context/AppContext'
 import ModalPortal from '../common/ModalPortal'
 import Icon from '../common/Icon'
-import Dropdown from '../common/Dropdown'
 import SearchInput from '../common/SearchInput'
 import { formatDate, formatDisplayDate, parseIsoDate } from '../../utils/dateUtils'
 import {
@@ -208,46 +207,42 @@ export default function ImportCasesModal({ items, onLoaded, onClear, onAdd, onCl
                   </label>
                 </div>
 
-                <div className="import-bar__selects">
-                  <div className="import-field">
-                    <span className="import-field__label">Case type</span>
-                    <Dropdown
-                      searchable={false}
-                      className="form-input"
-                      value={category}
-                      onChange={e => { setCategory(e.target.value); setShown(PAGE) }}
-                    >
-                      <option value="all">All case types ({base.length})</option>
-                      {IMPORT_CATEGORIES.filter(c => counts[c.key] || c.key === category).map(c => (
-                        <option key={c.key} value={c.key}>{c.label} ({counts[c.key] || 0})</option>
-                      ))}
-                    </Dropdown>
+                <div className="import-chiprow" role="group" aria-label="Case type">
+                  <span className="import-chiprow__label">Case type</span>
+                  <div className="import-chips">
+                    <button type="button" aria-pressed={category === 'all'} className={`case-filter-btn${category === 'all' ? ' case-filter-btn--active' : ''}`}
+                      onClick={() => { setCategory('all'); setShown(PAGE) }}>All ({base.length})</button>
+                    {IMPORT_CATEGORIES.filter(c => counts[c.key] || c.key === category).map(c => (
+                      <button key={c.key} type="button" aria-pressed={category === c.key} className={`case-filter-btn${category === c.key ? ' case-filter-btn--active' : ''}`}
+                        onClick={() => { setCategory(c.key); setShown(PAGE) }}>{c.label} ({counts[c.key] || 0})</button>
+                    ))}
                   </div>
-
-                  {showWhen && (
-                    <div className="import-field">
-                      <span className="import-field__label">Next hearing</span>
-                      <Dropdown
-                        searchable={false}
-                        className="form-input"
-                        value={when === 'upcoming' ? `upcoming:${range}` : when}
-                        onChange={e => {
-                          const [w, r] = e.target.value.split(':')
-                          setWhen(w); setRange(r || 'all'); setShown(PAGE)
-                        }}
-                      >
-                        <option value="all">All hearings ({whenCounts.all || 0})</option>
-                        <optgroup label="Upcoming">
-                          {RANGE_CHIPS.filter(c => c.key === 'all' || rangeCounts[c.key] || (when === 'upcoming' && range === c.key)).map(c => (
-                            <option key={c.key} value={`upcoming:${c.key}`}>{c.label} ({rangeCounts[c.key] || 0})</option>
-                          ))}
-                        </optgroup>
-                        {(whenCounts.passed || when === 'passed') ? <option value="passed">Date passed ({whenCounts.passed || 0})</option> : null}
-                        {(whenCounts.none || when === 'none') ? <option value="none">No date ({whenCounts.none || 0})</option> : null}
-                      </Dropdown>
-                    </div>
-                  )}
                 </div>
+
+                {showWhen && (
+                  <>
+                    <div className="import-chiprow" role="group" aria-label="Next hearing">
+                      <span className="import-chiprow__label">Next hearing</span>
+                      <div className="import-chips">
+                        {HEARING_CHIPS.filter(c => c.key === 'all' || c.key === 'upcoming' || whenCounts[c.key] || when === c.key).map(c => (
+                          <button key={c.key} type="button" aria-pressed={when === c.key} className={`case-filter-btn${when === c.key ? ' case-filter-btn--active' : ''}`}
+                            onClick={() => { setWhen(c.key); setRange('all'); setShown(PAGE) }}>{c.label} ({whenCounts[c.key] || 0})</button>
+                        ))}
+                      </div>
+                    </div>
+                    {when === 'upcoming' && (
+                      <div className="import-chiprow" role="group" aria-label="How soon">
+                        <span className="import-chiprow__label">How soon</span>
+                        <div className="import-chips">
+                          {RANGE_CHIPS.filter(c => c.key === 'all' || rangeCounts[c.key] || range === c.key).map(c => (
+                            <button key={c.key} type="button" aria-pressed={range === c.key} className={`case-filter-btn${range === c.key ? ' case-filter-btn--active' : ''}`}
+                              onClick={() => { setRange(c.key); setShown(PAGE) }}>{c.label} ({rangeCounts[c.key] || 0})</button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
 
                 <SearchInput
                   placeholder="Search by party name, case number, CNR or court"

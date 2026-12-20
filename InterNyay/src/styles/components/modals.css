@@ -643,6 +643,39 @@
 }
 .import-bar__row .case-filter-btn { min-height: 2.125rem; display: inline-flex; align-items: center; justify-content: center; }
 .modal--import .modal__toolbar { max-height: none; overflow: visible; }
+
+/* Import from eCourts: chip rows. Each row stays on one line and scrolls sideways (swipe, drag, trackpad or Shift + wheel).
+   No edge fade and no mask, the chips are cut off plainly at the edge. */
+.import-chiprow { display: flex; align-items: center; gap: 0.625rem; min-width: 0; margin-bottom: 0.5rem; }
+.import-chiprow__label {
+  flex: none;
+  min-width: 5.5rem;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.import-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.import-chips::-webkit-scrollbar { display: none; }
+.import-chips .case-filter-btn { flex: none; white-space: nowrap; min-height: 2.125rem; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 640px) {
+  .import-chiprow { flex-direction: column; align-items: stretch; gap: 0.25rem; }
+  .import-chiprow__label { min-width: 0; }
+}
 @media (max-width: 640px) {
   .import-bar__selects { grid-template-columns: minmax(0, 1fr); }
   .modal--import .modal__toolbar { position: static; }

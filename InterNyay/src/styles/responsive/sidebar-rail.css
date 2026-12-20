@@ -1,0 +1,80 @@
+/* ==========================================================================
+   SIDEBAR RAIL (tablet landscape) + JUDGES ON LEAVE FILTERS. Keep right after tablet-polish.css.
+   Rail: calmer icon column, a proper expand handle, no stray scrollbar, smooth slide-open.
+   ========================================================================== */
+
+/* No scrollbar strip on the sidebar; it still scrolls */
+.sidebar { scrollbar-width: none; }
+.sidebar::-webkit-scrollbar { display: none; }
+
+@media (min-width: 861px) and (max-width: 1199px) {
+  /* Brand: logo only, centred, with room to breathe */
+  .sidebar { padding: 0.75rem 0.5rem 0.75rem; }
+  .sidebar__brand { margin: 0.25rem 0 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+
+  /* Expand handle: a small round tab sitting on the sidebar's right edge, level with the logo.
+     It lives outside the sidebar (which clips its content), so it is fixed to the edge itself. */
+  .sidebar__rail-toggle {
+    position: fixed; z-index: 115; top: 1.25rem; left: calc(4.5rem - 0.625rem);
+    width: 1.75rem; height: 1.75rem; min-height: 0; margin: 0; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: 0.125rem solid var(--color-surface, #f4f7fb); border-radius: 50%;
+    background: var(--color-gold, #c9a84c); color: var(--color-navy, #0a1628);
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.3);
+    transition: left 0.22s ease, transform 0.18s, background 0.18s;
+  }
+  .sidebar__rail-toggle.is-open { left: calc(15rem - 0.875rem); }
+  .sidebar__rail-toggle:hover { background: #d8b95c; transform: scale(1.08); }
+  .sidebar__rail-toggle:active { transform: scale(0.94); }
+  .sidebar__rail-toggle:focus-visible { outline: 0.125rem solid var(--color-gold, #c9a84c); outline-offset: 0.125rem; }
+  .sidebar__rail-toggle .sidebar__rail-chevron { width: 0.875rem; height: 0.875rem; transition: transform 0.25s ease; }
+  .sidebar__rail-toggle.is-open .sidebar__rail-chevron { transform: rotate(180deg); }
+  .sidebar__rail-toggle-text { display: none; }
+
+  /* Icons: even rounded tiles, gold when active */
+  .sidebar .nav-item {
+    height: 2.75rem; margin: 0 0 0.25rem; padding: 0;
+    border-radius: 0.75rem;
+    transition: background 0.15s, color 0.15s;
+  }
+  .sidebar .nav-item__icon { font-size: 1.3rem; }
+  .sidebar:not(.sidebar--rail-open) .nav-item.active { box-shadow: 0 0.25rem 0.75rem -0.375rem rgba(201, 168, 76, 0.7); }
+  .sidebar:not(.sidebar--rail-open) .sidebar__user { padding-top: 0.5rem; }
+  .sidebar:not(.sidebar--rail-open) .sidebar__user-row { border-radius: 0.75rem; }
+
+  /* Opened: slides in from the rail, handle becomes a "Collapse" row at the top */
+  .sidebar.sidebar--rail-open {
+    padding: 0.75rem 0.875rem;
+    animation: sidebar-rail-in 0.22s ease-out;
+    box-shadow: 0.75rem 0 2rem -0.5rem rgba(0, 0, 0, 0.5);
+  }
+  .sidebar--rail-open .nav-item { height: 2.625rem; padding: 0 0.75rem; }
+  .sidebar-rail-scrim { animation: sidebar-scrim-in 0.2s ease-out; backdrop-filter: blur(1px); }
+  .app-shell:has(.sidebar--rail-open) { padding-left: 4.5rem; }
+}
+@keyframes sidebar-rail-in { from { transform: translateX(-1.25rem); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@keyframes sidebar-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar.sidebar--rail-open, .sidebar-rail-scrim { animation: none; }
+}
+
+/* ---------- Judges on Leave: court and district filters ---------- */
+/* The search bar stays in normal flow here: floating (sticky) it was pushed down over the court and district chips */
+.app-main .leave-page .list-toolbar { position: static; }
+.app-main .leave-page .list-toolbar::before, .app-main .leave-page .list-toolbar::after { display: none; }
+
+.leave-filters { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; margin-bottom: 0.75rem; }
+.leave-filters__group { min-width: 0; }
+.leave-filters .leave-filters__row {
+  display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0.125rem 0;
+  border-left: 0; padding-left: 0;
+}
+.leave-filters .qa-filter-btn { flex: 0 0 auto; white-space: nowrap; }
+.leave-filters__skeleton {
+  width: 5.5rem; height: 1.875rem; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.05), rgba(0,0,0,0.1), rgba(0,0,0,0.05));
+  background-size: 200% 100%; animation: leave-skel 1.2s linear infinite;
+}
+@keyframes leave-skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.leave-filterbar { margin-top: 0.75rem; margin-bottom: 0.5rem; }
+.leave-filterbar .leave-filterbar__archive { margin-bottom: 0.75rem; }
