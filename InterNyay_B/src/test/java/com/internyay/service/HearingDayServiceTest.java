@@ -226,11 +226,9 @@ class HearingDayServiceTest {
     }
 
     @Test
-    void sundaysAreAllowedAndCrossedDatesAreStillRefused() {
+    void sundaysAndCrossedDatesAreAllowed() {
         assertThatCode(() -> service.assertAllowed(LocalDate.of(2026, 10, 18), USER, null)).doesNotThrowAnyException();
 
-        when(noHearingRepo.existsByUserIdAndBlockedDate(USER, DAY)).thenReturn(true);
-        assertThatThrownBy(() -> service.assertAllowed(DAY, USER, null))
-                .hasMessageContaining("no-hearing date");
+        assertThatCode(() -> service.assertAllowed(DAY, USER, null)).doesNotThrowAnyException();
     }
 }

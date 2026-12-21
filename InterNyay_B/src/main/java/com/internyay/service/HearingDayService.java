@@ -49,7 +49,7 @@ public class HearingDayService {
     private final UserRepository userRepo;
     private final MiscApplicationHearingRepository miscHearingRepo;
 
-    // Throws when a hearing date falls on a closed day or the day is already full
+    // Throws when a hearing date falls on a day that is already full
     public void assertAllowed(LocalDate date, Long userId) {
         assertAllowed(date, userId, null);
     }
@@ -58,12 +58,6 @@ public class HearingDayService {
     // so saving a case on the date it already has never fails
     public void assertAllowed(LocalDate date, Long userId, Long caseId) {
         if (date == null) return;
-
-        if (repo.existsByUserIdAndBlockedDate(userId, date)) {
-            throw new IllegalArgumentException(
-                    PRETTY.format(date) + " is marked as a no-hearing date — pick another date "
-                  + "or remove the cross from the calendar first");
-        }
 
         Integer limit = limitFor(date, userId);
         if (limit != null && countOn(date, userId, caseId) >= limit) {
