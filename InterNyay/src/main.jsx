@@ -7,6 +7,7 @@ import './styles/base/fonts.css'
 import './index.css'
 import { stackTables } from './utils/stackTables'
 import { compactButtons } from './utils/compactButtons'
+import { mobileKeyboard } from './utils/mobileKeyboard'
 import { trackKeyboard } from './utils/keyboardState'
 import { touchStrips } from './utils/touchStrips'
 import { swipeDismiss } from './utils/swipeDismiss'
@@ -29,6 +30,7 @@ stackTables()
 // Rows of buttons that run out of room show icons only; the chat button and bottom bar step aside while the phone keyboard is open
 compactButtons()
 trackKeyboard()
+mobileKeyboard()
 
 // Sideways rows (status chips, filter chips, tabs) scroll with the finger on iPhone (see utils/touchStrips.js)
 touchStrips()

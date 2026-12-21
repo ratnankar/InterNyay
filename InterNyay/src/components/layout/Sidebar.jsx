@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
@@ -13,6 +13,7 @@ import FitLabel from '../common/FitLabel'
 import { MISC_APP_NAME } from '../../constants/data'
 import { ADMIN_PATH, HOME_PATH, navToPath } from '../../routes/paths'
 import '../../styles/layout/bottom-nav.css'
+import '../../styles/layout/sidebar-groups.css'
 
 // Menu items that depend on a plan feature (hidden if the plan doesn't include it)
 const NAV_FEATURE = {
@@ -28,20 +29,20 @@ const NAV_ITEMS = [
   // Only a corporate account on the Corporate plan sees this; it sits first because it is that account's main workspace
   { id: 'corporate',    icon: 'folders',  label: 'Corporate Hub' },
   { id: 'dashboard',    icon: 'bank',  label: 'Dashboard' },
-  { id: 'cases',        icon: 'folder',  label: 'Cases' },
-  { id: 'ecourts',      icon: 'search',  label: 'eCourts Search' },
-  { id: 'clients',      icon: 'user',  label: 'Clients' },
-  { id: 'miscapps',     icon: 'folders',  label: MISC_APP_NAME.full, shortLabel: MISC_APP_NAME.short },
-  { id: 'transactions', icon: 'money',  label: 'Transactions' },
-  { id: 'expenses',     icon: 'receipt',  label: 'Expenses' },
-  { id: 'attendance',   icon: 'calendar',  label: 'Attendance' },
-  { id: 'documents',    icon: 'file',  label: 'Documents' },
-  { id: 'forms',        icon: 'clipboard',  label: 'Legal Forms' },
-  { id: 'todos',        icon: 'note',  label: 'To-Do List' },
-  { id: 'calculator',   icon: 'calculator',  label: 'Fee Calculator' },
-  { id: 'judgeleave',   icon: 'beach',  label: 'Judges on Leave' },
-  { id: 'quickaccess',  icon: 'bolt',  label: 'Quick Access' },
-  { id: 'allotted',     icon: 'file',  label: 'Allotted Cases' },
+  { id: 'cases',        icon: 'folder',  label: 'Cases', group: 'Practice' },
+  { id: 'allotted',     icon: 'file',  label: 'Allotted Cases', group: 'Practice' },
+  { id: 'ecourts',      icon: 'search',  label: 'eCourts Search', group: 'Practice' },
+  { id: 'clients',      icon: 'user',  label: 'Clients', group: 'Practice' },
+  { id: 'miscapps',     icon: 'folders',  label: MISC_APP_NAME.full, shortLabel: MISC_APP_NAME.short, group: 'Practice' },
+  { id: 'judgeleave',   icon: 'beach',  label: 'Judges on Leave', group: 'Practice' },
+  { id: 'transactions', icon: 'money',  label: 'Transactions', group: 'Office' },
+  { id: 'expenses',     icon: 'receipt',  label: 'Expenses', group: 'Office' },
+  { id: 'attendance',   icon: 'calendar',  label: 'Attendance', group: 'Office' },
+  { id: 'todos',        icon: 'checklist',  label: 'To-Do List', group: 'Office' },
+  { id: 'documents',    icon: 'file',  label: 'Documents', group: 'Tools' },
+  { id: 'forms',        icon: 'clipboard',  label: 'Legal Forms', group: 'Tools' },
+  { id: 'calculator',   icon: 'calculator',  label: 'Fee Calculator', group: 'Tools' },
+  { id: 'quickaccess',  icon: 'bolt',  label: 'Quick Access', group: 'Tools' },
 ]
 
 // Floating bottom bar on small screens: two pills of icon buttons (left: home, cases, to-do; right: eCourts, quick access, More).
@@ -49,7 +50,7 @@ const NAV_ITEMS = [
 const BOTTOM_LEFT = [
   { id: 'dashboard', icon: 'bank', label: 'Dashboard' },
   { id: 'cases', icon: 'folder', label: 'Cases' },
-  { id: 'todos', icon: 'note', label: 'To-Do List' },
+  { id: 'todos', icon: 'checklist', label: 'To-Do List' },
 ]
 const BOTTOM_RIGHT = [
   { id: 'ecourts', icon: 'search', label: 'eCourts Search' },
@@ -78,6 +79,10 @@ function Avatar({ picture }) {
   return <div className="sidebar__avatar"><Icon name="user" /></div>
 }
 
+// Where the bottom bar's circle was last, kept here so it survives the sidebar remounting
+let lastCircleX = null
+let lastCirclePill = null
+
 // Left navigation menu (becomes a slide-in drawer on small screens) with the user block and sign out button
 export default function Sidebar() {
   const { activeNav, setActiveNav, currentUser, handleLogout, switchAccount, addAccount, isAdmin, isAssociate } = useApp()
@@ -86,6 +91,42 @@ export default function Sidebar() {
   // Tablets held sideways show the sidebar as an icon rail; this widens it to show the labels (see tablet-polish.css)
   const [railOpen, setRailOpen] = useState(false)
   const [theme, toggleTheme] = useTheme()
+
+  // Slide the navy circle from the previous bottom bar icon to the newly selected one
+  const bottomNavRef = useRef(null)
+  useLayoutEffect(() => {
+    const nav = bottomNavRef.current
+    const target = nav?.querySelector('.bottom-nav__item[aria-current="page"]')
+    if (!target) return undefined
+    const to = target.getBoundingClientRect()
+    if (!to.width) return undefined
+    const from = lastCircleX
+    lastCircleX = to.left
+    // Slide only within one group; moving to the other group just switches
+    const pill = [...nav.querySelectorAll('.bottom-nav__pill')].indexOf(target.parentElement)
+    const samePill = pill === lastCirclePill
+    lastCirclePill = pill
+    if (from === null || !samePill || from === to.left || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    // A copy of the selected button travels across; the real one stays hidden until it arrives
+    const base = nav.getBoundingClientRect()
+    const circle = target.cloneNode(true)
+    circle.setAttribute('aria-hidden', 'true')
+    circle.tabIndex = -1
+    Object.assign(circle.style, {
+      position: 'absolute', left: `${to.left - base.left - nav.clientLeft}px`, top: `${to.top - base.top - nav.clientTop}px`,
+      width: `${to.width}px`, height: `${to.height}px`, margin: '0', zIndex: '2', pointerEvents: 'none',
+    })
+    nav.appendChild(circle)
+    target.style.visibility = 'hidden'
+    const done = () => { circle.remove(); target.style.visibility = '' }
+    const slide = circle.animate(
+      [{ transform: `translateX(${from - to.left}px)` }, { transform: 'translateX(0)' }],
+      { duration: 320, easing: 'cubic-bezier(.3, .8, .3, 1)' },
+    )
+    slide.onfinish = done
+    return () => { slide.cancel(); done() }
+  }, [activeNav])
 
   // Sign-out confirmation dialog (built into the sidebar so it always shows on the app UI)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
@@ -286,9 +327,7 @@ export default function Sidebar() {
           aria-label="Open menu"
           aria-expanded={menuOpen}
         >
-          <span />
-          <span />
-          <span />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
         </button>
         <Link to={homePath} className="topbar__brand brand-link" onClick={closeMenus} aria-label="Go to dashboard">
           <BrandMark size="sm" />
@@ -301,17 +340,20 @@ export default function Sidebar() {
         <div className="sidebar-overlay" onClick={() => setMenuOpen(false)} />
       )}
 
-      {railOpen && <div className="sidebar-rail-scrim" onClick={() => setRailOpen(false)} />}
-
-      <div className={`sidebar${menuOpen ? ' sidebar--open' : ''}${railOpen ? ' sidebar--rail-open' : ''}`} onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd}>
+      {/* Close arrow sits outside the drawer so it can overlap its edge without being clipped */}
+      {menuOpen && (
         <button type="button"
           className="sidebar__close"
           onClick={() => setMenuOpen(false)}
           aria-label="Close menu"
         >
-          <Icon name="close" />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
+      )}
 
+      {railOpen && <div className="sidebar-rail-scrim" onClick={() => setRailOpen(false)} />}
+
+      <div className={`sidebar${menuOpen ? ' sidebar--open' : ''}${railOpen ? ' sidebar--rail-open' : ''}`} onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd}>
         <div className="sidebar__brand">
           <Link to={homePath} className="sidebar__brand-row brand-link" onClick={closeMenus} aria-label="Go to dashboard">
             <BrandMark size="md" />
@@ -322,9 +364,11 @@ export default function Sidebar() {
 
         {/* Main navigation links */}
         <nav className="sidebar__nav">
-          {navItems.map(({ id, icon, label, shortLabel }) => (
+          {navItems.map(({ id, icon, label, shortLabel, group }, i) => (
+            <Fragment key={id}>
+              {/* Section heading above the first visible item of each group */}
+              {group && group !== navItems[i - 1]?.group && <p className="sidebar__group">{group}</p>}
             <Link
-              key={id}
               to={pathFor(id)}
               className={`nav-item${isActive(id) ? ' active' : ''}`}
               aria-current={isActive(id) ? 'page' : undefined}
@@ -334,6 +378,7 @@ export default function Sidebar() {
               <span className="nav-item__icon"><Icon name={icon} /></span>
               {shortLabel ? <FitLabel full={label} short={shortLabel} /> : <span className="nav-item__label">{label}</span>}
             </Link>
+            </Fragment>
           ))}
         </nav>
 
@@ -473,7 +518,7 @@ export default function Sidebar() {
 
       {!isAdmin && (
         <>
-          <nav className="bottom-nav" aria-label="Primary">
+          <nav ref={bottomNavRef} className="bottom-nav" aria-label="Primary">
             <div className="bottom-nav__pill">
               {BOTTOM_LEFT.map(({ id, icon, label }) => (
                 <Link key={id} to={pathFor(id)} onClick={closeMenus}

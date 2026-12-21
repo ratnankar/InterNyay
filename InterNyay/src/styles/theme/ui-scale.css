@@ -14,3 +14,14 @@
      before the laptop scaling instead of squeezing in an extra column */
   .clients-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
 }
+
+/* Phones and small windows: everything is in rem, so the root size grows and shrinks smoothly with the screen width
+   (about 13.5px at 300px wide, 15px at 390px, 17px from 680px up to the 860px layout change) */
+@media screen and (max-width: 860px) {
+  html { font-size: clamp(0.84rem, 0.5625rem + 1.55vw, 1.0625rem); }
+
+  /* iPhone zooms the page when a field's text is under 16px */
+  @media (pointer: coarse) {
+    html body :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { font-size: max(16px, 1em); }
+  }
+}
