@@ -54,7 +54,7 @@ export default function Calendar() {
   // Limit that applies to the selected date, null when there is none
   const selectedLimit = hearingLimitFor(selectedStr)
 
-  // Mark or unmark a day as no-hearing; warn first if cases are already listed on it because they won't move automatically
+  // Mark or unmark a day as no-hearing; confirm first if cases are already listed on it
   async function toggleCross() {
     const listed = cases.filter(c => c.nextHearing === selectedStr).length
     if (!selectedIsCrossed && listed > 0) {
@@ -62,8 +62,7 @@ export default function Calendar() {
         title: 'Cross out this date?',
         message:
           `${listed} case${listed === 1 ? ' is' : 's are'} already listed for this date.\n\n` +
-          `Crossing it out will not move ${listed === 1 ? 'it' : 'them'} — you will need to give ` +
-          `${listed === 1 ? 'it' : 'each'} a new hearing date.`,
+          `${listed === 1 ? 'It stays' : 'They stay'} listed on this date.`,
         confirmLabel: 'Cross out anyway',
         danger: true,
       })
@@ -137,7 +136,7 @@ export default function Calendar() {
               key={day}
               className={cls}
               title={
-                isCrossed ? `No hearing on this date${noHearingReasons.get(ds) ? ` — ${noHearingReasons.get(ds)}` : ''}`
+                isCrossed ? `Crossed-out date${noHearingReasons.get(ds) ? ` — ${noHearingReasons.get(ds)}` : ''}`
                 : holiday ? `${holiday.label} — ${holidayCourtLabel(holiday)} holiday`
                 : hearingCount > 0 ? `${hearingCount} hearing${hearingCount === 1 ? '' : 's'}${dayLimit != null ? ` of ${dayLimit}${isFull ? ' — full' : ''}` : ''}`
                 : undefined
@@ -145,7 +144,7 @@ export default function Calendar() {
               type="button"
               aria-pressed={isSelected}
               aria-current={isToday ? 'date' : undefined}
-              aria-label={[d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }), isCrossed && 'no hearing', holiday && `${holiday.label} holiday`, hearingCount > 0 && `${hearingCount} hearing${hearingCount === 1 ? '' : 's'}`].filter(Boolean).join(', ')}
+              aria-label={[d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }), isCrossed && 'crossed out', holiday && `${holiday.label} holiday`, hearingCount > 0 && `${hearingCount} hearing${hearingCount === 1 ? '' : 's'}`].filter(Boolean).join(', ')}
               onClick={() => setCalendarDate(d)}
             >
               {day}
@@ -194,11 +193,11 @@ export default function Calendar() {
           onClick={() => setLimitOpen(true)}
           title="Set how many hearings can be listed on this date and on a usual day"
         >
-          Daily hearing limit{selectedIsCrossed ? ': 0' : selectedLimit != null ? `: ${selectedLimit}` : ''}
+          Daily hearing limit{selectedLimit != null ? `: ${selectedLimit}` : ''}
         </button>
         {selectedIsCrossed && (
           <p className="calendar__cross-note">
-            No hearing will be taken on this date.
+            This date is crossed out.
             {selectedReason && <> Reason: <span className="calendar__cross-reason">{selectedReason}</span></>}
             <button type="button" className="calendar__cross-edit" onClick={() => setReasonMode('edit')}>
               {selectedReason ? 'Edit reason' : 'Add reason'}

@@ -74,9 +74,8 @@ export function isSunday(dateStr) {
 
 // Returns an error message if a hearing can't be set on this date, otherwise an empty string
 // dayFullProblem (optional) is the app's check for a day that already holds its daily limit, it answers a message or ''
-export function hearingDateProblem(dateStr, noHearingDates, dayFullProblem) {
+export function hearingDateProblem(dateStr, dayFullProblem) {
   if (!dateStr) return ''
-  if (noHearingDates?.has(dateStr)) return 'This date is marked as a no-hearing date'
   return dayFullProblem ? dayFullProblem(dateStr) : ''
 }
 

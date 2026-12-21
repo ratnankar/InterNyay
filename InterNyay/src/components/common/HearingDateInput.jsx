@@ -39,8 +39,8 @@ export default function HearingDateInput({
 
   // Today's date as a formatted string
   const todayStr = formatDate(new Date())
-  // Message if the chosen date is not allowed (for example a crossed-out day); marks the field invalid
-  const problem = hearingDateProblem(value, noHearingDates, ds => dayFullProblem(ds, caseId))
+  // Message if the chosen date is not allowed (for example a full day); marks the field invalid
+  const problem = hearingDateProblem(value, ds => dayFullProblem(ds, caseId))
 
   // Position the popover under the field, or above it if there isn't room below, and keep it inside the window width
   function place() {
@@ -168,9 +168,8 @@ export default function HearingDateInput({
               const sunday = isSunday(ds)
               const crossed = noHearingDates.has(ds)
               // A day that already holds its daily limit; the limit can be raised from the dashboard calendar
-              const full = !crossed && ds !== value && isDayFull(ds, caseId)
-              const blocked = crossed || full
-
+              const full = ds !== value && isDayFull(ds, caseId)
+              
               const cls = [
                 'hdi__day',
                 ds === value ? 'hdi__day--selected' : '',
@@ -185,10 +184,10 @@ export default function HearingDateInput({
                   key={day}
                   type="button"
                   className={cls}
-                  disabled={blocked}
+                  disabled={full}
                   title={
-                    crossed ? `Marked as a no-hearing date${noHearingReasons?.get(ds) ? ` — ${noHearingReasons.get(ds)}` : ''}`
-                    : full ? `Full — ${hearingCountsByDate.get(ds) || 0} of ${hearingLimitFor(ds)} hearings`
+                    full ? `Full — ${hearingCountsByDate.get(ds) || 0} of ${hearingLimitFor(ds)} hearings`
+                    : crossed ? `Crossed-out date${noHearingReasons?.get(ds) ? ` — ${noHearingReasons.get(ds)}` : ''}`
                     : undefined
                   }
                   onClick={() => pick(ds)}
@@ -204,7 +203,7 @@ export default function HearingDateInput({
             })}
           </div>
 
-          <p className="hdi__legend">Crossed-out dates and full days can't be chosen.</p>
+          <p className="hdi__legend">Full days can't be chosen. Crossed-out dates can.</p>
         </div>,
         document.body
       )}

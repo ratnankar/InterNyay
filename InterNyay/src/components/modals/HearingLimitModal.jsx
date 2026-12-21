@@ -91,17 +91,16 @@ export default function HearingLimitModal({ dateStr, onClose }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // 0 crosses the date out; cases already listed on it do not move, so say so first
+  // 0 crosses the date out; cases already listed on it stay, so confirm first
   async function saveDateLimit(n) {
     if (n === 0 && !crossed) {
       const listed = cases.filter(c => c.nextHearing === dateStr).length
       if (listed > 0) {
         const ok = await confirmDialog({
-          title: 'Make this a no-hearing date?',
+          title: 'Cross out this date?',
           message:
             `${listed} case${listed === 1 ? ' is' : 's are'} already listed for this date.\n\n` +
-            `A limit of 0 will not move ${listed === 1 ? 'it' : 'them'} — you will need to give ` +
-            `${listed === 1 ? 'it' : 'each'} a new hearing date.`,
+            `${listed === 1 ? 'It stays' : 'They stay'} listed on this date.`,
           confirmLabel: 'Set 0 anyway',
           danger: true,
         })
@@ -140,7 +139,7 @@ export default function HearingLimitModal({ dateStr, onClose }) {
 
           <LimitEditor
             label="Limit for this date"
-            hint="Put 0 to make it a no-hearing date. Leave it empty to use the usual limit."
+            hint="Put 0 to cross out the date. Leave it empty to use the usual limit."
             value={ownLimit}
             min={0}
             placeholder={usual == null ? 'No limit' : `Usual (${usual})`}

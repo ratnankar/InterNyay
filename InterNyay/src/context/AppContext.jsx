@@ -480,7 +480,7 @@ export function AppProvider({ children }) {
       // Crossing a date out drops a limit that was set for it
       if (!wasMarked) fetchHearingLimits()
 
-      addToast(wasMarked ? 'Cross removed — hearings can be set on this date again' : 'Marked as a no-hearing date')
+      addToast(wasMarked ? 'Cross removed' : 'Marked as a no-hearing date')
       return true
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not update the calendar'), 'error')
@@ -2654,9 +2654,9 @@ export function AppProvider({ children }) {
 
     // Case before the update, used to detect hearing date and status changes
     const current = cases.find(c => c.id === id)
-    // Block hearing dates that fall on a Sunday or a no-hearing date
+    // Block hearing dates that fall on a day that is already full
     if (updates?.nextHearing && updates.nextHearing !== current?.nextHearing) {
-      const problem = hearingDateProblem(updates.nextHearing, noHearingDates, ds => dayFullProblem(ds, id))
+      const problem = hearingDateProblem(updates.nextHearing, ds => dayFullProblem(ds, id))
       if (problem) {
         addToast(`${problem} — pick another date`, 'error')
         return false
