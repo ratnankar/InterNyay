@@ -78,12 +78,10 @@
   .dashboard__side > .calendar { order: 2; }
   .dashboard__side > :not(.calendar) { order: 3; }
 }
-/* Tablet portrait: calendar and notifications side by side, hearings full width below */
+/* Tablet portrait: calendar, then hearings, then notifications */
 @media (min-width: 641px) and (max-width: 860px) {
-  .dashboard__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-  .dashboard__side > .calendar { order: 1; min-width: 0; }
-  .dashboard__side > :not(.calendar) { order: 2; min-width: 0; }
-  .dashboard__main { order: 3; grid-column: 1 / -1; }
+  .dashboard__side > .calendar { order: 1; }
+  .dashboard__main { order: 2; }
 }
 @media (min-width: 861px) and (max-width: 1199px) {
   .dashboard__grid { grid-template-columns: minmax(0, 1fr) 17.5rem; gap: 1.25rem; }

@@ -430,7 +430,7 @@
 }
 
 /* Desktop: no bell in the dashboard header (notifications are in the side panel and the sidebar); tablets and phones keep it */
-@media (min-width: 769px) {
+@media (min-width: 861px) {
   .dash-actions { display: none; }
 }
 
