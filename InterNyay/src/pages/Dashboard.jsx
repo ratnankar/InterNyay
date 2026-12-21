@@ -163,7 +163,6 @@ export default function Dashboard() {
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="scale" duotone /></div>
               <p className="empty-state__desc">No hearings scheduled for {dayWord(calendarDate).toLowerCase() || 'this date'}</p>
-              <Link to={navToPath('cases')} className="btn-outline">View cases</Link>
             </div>
           ) : null}
 
