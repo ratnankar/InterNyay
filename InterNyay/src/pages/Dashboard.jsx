@@ -2,6 +2,8 @@ import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { navToPath } from '../routes/paths'
+import useMediationsOn from '../hooks/useMediationsOn'
+import DashboardMediationHearing from '../components/mediation/DashboardMediationHearing'
 import Calendar from '../components/common/Calendar'
 import Notifications from '../components/common/Notifications'
 import CaseHearings from '../components/common/CaseHearings'
@@ -87,6 +89,7 @@ export default function Dashboard() {
   const myPlaces = useMyCourts()
   // Misc. applications listed on the selected date: their own cards, with the application's details
   const miscToday = useMiscHearingsOn(calendarDateKey)
+  const mediationsToday = useMediationsOn(calendarDateKey)
   // Cases and misc. applications of the day in one list: grouped by court, each court's cases first, then its applications
   const sortedRows = useMemo(() => {
     const rank = new Map()
@@ -95,17 +98,18 @@ export default function Dashboard() {
     const rows = [
       ...todayCases.map(c => ({ court: c.court || '', caseItem: c })),
       ...miscToday.map(a => ({ court: a.court || '', miscApp: a })),
+      ...mediationsToday.map(m => ({ court: m.court || '', mediation: m })),
     ]
     // Stable sort: the original order is kept inside each court
     return rows.sort((a, b) => {
       const byCourt = rankOf(a) - rankOf(b)
       return byCourt || a.court.localeCompare(b.court) || (a.caseItem ? 0 : 1) - (b.caseItem ? 0 : 1)
     })
-  }, [todayCases, miscToday, myPlaces])
+  }, [todayCases, miscToday, mediationsToday, myPlaces])
   // Court headings only help when the day has hearings at more than one court
   const showCourtHeadings = new Set(sortedRows.map(r => r.court)).size > 1
 
-  const hearingTotal = todayCases.length + miscToday.length
+  const hearingTotal = todayCases.length + miscToday.length + mediationsToday.length
 
   // Judge, cause list number and leave details for each hearing on the selected date
   const [hearingInfo, reloadHearingInfo] = useHearingLeave(calendarDate, todayCases)
@@ -182,6 +186,14 @@ export default function Dashboard() {
               : null
 
             // A misc. application sits in its own court, after that court's cases
+            if (row.mediation) {
+              return (
+                <Fragment key={`mediation-${row.mediation.id}`}>
+                  {heading}
+                  <DashboardMediationHearing mediation={row.mediation} dateKey={calendarDateKey} />
+                </Fragment>
+              )
+            }
             if (row.miscApp) {
               return (
                 <Fragment key={`misc-${row.miscApp.id}`}>
@@ -195,6 +207,7 @@ export default function Dashboard() {
             const c = row.caseItem
             // Judge and cause list details for this case, and whether its card is expanded
             const info = hearingInfo[c.id]
+            const causeListPast = isPastDate(calendarDateKey)
             const causeListNo = info?.causeListNo
             const hasCauseListNo = causeListNo != null && causeListNo !== ''
             const nature = caseNatureOf(c)
@@ -303,7 +316,7 @@ export default function Dashboard() {
                               Cause List No. {causeListNo}
                             </span>
                           )}
-                          {!isClosedCase(c) && (
+                          {!causeListPast && !isClosedCase(c) && (
                             <CauseListRefreshButton caseId={c.id} dateKey={calendarDateKey} onDone={reloadHearingInfo} hasNumber={hasCauseListNo} />
                           )}
                         </div>
@@ -344,7 +357,7 @@ export default function Dashboard() {
                       caseItem={c}
                       clients={clients}
                       hearing={{ causeListNo, judgeName: info?.judgeName, vcLink: info?.vcLink }}
-                      causeListAction={!isClosedCase(c)
+                      causeListAction={!causeListPast && !isClosedCase(c)
                         ? <CauseListRefreshButton caseId={c.id} dateKey={calendarDateKey} onDone={reloadHearingInfo} />
                         : null}
                       withLastHearing

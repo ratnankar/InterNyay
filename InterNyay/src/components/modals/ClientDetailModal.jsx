@@ -13,6 +13,7 @@ import Dropdown from '../common/Dropdown'
 import AvatarUpload from '../common/AvatarUpload'
 import ImageViewer from '../common/ImageViewer'
 import SeeMoreList from '../common/SeeMoreList'
+import ClientMiscSection from '../misc/ClientMiscSection'
 
 import Icon from '../common/Icon'
 import DocInfoButton from '../common/DocInfoButton'
@@ -459,6 +460,8 @@ export default function ClientDetailModal() {
               </SeeMoreList>
             </div>
           )}
+
+          {!isEditing && <ClientMiscSection clientId={cl.id} onOpen={close} />}
 
           {!isEditing && (() => {
             const generalDocs = (cl.documents || []).filter(d => !isEvidenceDocument(d))

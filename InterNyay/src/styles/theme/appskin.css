@@ -88,7 +88,7 @@ body { background: var(--sk-page); }
 .btn-outline--danger:hover:not(:disabled) { background: var(--color-critical); border-color: var(--color-critical); color: #fff; }
 
 /* Keyboard focus */
-:is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 0.125rem solid var(--color-gold); outline-offset: 0.125rem; }
+:is(button, a, input, select, textarea, [tabindex]:not(:where([tabindex="-1"]))):focus-visible { outline: 0.125rem solid var(--color-gold); outline-offset: 0.125rem; }
 
 .case-card, .client-card, .form-template-card, .judge-card, .notif-card, .qa-card, .qa-pd-card, .doc-group, .pricing-card, .stat-card, .todo-item, .exp-card {
   transition: transform .25s var(--ease-out), box-shadow .25s, border-color .25s;

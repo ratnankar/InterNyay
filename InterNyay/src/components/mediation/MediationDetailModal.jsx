@@ -42,7 +42,7 @@ function DocRow({ doc, disabled, onView, onDownload, onDelete }) {
   )
 }
 
-function HearingRow({ hearing: h, upcoming, disabled, onSave, onDelete }) {
+function HearingRow({ hearing: h, next, disabled, onSave, onDelete }) {
   const [draft, setDraft] = useState(null)
   const setField = patch => setDraft(d => ({ ...d, ...patch }))
 
@@ -54,47 +54,52 @@ function HearingRow({ hearing: h, upcoming, disabled, onSave, onDelete }) {
     if (await onSave(h, draft)) setDraft(null)
   }
 
-  if (draft) {
-    return (
-      <div className="mediation-hearing mediation-hearing--editing">
-        <div className="misc-grid">
-          <div>
-            <label className="form-label">Date<Req /></label>
-            <ClearableDateInput value={draft.date} onChange={e => setField({ date: e.target.value })} />
-          </div>
-          <div>
-            <label className="form-label">Time<Req /></label>
-            <input className="form-input" type="time" value={draft.time} onChange={e => setField({ time: e.target.value })} />
-          </div>
-          <div className="misc-grid__wide">
-            <label className="form-label">Mediator name</label>
-            <input aria-label="Mediator name" className="form-input" maxLength={255} autoComplete="off" value={draft.mediatorName} onChange={e => setField({ mediatorName: e.target.value })} />
-          </div>
-          <div className="misc-grid__wide">
-            <label className="form-label">Note</label>
-            <textarea aria-label="Note" className="form-input" rows={3} maxLength={2000} value={draft.note} onChange={e => setField({ note: e.target.value })} />
-          </div>
-        </div>
-        <div className="form-actions">
-          <button type="button" className="btn-outline" onClick={() => setDraft(null)} disabled={disabled}>Cancel</button>
-          <button type="button" className="btn-gold" onClick={save} disabled={disabled || !draft.date || !draft.time}>Save</button>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="mediation-hearing">
-      <div className="mediation-hearing__head">
-        <p className="mediation-hearing__when">{formatDateTime(h.date, h.time)}</p>
-        {upcoming && <span className="misc-status">Upcoming</span>}
-        <div className="mediation-hearing__actions">
-          <button type="button" className="btn-outline btn-outline--sm" onClick={startEdit} disabled={disabled} aria-label="Edit the hearing" title="Edit the hearing"><Icon name="edit" /></button>
-          <button type="button" className="btn-outline btn-outline--sm btn-outline--danger" onClick={() => onDelete(h)} disabled={disabled} aria-label="Delete the hearing" title="Delete the hearing"><Icon name="trash" /></button>
-        </div>
+    <div className="hearing-entry">
+      <div className="hearing-entry__date">
+        <span className="hearing-entry__date-text">{formatDateTime(h.date, h.time)}</span>
+        {next && <span className="hearing-entry__outcome">Next</span>}
       </div>
-      {h.mediatorName && <p className="mediation-hearing__line"><span className="mediation-hearing__label">Mediator</span>{h.mediatorName}</p>}
-      {h.note && <p className="mediation-hearing__note">{h.note}</p>}
+
+      <div className="hearing-entry__body">
+        {draft ? (
+          <>
+            <div className="hearing-entry__edit-row">
+              <label className="form-label">Hearing date<Req /></label>
+              <ClearableDateInput value={draft.date} onChange={e => setField({ date: e.target.value })} />
+            </div>
+            <div className="hearing-entry__edit-row">
+              <label className="form-label">Time<Req /></label>
+              <input aria-label="Time" className="form-input" type="time" value={draft.time} onChange={e => setField({ time: e.target.value })} />
+            </div>
+            <div className="hearing-entry__edit-row">
+              <label className="form-label">Mediator name</label>
+              <input aria-label="Mediator name" className="form-input" maxLength={255} autoComplete="off" value={draft.mediatorName} onChange={e => setField({ mediatorName: e.target.value })} />
+            </div>
+            <textarea aria-label="Note" className="form-input hearing-entry__note-input" rows={3} maxLength={2000} placeholder="Note for this hearing date…" value={draft.note} onChange={e => setField({ note: e.target.value })} />
+            <div className="hearing-entry__edit-actions">
+              <button type="button" className="btn-outline btn-outline--sm" onClick={() => setDraft(null)} disabled={disabled}>Cancel</button>
+              <button type="button" className="btn-gold btn-outline--sm" onClick={save} disabled={disabled || !draft.date || !draft.time}>Save</button>
+            </div>
+          </>
+        ) : (
+          <>
+            {h.mediatorName && <p className="hearing-entry__note">Mediator: {h.mediatorName}</p>}
+            <p className={`hearing-entry__note${h.note ? '' : ' hearing-entry__note--empty'}`}>{h.note || 'No note for this date'}</p>
+          </>
+        )}
+      </div>
+
+      {!draft && (
+        <div className="hearing-entry__actions">
+          <button type="button" className="btn-outline btn-outline--sm" onClick={startEdit} disabled={disabled} title="Edit this hearing">
+            <Icon name="edit" /> Edit
+          </button>
+          <button type="button" className="btn-icon btn-icon--danger" onClick={() => onDelete(h)} disabled={disabled} aria-label="Delete this hearing entry" title="Delete this hearing entry">
+            <Icon name="trash" />
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -110,6 +115,8 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
   const [outcome, setOutcome] = useState('')
   const [disposedOn, setDisposedOn] = useState(formatDate(new Date()))
   const [files, setFiles] = useState([])
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [documentsOpen, setDocumentsOpen] = useState(false)
 
   const disposed = isMediationDisposed(m)
   const today = formatDate(new Date())
@@ -283,27 +290,34 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
           </div>
 
           {!editDraft && (
-            <>
-              <div className="misc-details">
-                <div><p className="misc-details__label">Title</p><p>{m.title}</p></div>
-                <div><p className="misc-details__label">Case</p><p>{m.caseTitle || '—'}</p></div>
-                <div><p className="misc-details__label">Next mediation</p><p>{!disposed && m.hearingDate ? formatDateTime(m.hearingDate, m.hearingTime) : '—'}</p></div>
-                <div><p className="misc-details__label">Mediator</p><p>{m.mediatorName || '—'}</p></div>
-              </div>
-              <div className="mediation-toolbar">
+            <div className="misc-details">
+              <div><p className="misc-details__label">Title</p><p>{m.title || '—'}</p></div>
+              <div><p className="misc-details__label">Case title</p><p>{m.caseTitle || '—'}</p></div>
+              <div><p className="misc-details__label">Case number</p><p>{m.caseNo || '—'}</p></div>
+              <div><p className="misc-details__label">Client</p><p>{m.clientName || '—'}</p></div>
+              <div><p className="misc-details__label">Court</p><p>{m.court || '—'}</p></div>
+              <div><p className="misc-details__label">District</p><p>{m.district || '—'}</p></div>
+              <div><p className="misc-details__label">Next mediation</p><p>{!disposed && m.hearingDate ? formatDateTime(m.hearingDate, m.hearingTime) : '—'}</p></div>
+              <div><p className="misc-details__label">Mediator</p><p>{m.mediatorName || '—'}</p></div>
+              <div><p className="misc-details__label">Status</p><p>{[m.status, disposed && m.disposalOutcome].filter(Boolean).join(' — ') || '—'}</p></div>
+              {disposed && m.disposedOn && (
+                <div><p className="misc-details__label">Disposed off on</p><p>{formatDisplayDate(m.disposedOn)}</p></div>
+              )}
+              <div className="misc-details__action">
                 <button type="button" className="btn-outline btn-outline--sm" onClick={() => setEditDraft({ title: m.title, caseId: m.caseId ?? null })} disabled={!!busy}>
-                  <Icon name="edit" /> Edit
+                  <Icon name="edit" /> Edit details
                 </button>
               </div>
-            </>
+            </div>
           )}
 
           {editDraft && (
-            <div className="mediation-form">
-              <div>
+            <div className="misc-details misc-details--edit">
+              <div className="misc-grid__wide">
                 <label className="form-label">Title<Req /></label>
                 <input className="form-input" maxLength={255} autoComplete="off" value={editDraft.title} onChange={e => setEditDraft(d => ({ ...d, title: e.target.value }))} />
               </div>
+              <div className="misc-grid__wide">
               <CasePick
                 cases={cases}
                 selectedId={editDraft.caseId}
@@ -311,64 +325,17 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
                 onClear={() => setEditDraft(d => ({ ...d, caseId: null }))}
                 emptyText="You have no cases yet."
               />
-              <div className="form-actions">
+              </div>
+              <div className="misc-grid__wide form-actions">
                 <button type="button" className="btn-outline" onClick={() => setEditDraft(null)} disabled={!!busy}>Cancel</button>
                 <button type="button" className="btn-gold" onClick={saveEdit} disabled={!!busy}>{busy === 'edit' ? 'Saving…' : 'Save'}</button>
               </div>
             </div>
           )}
 
-          {!disposed && (
-            <div className="misc-section">
-              {!dateReached && (
-                <p className="doc-group__meta">
-                  The mediator name, next date and note can be added once the mediation date has come ({formatDateTime(m.hearingDate, m.hearingTime)}).
-                </p>
-              )}
-
-              {dateReached && !update && (
-                <button type="button" className="btn-gold" onClick={() => setUpdate(emptyUpdate(m))}>
-                  {hasHeld ? 'Update after hearing' : 'Set next date'}
-                </button>
-              )}
-
-              {dateReached && update && (
-                <div className="misc-dispose">
-                  <p className="misc-docblock__title">{hasHeld ? `Mediation on ${formatDateTime(m.hearingDate, m.hearingTime)}` : 'Next mediation'}</p>
-                  <div className="misc-grid">
-                    {hasHeld && (
-                      <div className="misc-grid__wide">
-                        <label className="form-label">Mediator name</label>
-                        <input aria-label="Mediator name" className="form-input" maxLength={255} autoComplete="off" value={update.mediatorName} onChange={e => setUpdate(u => ({ ...u, mediatorName: e.target.value }))} />
-                      </div>
-                    )}
-                    <div>
-                      <label className="form-label">Next date</label>
-                      <ClearableDateInput aria-label="Next date" value={update.nextDate} onChange={e => setUpdate(u => ({ ...u, nextDate: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="form-label">Next time</label>
-                      <input aria-label="Next time" className="form-input" type="time" value={update.nextTime} onChange={e => setUpdate(u => ({ ...u, nextTime: e.target.value }))} />
-                    </div>
-                    {hasHeld && (
-                      <div className="misc-grid__wide">
-                        <label className="form-label">Note</label>
-                        <textarea aria-label="Note" className="form-input" rows={3} maxLength={2000} placeholder="What happened at this mediation…" value={update.note} onChange={e => setUpdate(u => ({ ...u, note: e.target.value }))} />
-                      </div>
-                    )}
-                  </div>
-                  <div className="form-actions">
-                    <button type="button" className="btn-outline" onClick={() => setUpdate(null)} disabled={!!busy}>Cancel</button>
-                    <button type="button" className="btn-gold" onClick={saveUpdate} disabled={!!busy}>{busy === 'update' ? 'Saving…' : 'Save'}</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
           <div className="misc-section">
             {!disposed && !disposing && (
-              <button type="button" className="btn-outline" onClick={() => setDisposing(true)} disabled={!!busy}>Mark as Disposed Off</button>
+              <button type="button" className="btn-gold" onClick={() => setDisposing(true)} disabled={!!busy}>Mark as Disposed Off</button>
             )}
 
             {!disposed && disposing && (
@@ -426,38 +393,89 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
           </div>
 
           <div className="misc-docblock">
-            <div className="misc-docblock__head">
-              <div>
-                <p className="misc-docblock__title">Hearing history{hearings.length > 0 ? ` (${hearings.length})` : ''}</p>
-                <p className="doc-group__meta">Every date of this mediation with its mediator and note.</p>
+            <div className="hearing-history">
+              <div className="hearing-history__header">
+                <button type="button" className="hearing-history__toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen(v => !v)}>
+                  <span className={`hearing-history__caret${historyOpen ? ' hearing-history__caret--open' : ''}`}>▸</span>
+                  Hearing History{hearings.length > 0 ? ` (${hearings.length})` : ''}
+                </button>
+                {!disposed && (
+                  <div className="hearing-history__actions">
+                    <div className="hearing-history__next">
+                      <span className="hearing-history__next-label">Next Hearing</span>
+                      <strong className="hearing-history__next-date">{m.hearingDate ? formatDateTime(m.hearingDate, m.hearingTime) : '—'}</strong>
+                      {dateReached && (
+                        <button type="button" className="btn-outline btn-outline--sm" onClick={() => setUpdate(emptyUpdate(m))} disabled={!!busy}>
+                          <Icon name="edit" /> {hasHeld ? 'Update' : 'Add date'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-            {hearings.length === 0 && <p className="doc-group__evidence-empty"><Icon name="inbox" /> No hearings yet.</p>}
-            <div className="mediation-hearings">
-              {hearings.map(h => (
+
+              {!disposed && !dateReached && (
+                <p className="doc-group__meta">You can update this after the mediation date.</p>
+              )}
+
+              {!disposed && dateReached && update && (
+                <div className="misc-dispose">
+                  <p className="misc-docblock__title">{hasHeld ? `Mediation on ${formatDateTime(m.hearingDate, m.hearingTime)}` : 'Next mediation'}</p>
+                  <div className="misc-grid">
+                    {hasHeld && (
+                      <div className="misc-grid__wide">
+                        <label className="form-label">Mediator name</label>
+                        <input aria-label="Mediator name" className="form-input" maxLength={255} autoComplete="off" value={update.mediatorName} onChange={e => setUpdate(u => ({ ...u, mediatorName: e.target.value }))} />
+                      </div>
+                    )}
+                    <div>
+                      <label className="form-label">Next date</label>
+                      <ClearableDateInput aria-label="Next date" value={update.nextDate} onChange={e => setUpdate(u => ({ ...u, nextDate: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label className="form-label">Next time</label>
+                      <input aria-label="Next time" className="form-input" type="time" value={update.nextTime} onChange={e => setUpdate(u => ({ ...u, nextTime: e.target.value }))} />
+                    </div>
+                    {hasHeld && (
+                      <div className="misc-grid__wide">
+                        <label className="form-label">Note</label>
+                        <textarea aria-label="Note" className="form-input" rows={3} maxLength={2000} placeholder="What happened at this mediation…" value={update.note} onChange={e => setUpdate(u => ({ ...u, note: e.target.value }))} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="form-actions">
+                    <button type="button" className="btn-outline" onClick={() => setUpdate(null)} disabled={!!busy}>Cancel</button>
+                    <button type="button" className="btn-gold" onClick={saveUpdate} disabled={!!busy}>{busy === 'update' ? 'Saving…' : 'Save'}</button>
+                  </div>
+                </div>
+              )}
+
+              {historyOpen && (hearings.length === 0 ? (
+                <p className="hearing-history__empty">No hearing dates recorded yet.</p>
+              ) : hearings.map(h => (
                 <HearingRow
                   key={h.id}
                   hearing={h}
-                  upcoming={!disposed && h.date === m.hearingDate}
+                  next={!disposed && h.date === m.hearingDate}
                   disabled={!!busy}
                   onSave={saveHearing}
                   onDelete={removeHearing}
                 />
-              ))}
+              )))}
             </div>
           </div>
 
           <div className="misc-docblock">
             <div className="misc-docblock__head">
-              <div>
-                <p className="misc-docblock__title">Documents{documents.length > 0 ? ` (${documents.length})` : ''}</p>
-                <p className="doc-group__meta">Settlement agreement, failure report or any other paper of the mediation.</p>
-              </div>
+              <button type="button" className="hearing-history__toggle" aria-expanded={documentsOpen} onClick={() => setDocumentsOpen(v => !v)}>
+                <span className={`hearing-history__caret${documentsOpen ? ' hearing-history__caret--open' : ''}`}>▸</span>
+                Documents{documents.length > 0 ? ` (${documents.length})` : ''}
+              </button>
               <input type="file" id="mediation-documents" className="u-hidden" multiple onChange={uploadDocuments} />
               <label htmlFor="mediation-documents" className="btn-outline btn-outline--sm"><Icon name="folder" /> {busy === 'upload' ? 'Uploading…' : 'Add documents'}</label>
             </div>
-            {documents.length === 0 && <p className="doc-group__evidence-empty"><Icon name="inbox" /> No documents uploaded yet.</p>}
-            {documents.map(d => (
+            {documentsOpen && documents.length === 0 && <p className="doc-group__evidence-empty"><Icon name="inbox" /> No documents uploaded yet.</p>}
+            {documentsOpen && documents.map(d => (
               <DocRow
                 key={d.id}
                 doc={d}

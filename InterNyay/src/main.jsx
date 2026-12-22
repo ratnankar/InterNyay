@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import router from './router'
 import { reloadOnce } from './utils/chunkError'
+import { watchForUpdates } from './utils/appUpdate'
 import './styles/base/fonts.css'
 import './index.css'
 import { stackTables } from './utils/stackTables'
@@ -36,3 +37,4 @@ mobileKeyboard()
 touchStrips()
 swipeDismiss()
 springPopups()
+if (import.meta.env.PROD) watchForUpdates()

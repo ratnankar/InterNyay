@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
 import { MEDIATION_DISPOSED, MEDIATION_FAILED, MEDIATION_PENDING, MEDIATION_SETTLED } from '../../constants/data'
@@ -50,6 +51,17 @@ export default function MediationsView({ showAdd, setShowAdd }) {
   const [outcome, setOutcome] = usePersistedState('mediation_outcome', '', OUTCOME_FILTERS.map(([v]) => v))
   const [counts, setCounts] = useState(null)
   const [opened, setOpened] = useState(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const wantedId = location.state?.mediationId
+
+  useEffect(() => {
+    if (!wantedId) return
+    api.mediations.get(wantedId)
+      .then(setOpened)
+      .catch(e => addToast(getErrorMessage(e, 'Could not open the mediation'), 'error'))
+    navigate(location.pathname, { replace: true, state: null })
+  }, [wantedId])
 
   const chipsRef = useRef(null)
   const subChipsRef = useRef(null)

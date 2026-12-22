@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { navToPath } from '../../routes/paths'
 import { caseCourtParts, roomLabel } from '../../constants/courts'
-import { formatDisplayDate } from '../../utils/dateUtils'
+import { formatDisplayDate, isPastDate } from '../../utils/dateUtils'
 import Icon from '../common/Icon'
 import CauseListRefreshButton from '../common/CauseListRefreshButton'
 import { useApp } from '../../context/AppContext'
@@ -20,8 +20,11 @@ export default function DashboardMiscHearing({ app, dateKey, caseItem }) {
   const heard = disposed || app.hearingDate !== dateKey
   // An application with its own CNR is a case of its own, so its cause list number can be looked up like a case's (only for
   // the date it is still listed for)
-  const canLookUpCauseList = !!app.portalSynced && !heard
-  const hasCauseListNo = app.causeListNo != null && app.listingDate === dateKey
+  const past = isPastDate(dateKey)
+  const canLookUpCauseList = !!app.portalSynced && !heard && !past
+  const causeListNo = (app.hearings || []).find(h => h.date === dateKey)?.causeListNo
+    ?? (app.listingDate === dateKey ? app.causeListNo : null)
+  const hasCauseListNo = causeListNo != null
   const { district, court } = caseCourtParts({ court: app.court, district: app.district })
   const dash = v => (v === '' || v == null ? '—' : v)
   // Same table as the case's details: label and value, two pairs to a row
@@ -30,7 +33,7 @@ export default function DashboardMiscHearing({ app, dateKey, caseItem }) {
     ['Status', disposed && app.disposalOutcome ? `${app.status} - ${app.disposalOutcome}` : app.status],
     ['Case', app.caseTitle],
     ['Case No', app.caseNo],
-    ...(app.portalSynced ? [['CNR No', app.cnrNo], ['Cause List No', hasCauseListNo ? app.causeListNo : '']] : []),
+    ...(app.portalSynced ? [['CNR No', app.cnrNo], ['Cause List No', hasCauseListNo ? causeListNo : '']] : []),
     ['Client', app.clientName],
     ['Court', court],
     ['District', district],
@@ -60,7 +63,7 @@ export default function DashboardMiscHearing({ app, dateKey, caseItem }) {
           {!open && (
             <div className="hearing-row__chips">
               {(caseItem?.courtNo || app.courtNo) && <span className="hearing-row__court-no" title="Court number">Court No. {caseItem?.courtNo || app.courtNo}</span>}
-              {app.portalSynced && hasCauseListNo && <span className="hearing-row__cause-list-no" title="Serial number in the cause list">Cause List No. {app.causeListNo}</span>}
+              {app.portalSynced && hasCauseListNo && <span className="hearing-row__cause-list-no" title="Serial number in the cause list">Cause List No. {causeListNo}</span>}
               {canLookUpCauseList && (
                 <CauseListRefreshButton caseId={app.caseId} dateKey={dateKey} hasNumber={hasCauseListNo} onDone={() => bumpHearings(app.caseId)} />
               )}

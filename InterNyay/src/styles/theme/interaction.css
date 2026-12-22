@@ -47,3 +47,5 @@
    Judge, client and avatar photos already sit in fixed-size frames. The captcha images from eCourts did not. */
 .relay__image { min-height: 3rem; min-width: 7rem; object-fit: contain; }
 .cnr-captcha__img { min-width: 7rem; object-fit: contain; }
+
+:is(.modal, .drawer, .imp-notif__card)[tabindex="-1"]:focus-visible { outline: none; }

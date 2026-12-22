@@ -301,12 +301,17 @@ export default function MiscApplications() {
   const [view, setView] = usePersistedState('misc_view', 'applications', MISC_VIEWS)
   const [showAdd, setShowAdd] = useState(false)
   const openRequested = !!location.state?.openId
+  const mediationRequested = location.state?.mediationId
 
   useEffect(() => {
     if (openRequested) setView('applications')
   }, [openRequested, setView])
 
-  const current = openRequested ? 'applications' : view
+  useEffect(() => {
+    if (mediationRequested) setView('mediations')
+  }, [mediationRequested, setView])
+
+  const current = openRequested ? 'applications' : mediationRequested ? 'mediations' : view
   const mediations = current === 'mediations'
 
   function changeView(next) {

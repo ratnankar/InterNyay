@@ -26,7 +26,7 @@ function redirectRules() {
   ].join('\n')
 }
 
-function siteFiles(siteUrl) {
+function siteFiles(siteUrl, buildId) {
   return {
     name: 'internyay-site-files',
     transformIndexHtml: html => html.replaceAll('__SITE_URL__', siteUrl),
@@ -44,6 +44,7 @@ function siteFiles(siteUrl) {
         '</urlset>',
         '',
       ].join('\n')
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: buildId }) })
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots })
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap })
       this.emitFile({ type: 'asset', fileName: '_redirects', source: redirectRules() })
@@ -68,14 +69,20 @@ export default defineConfig(({ mode }) => {
     }
   }
   const siteUrl = (env.VITE_SITE_URL || 'http://localhost:5173').replace(/\/+$/, '')
+  const buildId = Date.now().toString(36)
   return {
+    define: { __BUILD_ID__: JSON.stringify(buildId) },
     plugins: [
       react(),
-      siteFiles(siteUrl),
+      siteFiles(siteUrl, buildId),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: false,
         manifest: false,
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,woff2,svg,webp,png}'],
           globIgnores: ['**/pdf.worker*'],
           navigateFallback: '/index.html',

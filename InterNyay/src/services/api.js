@@ -450,6 +450,7 @@ export const miscApplications = {
   // Totals for the filter chips: { all, pending, disposed, allowed, disallowed }
   counts:  ()         => get('/misc-applications/counts'),
   get:     (id)       => get(`/misc-applications/${id}`),
+  forClient: (clientId) => get(`/misc-applications/by-client/${clientId}`),
   // Applications that have a hearing on a date (yyyy-MM-dd), for the dashboard
   onDate:  (date)     => get('/misc-applications/on', { params: { date } }),
   // How many hearing dates the applications of each case have (caseId -> count)
@@ -484,6 +485,7 @@ export const mediations = {
   list:    (params)   => get('/mediations', { params }),
   counts:  ()         => get('/mediations/counts'),
   get:     (id)       => get(`/mediations/${id}`),
+  onDate:  (date)     => get('/mediations/on', { params: { date } }),
   create:  (body)     => post('/mediations', { body }),
   update:  (id, body) => put(`/mediations/${id}`, { body }),
   remove:  (id)       => del(`/mediations/${id}`),

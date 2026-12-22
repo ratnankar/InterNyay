@@ -20,6 +20,7 @@ import { holidayCourtClass, holidayCourtLabel } from '../constants/holidays'
 import { leavesByDate } from '../utils/leaveCounts'
 import ModalPortal from '../components/common/ModalPortal'
 import useSessionState from '../hooks/useSessionState'
+import { sessionStore } from '../utils/sessionStore'
 import usePersistedState from '../hooks/usePersistedState'
 import { nameSearchMatches } from '../utils/judgeMatch'
 
@@ -442,31 +443,37 @@ function LeaveCalendar({ leaves, holidays, onSelectJudge, todayList, upcomingLis
 function JudgesOnLeaveBody({ onSelectJudge }) {
   // Selected court and district, search text, loaded data, loading and error state, and the judge shown in the popup
   const { court, setCourt, district, setDistrict, ready } = useCourtSelection('judges_leave')
-  const { holidays } = useApp()
+  const { holidays, currentUser } = useApp()
   const [query,      setQuery]      = useSessionState('judges_leave_query', '')
-  const [data,       setData]       = useState(null)
-  const [loading,    setLoading]    = useState(true)
-  const [error,      setError]      = useState(null)
+  const [result,     setResult]     = useState(null)
+  const [failure,    setFailure]    = useState(null)
   const [detail,     setDetail]     = useState(null)
   // 'current' shows today and upcoming leave, 'archive' shows the history of ended leave
   const [view,       setView]       = usePersistedState('judges_leave_view', 'current', ['current', 'archive'])
 
   // Load judges on leave for the selected court and district
-  const fetchData = useCallback(async (silent = false) => {
-    if (!silent) { setLoading(true); setError(null) }
+  const cacheKey = `${currentUser?.id ?? 'guest'}:judges_leave_data:${court}|${district}`
+  const data     = result?.key === cacheKey ? result.data : sessionStore.get(cacheKey) ?? null
+  const error    = !data && failure?.key === cacheKey ? failure.message : null
+  const loading  = !data && !error
+
+  const fetchData = useCallback(async () => {
+    setFailure(null)
     try {
-      const result = await api.quickAccess.getJudgesOnLeave({
+      const response = await api.quickAccess.getJudgesOnLeave({
         court:  court  !== 'All' ? court  : undefined,
         district:  district  !== 'All' ? district  : undefined,
       })
-      setData(result)
-    } catch (e) { if (!silent) setError(getErrorMessage(e, "We couldn't load the judges on leave. Please try again.")) }
-    finally { if (!silent) setLoading(false) }
-  }, [court, district])
+      sessionStore.set(cacheKey, response)
+      setResult({ key: cacheKey, data: response })
+    } catch (e) {
+      setFailure({ key: cacheKey, message: getErrorMessage(e, "We couldn't load the judges on leave. Please try again.") })
+    }
+  }, [court, district, cacheKey])
 
   // Reload whenever the court or district changes
   useEffect(() => { if (ready) fetchData() }, [fetchData, ready])
-  useEffect(() => onLiveRefresh(() => { if (ready) fetchData(true) }), [fetchData, ready])
+  useEffect(() => onLiveRefresh(() => { if (ready) fetchData() }), [fetchData, ready])
 
   // Check the search text against name, court, district and reason
   const matchesQuery = useCallback((j) => {
