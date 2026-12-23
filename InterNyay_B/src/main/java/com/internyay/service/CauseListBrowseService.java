@@ -45,6 +45,7 @@ public class CauseListBrowseService {
         private final DistrictSiteClient.Selection selection;
         private final LocalDate date;
         private final Instant created = Instant.now();
+        private volatile Instant used = Instant.now();
 
         private Pending(Long userId, SiteSession session, DistrictSiteClient.Selection selection, LocalDate date) {
             this.userId = userId;
@@ -57,6 +58,7 @@ public class CauseListBrowseService {
     private record Cached(Instant at, List<Choice> choices) {}
 
     private static final int MAX_OPEN_PER_USER = 3;
+    private static final Duration SITE_IDLE = Duration.ofMinutes(3);
     private static final Duration LIST_TTL = Duration.ofMinutes(15);
 
     private final DistrictSiteClient site;
@@ -153,7 +155,7 @@ public class CauseListBrowseService {
     }
 
     public Step answer(Long userId, String id, String text) {
-        Pending held = owned(userId, id);
+        Pending held = live(userId, id);
         if (held == null) return expired();
         if (text == null || text.isBlank()) throw new IllegalArgumentException("Type the CAPTCHA shown");
 
@@ -166,11 +168,15 @@ public class CauseListBrowseService {
     }
 
     public Step refresh(Long userId, String id) {
-        Pending held = owned(userId, id);
+        Pending held = live(userId, id);
         if (held == null) return expired();
 
         synchronized (held) {
-            return captchaStep(id, captcha(id, held), "");
+            try {
+                return captchaStep(id, captcha(id, held), "");
+            } catch (IllegalArgumentException e) {
+                return expired();
+            }
         }
     }
 
@@ -251,6 +257,17 @@ public class CauseListBrowseService {
             if (p.created.isBefore(Instant.now().minus(ttl))) { open.remove(id); return null; }
             return p;
         }
+    }
+
+    private Pending live(Long userId, String id) {
+        Pending held = owned(userId, id);
+        if (held == null) return null;
+        if (held.used.isBefore(Instant.now().minus(SITE_IDLE))) {
+            forget(id);
+            return null;
+        }
+        held.used = Instant.now();
+        return held;
     }
 
     private void forget(String id) {

@@ -83,6 +83,14 @@ public class MediationService {
     }
 
     @Transactional(readOnly = true)
+    public List<MediationDto> onDate(Long userId, String date) {
+        LocalDate day = parseDate(date, "Date");
+        if (day == null) throw new IllegalArgumentException("Date is needed");
+        List<Mediation> rows = repo.findOnDate(userId, day);
+        return rows.stream().map(withDetails(rows)).toList();
+    }
+
+    @Transactional(readOnly = true)
     public MediationDto get(Long id, Long userId) {
         return toDto(findOwned(id, userId).getId());
     }

@@ -40,7 +40,7 @@ public class CaseSearchService {
     private record Cached(List<Option> options, Instant created) {}
 
     private static final String PAGE = "casestatus/index";
-    private static final Duration SESSION_LIFE = Duration.ofMinutes(10);
+    private static final Duration SESSION_LIFE = Duration.ofMinutes(3);
     private static final Duration OPTIONS_LIFE = Duration.ofHours(6);
     private static final int MAX_OPEN_PER_USER = 3;
     private static final int MAX_CACHED = 2000;
@@ -215,7 +215,12 @@ public class CaseSearchService {
 
     public Step refresh(Long userId, String id) {
         Held held = owned(userId, id);
-        return held == null ? expired() : new Step("CAPTCHA", id, image(id, held), "", List.of());
+        if (held == null) return expired();
+        try {
+            return new Step("CAPTCHA", id, image(id, held), "", List.of());
+        } catch (IllegalArgumentException e) {
+            return expired();
+        }
     }
 
     @Scheduled(fixedDelay = 300_000L, initialDelay = 300_000L)
@@ -271,6 +276,7 @@ public class CaseSearchService {
         if (lower.contains("captcha") || (message.isBlank() && body.contains("captcha_image"))) return null;
 
         forget(id);
+        if (sessionGone(lower)) return expired();
         if (lower.contains("not found") || lower.contains("no record")) {
             return new Step("DONE", id, null, "No case matches this search", List.of());
         }
@@ -279,6 +285,12 @@ public class CaseSearchService {
         throw new IllegalArgumentException(message.isBlank() || message.length() > 200
                 ? "eCourts did not return a result, try again"
                 : "eCourts: " + message);
+    }
+
+    static boolean sessionGone(String message) {
+        return message.contains("invalid request")
+                || (message.contains("session") && (message.contains("expired") || message.contains("timeout")
+                || message.contains("timed out")));
     }
 
     private PortalSession session(String state) throws IOException {
@@ -376,6 +388,8 @@ public class CaseSearchService {
                 open.remove(id);
                 return null;
             }
+            open.put(id, new Held(held.userId(), held.session(), held.route(), held.form(), held.captchaField(),
+                    Instant.now()));
             return held;
         }
     }

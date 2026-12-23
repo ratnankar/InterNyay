@@ -199,7 +199,8 @@ public class ChatService {
 
     public Result reply(ChatRequest request, ChatContext ctx, ChatStreamListener listener, boolean patient) {
         if (!isEnabled()) {
-            throw new ChatUnavailableException("The assistant is not set up yet. Ask your administrator to configure it.");
+            log.error("Assistant is not configured");
+            throw new ChatUnavailableException("The assistant isn't available right now. Please try again later or contact us.");
         }
 
         List<Object> messages = new ArrayList<>();
@@ -291,7 +292,7 @@ public class ChatService {
                 response = http.send(builder.build(), HttpResponse.BodyHandlers.ofLines());
             } catch (IOException e) {
                 log.error("Assistant model unreachable", e);
-                throw new ChatUnavailableException("The assistant's AI model could not be reached. Check that it is running and the server can connect to it.");
+                throw new ChatUnavailableException("The assistant isn't available right now. Please try again later or contact us.");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new ChatUnavailableException("The assistant was interrupted. Please try again.");
@@ -405,10 +406,12 @@ public class ChatService {
 
     private static ChatUnavailableException unavailableFor(int status) {
         if (status == 401 || status == 403) {
-            return new ChatUnavailableException("The assistant could not sign in to its AI model. Ask your administrator to check the API key.");
+            log.error("Assistant model rejected the API key, status {}", status);
+            return new ChatUnavailableException("The assistant isn't available right now. Please try again later or contact us.");
         }
         if (status == 404) {
-            return new ChatUnavailableException("The configured AI model or address was not found. Ask your administrator to check the model name and base URL.");
+            log.error("Assistant model or base URL not found, status {}", status);
+            return new ChatUnavailableException("The assistant isn't available right now. Please try again later or contact us.");
         }
         if (status == 429 || status == 503 || status == 529) {
             return new ChatUnavailableException("The assistant is busy right now. Please try again in a moment.");

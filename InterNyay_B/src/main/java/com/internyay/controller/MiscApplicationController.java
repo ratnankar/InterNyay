@@ -35,6 +35,11 @@ public class MiscApplicationController {
         return ResponseEntity.ok(service.list(auth.currentUserId(), status, outcome, caseId, search, page, Math.min(size, 100)));
     }
 
+    @GetMapping("/by-client/{clientId}")
+    public ResponseEntity<java.util.List<MiscApplicationDto>> forClient(@PathVariable Long clientId) {
+        return ResponseEntity.ok(service.forClient(auth.currentUserId(), clientId));
+    }
+
     // Totals for the filter chips (all, pending, disposed off, allowed, disallowed)
     @GetMapping("/counts")
     public ResponseEntity<Map<String, Long>> counts() {

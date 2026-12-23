@@ -41,6 +41,11 @@ public class MediationController {
         return ResponseEntity.ok(service.counts(auth.currentUserId()));
     }
 
+    @GetMapping("/on")
+    public ResponseEntity<java.util.List<MediationDto>> onDate(@RequestParam String date) {
+        return ResponseEntity.ok(service.onDate(auth.currentUserId(), date));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<MediationDto> get(@PathVariable Long id) {
         return ResponseEntity.ok(service.get(id, auth.currentUserId()));

@@ -53,6 +53,20 @@ public interface MiscApplicationRepository extends JpaRepository<MiscApplication
         """)
     Page<MiscApplication> findByFilters(Long userId, String status, String outcome, Long caseId, String search, Pageable pageable);
 
+    @Query("""
+        SELECT a FROM MiscApplication a
+        JOIN FETCH a.legalCase c
+        JOIN FETCH c.courtPlace
+        LEFT JOIN FETCH c.client cl
+        WHERE a.user.id = :userId
+        AND (cl.id = :clientId
+             OR EXISTS (SELECT 1 FROM c.additionalClients ac WHERE ac.id = :clientId)
+             OR EXISTS (SELECT 1 FROM Case lc LEFT JOIN lc.additionalClients lac
+                        WHERE lc.id = a.linkedCaseId AND (lc.client.id = :clientId OR lac.id = :clientId)))
+        ORDER BY a.createdAt DESC, a.id DESC
+        """)
+    List<MiscApplication> findForClient(Long userId, Long clientId);
+
     // Applications that have a hearing on a date (the next one or one of the earlier ones), with case, court and client
     @Query("""
         SELECT a FROM MiscApplication a

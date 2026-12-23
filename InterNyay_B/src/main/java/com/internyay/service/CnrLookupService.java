@@ -59,6 +59,7 @@ public class CnrLookupService {
         private final String cnr;
         private final PortalSession session;
         private final Instant created = Instant.now();
+        private volatile Instant used = Instant.now();
         private volatile ParsedCase parsed;
         private volatile boolean cancelled;
 
@@ -71,6 +72,7 @@ public class CnrLookupService {
 
     // How many lookups one advocate can keep open at once (the oldest is dropped)
     private static final int MAX_OPEN_PER_USER = 3;
+    private static final Duration PORTAL_IDLE = Duration.ofMinutes(3);
 
     private final DistrictPortalClient portal;
     private final CaptchaSolverClient solver;
@@ -149,7 +151,7 @@ public class CnrLookupService {
     // Sends the typed CAPTCHA. A wrong one gives a new image; the right one gives the case
     public Step answer(Long userId, String sessionId, String captcha) {
 
-        Pending held = owned(userId, sessionId);
+        Pending held = live(userId, sessionId);
         if (held == null) return expired();
         if (captcha == null || captcha.isBlank()) throw new IllegalArgumentException("Type the CAPTCHA shown");
 
@@ -206,9 +208,13 @@ public class CnrLookupService {
 
     // A new CAPTCHA image for the same session
     public Step refresh(Long userId, String sessionId) {
-        Pending held = owned(userId, sessionId);
+        Pending held = live(userId, sessionId);
         if (held == null) return expired();
-        return nextCaptcha(sessionId, held, "");
+        try {
+            return nextCaptcha(sessionId, held, "");
+        } catch (IllegalArgumentException e) {
+            return expired();
+        }
     }
 
     // ---- saving the case ----------------------------------------------------------------------------------------
@@ -277,6 +283,8 @@ public class CnrLookupService {
     private Step conclude(String id, Pending held, SubmitResult result) {
         if (result.html() == null) {
             forget(id);
+            if (CaseSearchService.sessionGone(String.valueOf(result.message()).toLowerCase(java.util.Locale.ROOT)))
+                return expired();
             // The portal's own "could not reach the court's server" answer says nothing about whether the case exists
             if (serverDown(result.message()))
                 throw new IllegalArgumentException("eCourts could not connect to the court's server for this CNR just now. Try again after some time");
@@ -350,6 +358,17 @@ public class CnrLookupService {
             if (p.created.isBefore(Instant.now().minus(ttl))) { open.remove(id); p.cancelled = true; return null; }
             return p;
         }
+    }
+
+    private Pending live(Long userId, String id) {
+        Pending held = owned(userId, id);
+        if (held == null) return null;
+        if (held.used.isBefore(Instant.now().minus(PORTAL_IDLE))) {
+            forget(id);
+            return null;
+        }
+        held.used = Instant.now();
+        return held;
     }
 
     private void forget(String id) {

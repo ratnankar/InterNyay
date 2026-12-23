@@ -58,6 +58,12 @@ public class MiscApplicationService {
         return rows.map(withDetails(rows.getContent()));
     }
 
+    @Transactional(readOnly = true)
+    public List<MiscApplicationDto> forClient(Long userId, Long clientId) {
+        List<MiscApplication> rows = repo.findForClient(userId, clientId);
+        return rows.stream().map(withDetails(rows)).toList();
+    }
+
     // Totals for the filter chips: all, pending, disposed off, and the disposed ones that were allowed or disallowed
     @Transactional(readOnly = true)
     public Map<String, Long> counts(Long userId) {
@@ -169,6 +175,7 @@ public class MiscApplicationService {
                 .map(h -> {
                     HearingDto order = HearingDto.from(h);
                     return MiscHearingDto.builder().id(h.getId()).date(h.getDate().toString()).note(h.getNotes())
+                            .causeListNo(h.getCauseListNo())
                             .orderDocId(order.getOrderDocId()).orderDocName(order.getOrderDocName())
                             .orderOnEcourts(order.isOrderOnEcourts()).orderDue(order.isOrderDue())
                             .noOrderOnRecord(order.isNoOrderOnRecord())

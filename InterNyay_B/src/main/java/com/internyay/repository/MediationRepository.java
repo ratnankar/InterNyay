@@ -54,6 +54,17 @@ public interface MediationRepository extends JpaRepository<Mediation, Long> {
     Optional<Mediation> findWithCaseById(Long id);
 
     @Query("""
+        SELECT m FROM Mediation m
+        LEFT JOIN FETCH m.legalCase c
+        LEFT JOIN FETCH c.courtPlace
+        LEFT JOIN FETCH c.client
+        WHERE m.user.id = :userId
+        AND EXISTS (SELECT 1 FROM MediationHearing h WHERE h.mediationId = m.id AND h.hearingDate = :date)
+        ORDER BY m.id
+        """)
+    List<Mediation> findOnDate(Long userId, java.time.LocalDate date);
+
+    @Query("""
         SELECT m.status, m.disposalOutcome, COUNT(m) FROM Mediation m
         WHERE m.user.id = :userId
         GROUP BY m.status, m.disposalOutcome
