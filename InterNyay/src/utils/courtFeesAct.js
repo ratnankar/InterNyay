@@ -64,15 +64,15 @@ export const DEFAULT_CONFIG = {
   jurisdictions: [
     { key: 'delhi', label: 'Delhi & Chandigarh', scale: 'adValoremDelhi', notes: [
       'Delhi & Chandigarh table. Above ₹4,00,000 the fee increases by ₹48.80 for every ₹5,000 or part thereof.',
-      'The source table prints ₹4,442.60 for ₹2,15,000; the series pattern gives ₹4,442.40, which is used here. Please verify against the official table.',
+      'For ₹2,15,000 the amount used here is ₹4,442.40, which may differ from the printed schedule. Please verify with the official table.',
     ] },
     { key: 'haryana', label: 'Haryana', scale: 'adValoremHaryana', notes: [
       'Haryana table. Above ₹75,00,000 the fee increases by ₹25 for every ₹5,000 or part thereof.',
-      'The source carries an editor\'s note that the Haryana Gazette notification of 10-9-2009 printed ₹500 in the table, probably a typing error. Please verify with the registry.',
+      'The Haryana Gazette notification of 10-9-2009 printed ₹500 in one table entry, which appears to be a printing error. Please verify with the court registry.',
     ] },
     { key: 'up', label: 'Uttar Pradesh & Uttarakhand', scale: 'adValoremUP', notes: [
       'Uttar Pradesh & Uttarakhand table. Above ₹30,000 the fee increases by ₹37.50 for every ₹500 or part thereof.',
-      'The source table prints ₹2,180.00 for ₹23,500; the series pattern gives ₹2,170.00, which is used here. Please verify against the official table.',
+      'For ₹23,500 the amount used here is ₹2,170.00, which may differ from the printed schedule. Please verify with the official table.',
     ] },
     { key: 'central', label: 'Other States (Central Act, 1870)', scale: 'adValorem', notes: [
       'Central Act scale (Sch. I, Art. 1), for States without a table here. The ad valorem fee on a plaint or memorandum of appeal is capped at ₹3,000 (any value above ₹4,10,000 pays the maximum).',

@@ -7,7 +7,7 @@ import Icon from '../common/Icon'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { formatDate } from '../../utils/dateUtils'
 import CaptchaBox from './CaptchaBox'
-import { isFresh } from './freshness'
+import { isFresh, restartIfExpired } from './freshness'
 
 const KIND_LABEL = { civ: 'Civil', cri: 'Criminal' }
 const EMPTY = { district: '', complex: '', court: '' }
@@ -101,7 +101,7 @@ export default function CauseListSearch({ onViewCase }) {
     setBusy(true)
     setProblem('')
     try {
-      let answer = await call()
+      let answer = await restartIfExpired(await call(), () => api.causeSearch.search(job.current.query))
       while (id === job.current.id) {
         if (answer.status === 'CAPTCHA') { setCaptcha(answer); break }
         setCaptcha(null)

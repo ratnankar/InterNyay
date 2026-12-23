@@ -148,6 +148,8 @@
 
 @import './styles/components/hearing-link.css';
 
+@import './styles/pages/legal.css';
+
 /* Scale the whole interface up on large screens (laptops at 1920px, 2K/4K monitors) */
 @import './styles/theme/ui-scale.css';
 
@@ -171,3 +173,5 @@
 
 /* Chip rows scroll sideways everywhere and run edge to edge on phones. Keep last */
 @import './styles/responsive/chip-scroll.css';
+
+@import './styles/theme/performance.css';

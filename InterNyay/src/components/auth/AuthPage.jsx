@@ -612,7 +612,12 @@ export default function AuthPage({ onBack }) {
               : <>Registering a company or organisation? <Link to={CORPORATE_AUTH_PATHS[authPage] || CORPORATE_AUTH_PATHS.login}>Corporate {authPage === 'register' ? 'registration' : 'sign in'}</Link></>}
           </p>
         )}
-        <p className="auth-footer-note">Secured & Encrypted</p>
+        <p className="auth-footer-note">
+          {authPage === 'register' ? 'By creating an account you agree to our ' : ''}
+          <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a>
+          {authPage === 'register' ? ' and ' : ' · '}
+          <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
+        </p>
       </div>
 
       {/* Asks a new Google sign-up for the details Google does not give (mobile number, plus the advocate code for associates) in its own window */}

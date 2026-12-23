@@ -371,7 +371,7 @@ export default function ChatWidget() {
             {/* Shown when the AI model isn't configured on the server */}
             {enabled === false && (
               <div className="chat__notice">
-                The assistant is not set up on this server yet. Ask your administrator to configure the AI model.
+                The assistant isn't available right now. Please try again later or contact us.
               </div>
             )}
 

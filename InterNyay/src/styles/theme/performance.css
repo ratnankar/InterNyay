@@ -1,0 +1,35 @@
+.app-main { background-attachment: scroll; }
+
+.app-main :is(.list-toolbar, .todo-filter-bar, .doc-filter-bar, .search-card, .admin__toolbar).is-stuck::after {
+  background-image: none;
+  background-attachment: scroll;
+}
+
+.overlay,
+.sidebar-rail-scrim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.auth-page,
+.auth-page::before,
+.auth-page::after { animation: none; }
+
+@media (pointer: coarse), (max-width: 860px) {
+  :root { --material: #fff; }
+  html[data-theme="dark"] { --material: #161d29; }
+
+  .topbar::before,
+  .bottom-nav::before,
+  .topbar::after,
+  .bottom-nav::after,
+  .sidebar__user-menu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .sidebar__user-menu { background: #0e2246; }
+
+  .auth-page::before,
+  .auth-page::after { display: none; }
+}

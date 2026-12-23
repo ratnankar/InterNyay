@@ -88,7 +88,7 @@ function NextHearingForm({ caseItem: c }) {
               Days that already have their daily limit of hearings can't be chosen.
               {isJuvenileBoardCase(c)
                 ? ' A Juvenile Justice Board has no cause list number fetched from eCourts.'
-                : ' Changing the date clears the Cause List No., which is fetched again automatically at 6 PM the evening before the new date.'}
+                : ' Changing the date clears the Cause List No., which is fetched again automatically the evening before the new date.'}
             </p>
           </div>
 

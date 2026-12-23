@@ -1,0 +1,6 @@
+.data-note { margin: 0.25rem 0 0.5rem; font-size: 0.75rem; color: var(--sk-muted, #64748b); }
+.legal { min-height: 100vh; padding: 1.5rem 1rem; background: #f4f6f9; }
+.legal__card { max-width: 46rem; margin: 0 auto; padding: 1.5rem; background: #fff; border-radius: 1rem; line-height: 1.65; color: #1e293b; }
+.legal__card h2 { margin: 1.5rem 0 0.25rem; font-size: 1.1rem; }
+.legal__card a { color: #8a6a10; font-weight: 600; }
+.lx-footer__legal a { color: inherit; }

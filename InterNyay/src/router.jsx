@@ -9,6 +9,7 @@
 //   /forms/fill/:formId       form-fill screen that opens in its own window (no sidebar)
 //   /admin  /admin/:tab  /admin/profile    admin sign-in and console, one URL per tab (administrators only)
 //   anything else             "page not found" (also for visitors who are signed out)
+import LegalPage from './pages/LegalPage'
 import { createBrowserRouter, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import App from './App'
 import PageGate from './routes/PageGate'
@@ -66,6 +67,8 @@ const routes = [
     children: [
       { path: '/', element: <RootIndex /> },
       { path: 'home', element: <Navigate to="/" replace /> },
+      { path: 'terms',   element: <LegalPage />, handle: { title: 'Terms of Service' } },
+      { path: 'privacy', element: <LegalPage />, handle: { title: 'Privacy Policy' } },
       // Renamed pages: the old address keeps working (bookmarks, emails), and the guards still apply to the new one
       ...Object.entries(NAV_SLUGS).map(([oldPath, slug]) => ({ path: oldPath, element: <LegacyRedirect to={`/${slug}`} /> })),
 

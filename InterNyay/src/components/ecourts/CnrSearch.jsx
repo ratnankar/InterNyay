@@ -9,7 +9,7 @@ import Icon from '../common/Icon'
 import CopyButton from '../common/CopyButton'
 import PdfViewerModal from '../common/PdfViewerModal'
 import CaptchaBox from './CaptchaBox'
-import { isFresh } from './freshness'
+import { isFresh, restartIfExpired } from './freshness'
 
 const cleanCnr = text => String(text || '').toUpperCase().replace(/[\s-]/g, '')
 
@@ -38,6 +38,7 @@ export default function CnrSearch({ picked, onBack }) {
   const [fetching, setFetching] = useState(null)
   const [fileName, setFileName] = useState('')
   const latest = useRef(0)
+  const restart = useRef(null)
 
   function show(answer) {
     if (answer.status === 'DONE') { setResult({ ...answer, at: Date.now() }); setCaptcha(null); setProblem('') }
@@ -50,7 +51,7 @@ export default function CnrSearch({ picked, onBack }) {
     setBusy(true)
     setProblem('')
     try {
-      const answer = await call()
+      const answer = await restartIfExpired(await call(), restart.current)
       if (id === latest.current) show(answer)
     } catch (e) {
       if (id === latest.current) { setCaptcha(null); setProblem(getErrorMessage(e, 'Could not read the case from eCourts')) }
@@ -64,7 +65,8 @@ export default function CnrSearch({ picked, onBack }) {
     setResult(null)
     setCaptcha(null)
     if (!/^[A-Z0-9]{16}$/.test(clean)) { latest.current++; setBusy(false); setProblem('Enter the 16-character CNR number'); return }
-    run(() => api.cases.cnrStart(clean, true))
+    restart.current = () => api.cases.cnrStart(clean, true)
+    run(restart.current)
   }
 
   // A remembered result whose eCourts session has expired is dropped, the typed CNR stays
@@ -105,6 +107,7 @@ export default function CnrSearch({ picked, onBack }) {
       await viewer.open(() => api.cases.cnrOrder(result.sessionId, o.index), orderTitle(o))
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not open the order'), 'error')
+      if (/expired/i.test(e.message)) search(detail.cnr)
     } finally {
       setFetching(null)
     }
@@ -123,6 +126,7 @@ export default function CnrSearch({ picked, onBack }) {
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not download the order'), 'error')
+      if (/expired/i.test(e.message)) search(detail.cnr)
     } finally {
       setFetching(null)
     }

@@ -16,14 +16,14 @@ const HERO_CHECKS = [
 // Four things InterNyay does that an advocate notices first, shown in the strip under the hero
 const STRIP = [
   { icon: 'folder', title: 'Cases linked to eCourts',  text: 'Status, dates and orders read from eCourts' },
-  { icon: 'court',  title: 'Cause list numbers',       text: 'Fetched for tomorrow\'s hearings at 6 PM' },
+  { icon: 'court',  title: 'Cause list numbers',       text: 'Fetched automatically for tomorrow\'s hearings' },
   { icon: 'chat',   title: 'WhatsApp reminders',       text: 'Hearing and payment reminders to your clients' },
   { icon: 'search', title: 'AI assistant',             text: 'Ask questions about your own records' },
 ]
 
 // Points listed next to the cause list spotlight
 const CAUSE_LIST_POINTS = [
-  'Fetched automatically at 6 PM for tomorrow\'s hearings',
+  'Fetched automatically for tomorrow\'s hearings',
   'Court number, judge and cause list number on every hearing card',
   'Judges on leave are flagged before you travel',
   'Works for cases linked to eCourts with a CNR number',
@@ -57,7 +57,7 @@ const FAQS = [
   { q: 'Where do hearing dates and orders come from?',
     a: 'InterNyay reads a case\'s status, next date, past hearing dates and order files from eCourts. You can still enter or correct dates yourself, and orders you upload by hand are kept with the hearing.' },
   { q: 'How do cause list numbers work?',
-    a: 'Every evening at 6 PM, InterNyay fetches the cause list numbers for tomorrow\'s hearings of your CNR-linked cases. They appear on the dashboard hearing card next to the court number and judge.' },
+    a: 'InterNyay automatically fetches the cause list numbers for tomorrow\'s hearings of your CNR-linked cases. They appear on the dashboard hearing card next to the court number and judge.' },
   { q: 'Who receives the WhatsApp reminders?',
     a: 'Your clients. A hearing reminder goes to every client on the case who has a WhatsApp number saved, 1 or 2 days before the hearing, and you can switch it on or off per case. You can also send a payment reminder when fees are pending. WhatsApp reminders are part of the plans that include them, and payment reminders also need a plan with fees and transactions.' },
   { q: 'Do my associates need their own subscription?',
@@ -775,6 +775,8 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
         <div className="lx-wrap lx-footer__legal">
           <span>© {new Date().getFullYear()} InterNyay. All rights reserved.</span>
+          <span>InterNyay is not affiliated with any court or eCourts.</span>
+          <span><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a></span>
         </div>
       </footer>
     </div>

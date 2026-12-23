@@ -8,7 +8,7 @@ import useEcourtOptions from '../../hooks/useEcourtOptions'
 import { DEFAULT_STATE, ECOURT_STATES } from '../../constants/ecourtStates'
 import CaptchaBox from './CaptchaBox'
 import CaseResults from './CaseResults'
-import { isFresh } from './freshness'
+import { isFresh, restartIfExpired } from './freshness'
 
 const EMPTY_FIELDS = {
   name: '', number: '', year: '', caseType: '', policeStation: '', act: '', section: '', status: 'Pending',
@@ -43,6 +43,7 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
   const [captcha, setCaptcha] = useState(null)
   const [result, setResult] = useSessionState('ecs.status.result', null)
   const latest = useRef(0)
+  const restart = useRef(null)
 
   const { state, district, complex, establishment } = place
   const [, establishmentCodes = '', establishmentFlag = ''] = complex.split('@')
@@ -95,7 +96,7 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
     setBusy(true)
     setProblem('')
     try {
-      const answer = await call()
+      const answer = await restartIfExpired(await call(), restart.current)
       if (id !== latest.current) return
       if (answer.status === 'CAPTCHA') setCaptcha(answer)
       else {
@@ -121,7 +122,9 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
       return
     }
     reset()
-    run(() => api.caseSearch.search({ type: mode, ...location, fields }))
+    const query = { type: mode, ...location, fields }
+    restart.current = () => api.caseSearch.search(query)
+    run(restart.current)
   }
 
   const input = (name, label, props = {}) => (

@@ -37,7 +37,6 @@ const tween = (el, from, to, config, write, done) => {
 }
 
 const clear = el => {
-  el.style.filter = ''
   el.style.translate = ''
   el.style.scale = ''
   el.style.opacity = ''
@@ -63,7 +62,6 @@ function enter(el) {
     const rise = menu ? 0 : 12
     const from = menu ? 0.94 : 0.95
     tween(el, 0, 1, menu ? ENTER : SHEET, (_, p) => {
-      if (menu) el.style.filter = `blur(${(1 - p) * 4}px)`
       el.style.opacity = String(Math.min(Math.max(p * 1.6, 0), 1))
       el.style.scale = String(from + (1 - from) * p)
       el.style.translate = `0 ${rise * (1 - p)}px`
@@ -105,7 +103,6 @@ function exitMenu(node, parent, next) {
   tween(node, 0, 1, EXIT, (_, p) => {
     node.style.opacity = String(1 - p)
     node.style.scale = String(1 - 0.04 * p)
-    node.style.filter = `blur(${p * 3}px)`
   }, () => node.remove())
   setTimeout(() => node.remove(), 400)
 }
