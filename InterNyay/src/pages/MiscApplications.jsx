@@ -242,7 +242,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
                     </span>
                   </div>
 
-                  <h3 className="case-card__title">{a.applicationType}</h3>
+                  <h3 className="case-card__title"><span>{a.applicationType}</span></h3>
 
                   <MiscSummaryFields app={a} />
                 </div>

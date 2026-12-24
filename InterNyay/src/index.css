@@ -175,3 +175,6 @@
 @import './styles/responsive/chip-scroll.css';
 
 @import './styles/theme/performance.css';
+
+/* Sidebar highlight colour, and the hearing card look on case cards */
+@import './styles/theme/menu-and-case-rows.css';

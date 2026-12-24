@@ -108,7 +108,6 @@ export default function CauseListSearch({ onViewCase }) {
         if (answer.status !== 'DONE') { setProblem(answer.message || 'This session expired, search again'); break }
         const done = { at: Date.now(), court: courtName, kind: job.current.query.kind, auto: job.current.auto, message: answer.message, sections: answer.sections || [] }
         setLists(all => [...all, done])
-        if (job.current.auto && done.sections.some(sec => sec.rows.length > 0)) job.current.queue = []
         const next = job.current.queue.shift()
         if (!next) break
         job.current.query = { ...job.current.query, kind: next }
@@ -127,7 +126,7 @@ export default function CauseListSearch({ onViewCase }) {
     if (!pick.district || !pick.complex || !pick.court || !date) { setProblem('Choose the district, court complex, court and date'); return }
     reset()
     const likely = CRIMINAL_COURT.test(courtName || '') ? ['cri', 'civ'] : ['civ', 'cri']
-    const [first, ...queue] = kind === 'civ' || kind === 'cri' ? [kind] : kind === 'auto' ? likely : ['civ', 'cri']
+    const [first, ...queue] = kind === 'civ' || kind === 'cri' ? [kind] : likely
     job.current.auto = kind === 'auto'
     job.current.query = { ...pick, date, kind: first }
     job.current.queue = queue

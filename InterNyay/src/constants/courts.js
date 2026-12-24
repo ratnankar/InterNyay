@@ -1,3 +1,4 @@
+import { sessionStore } from '../utils/sessionStore'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import api from '../services/api'
 import { onLiveRefresh } from '../utils/liveRefresh'
@@ -175,13 +176,15 @@ const selectionKey = scope => {
   try { id = JSON.parse(localStorage.getItem('internyay_user') || 'null')?.id ?? 'guest' } catch { /* keep guest */ }
   return `internyay_pref_${id}_court_selection_${scope}`
 }
-function readSelection(scope) {
+function readSelection(scope, untilReload) {
+  if (untilReload) return sessionStore.get(selectionKey(scope)) || null
   try {
     const v = JSON.parse(localStorage.getItem(selectionKey(scope)) || 'null')
     return v && typeof v.court === 'string' && typeof v.district === 'string' ? v : null
   } catch { return null }
 }
-function writeSelection(scope, court, district) {
+function writeSelection(scope, court, district, untilReload) {
+  if (untilReload) { sessionStore.set(selectionKey(scope), { court, district }); return }
   try { localStorage.setItem(selectionKey(scope), JSON.stringify({ court, district })) } catch { /* storage unavailable */ }
 }
 // A remembered pick is only used while that court (and district) is still in the court table
@@ -200,38 +203,45 @@ function selectionStillValid(sel, table) {
 // known, so a page loads its data once. Once the user presses a court button themselves their choice stays.
 // `scope` names the page, so each page remembers its own pick. setCourt / setDistrict take a second argument:
 // pass false to move the filter without remembering it (e.g. a jump from another page)
-export function useCourtSelection(scope = 'default') {
+// untilReload: the pick is kept only while the app stays open (moving between pages); a reload, a new visit or a
+// sign-out starts on the preferred court again
+export function useCourtSelection(scope = 'default', { untilReload = false } = {}) {
   const table = useCourts()
   const prefs = useCourtPreferences()
   const ready = table.loaded && prefs.loaded
   const start = useMemo(() => startPlace(table, prefs), [table, prefs])
 
-  const [court, setCourtState] = useState(start.court)
-  const [district, setDistrictState] = useState(start.district)
+  // The very first frame already shows the remembered pick, so coming back to a page never flashes the preferred court first
+  const [first] = useState(() => {
+    const saved = readSelection(scope, untilReload)
+    return selectionStillValid(saved, table) ? saved : start
+  })
+  const [court, setCourtState] = useState(first.court)
+  const [district, setDistrictState] = useState(first.district)
   const picked = useRef(false)
-  const current = useRef({ court: start.court, district: start.district })
+  const current = useRef({ court: first.court, district: first.district })
 
   useEffect(() => {
     if (!ready || picked.current) return
-    const saved = readSelection(scope)
+    const saved = readSelection(scope, untilReload)
     const place = selectionStillValid(saved, table) ? saved : start
     current.current = { court: place.court, district: place.district }
     setCourtState(place.court)
     setDistrictState(place.district)
-  }, [ready, scope, table, start])
+  }, [ready, scope, table, start, untilReload])
 
   const setCourt = useCallback((c, remember = true) => {
     picked.current = true
     current.current = { ...current.current, court: c }
     setCourtState(c)
-    if (remember) writeSelection(scope, current.current.court, current.current.district)
-  }, [scope])
+    if (remember) writeSelection(scope, current.current.court, current.current.district, untilReload)
+  }, [scope, untilReload])
   const setDistrict = useCallback((d, remember = true) => {
     picked.current = true
     current.current = { ...current.current, district: d }
     setDistrictState(d)
-    if (remember) writeSelection(scope, current.current.court, current.current.district)
-  }, [scope])
+    if (remember) writeSelection(scope, current.current.court, current.current.district, untilReload)
+  }, [scope, untilReload])
 
   return { court, setCourt, district, setDistrict, ready }
 }

@@ -59,9 +59,11 @@
 }
 
 /* ---------- Judges on Leave: court and district filters ---------- */
-/* The search bar stays in normal flow here: floating (sticky) it was pushed down over the court and district chips */
-.app-main .leave-page .list-toolbar { position: static; }
-.app-main .leave-page .list-toolbar::before, .app-main .leave-page .list-toolbar::after { display: none; }
+/* The search bar stays pinned like on other list pages. On phones and tablets it sits flush under the top bar, without
+   the usual gap: with the gap it was pushed down over the court and district chips. */
+@media (max-width: 860px) {
+  .app-main .leave-page .list-toolbar { top: calc(var(--sticky-top) - var(--sticky-gap)); }
+}
 
 .leave-filters { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; margin-bottom: 0.75rem; }
 .leave-filters__group { min-width: 0; }

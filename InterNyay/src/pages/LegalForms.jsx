@@ -6,6 +6,7 @@ import FormFillWindow from '../components/common/FormFillWindow'
 import { getFormFields } from '../utils/legalForms'
 
 import Icon from '../components/common/Icon'
+import SearchInput from '../components/common/SearchInput'
 import ErrorMessage from '../components/common/ErrorMessage'
 import { getErrorMessage } from '../utils/errorMessages'
 import ModalPortal from '../components/common/ModalPortal'
@@ -25,6 +26,13 @@ export default function LegalForms() {
 
   // Form currently open in the auto-fill window
   const [fillForm, setFillForm] = useState(null)
+
+  // Text typed in the search box
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLowerCase()
+  const shownForms = query
+    ? forms.filter(f => `${f.name || ''} ${f.description || ''}`.toLowerCase().includes(query))
+    : forms
 
   // Load the forms once on mount
   useEffect(() => { loadForms() }, [])
@@ -128,9 +136,26 @@ export default function LegalForms() {
         </div>
       )}
 
+      {/* Search box, kept in view while the page scrolls */}
+      {forms.length > 0 && (
+        <div className="list-toolbar">
+          <SearchInput
+            aria-label="Search legal forms"
+            placeholder="Search forms by name or description"
+            value={search}
+            onChange={setSearch}
+          />
+        </div>
+      )}
+
+      {/* Message when the search matches nothing */}
+      {forms.length > 0 && shownForms.length === 0 && (
+        <div className="u-empty-state" role="status">No forms match your search.</div>
+      )}
+
       {/* Grid with one card per form */}
       <div className="form-template-grid">
-        {forms.map(form => {
+        {shownForms.map(form => {
           // Auto fill is offered only for fillable forms that have fields
           const canAutoFill = form.fillable && getFormFields(form).length > 0
           const busyOpen = opening === form.id

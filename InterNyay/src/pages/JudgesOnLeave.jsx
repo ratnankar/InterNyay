@@ -442,7 +442,7 @@ function LeaveCalendar({ leaves, holidays, onSelectJudge, todayList, upcomingLis
 // List of judges on leave today and upcoming, with search and court filters
 function JudgesOnLeaveBody({ onSelectJudge }) {
   // Selected court and district, search text, loaded data, loading and error state, and the judge shown in the popup
-  const { court, setCourt, district, setDistrict, ready } = useCourtSelection('judges_leave')
+  const { court, setCourt, district, setDistrict, ready } = useCourtSelection('judges_leave', { untilReload: true })
   const { holidays, currentUser } = useApp()
   const [query,      setQuery]      = useSessionState('judges_leave_query', '')
   const [result,     setResult]     = useState(null)

@@ -27,7 +27,8 @@ export const ChoosePlan = lazyPage(() => import('../components/auth/ChoosePlan')
 export const ChooseCourts = lazyPage(() => import('../components/auth/ChooseCourts'))
 export const AppLayout = lazyPage(() => import('./AppLayout'))
 export const Dashboard = lazyPage(() => import('../pages/Dashboard'))
-export const Cases = lazyPage(() => import('../pages/Cases'))
+const loadCases = () => import('../pages/Cases')
+export const Cases = lazyPage(loadCases)
 export const EcourtsSearch = lazyPage(() => import('../pages/EcourtsSearch'))
 export const CorporateHub = lazyPage(() => import('../pages/CorporateHub'))
 export const AllottedCases = lazyPage(() => import('../pages/AllottedCases'))
@@ -48,3 +49,8 @@ export const Profile = lazyPage(() => import('../pages/Profile'))
 export const MyPlan = lazyPage(() => import('../pages/MyPlan'))
 export const Admin = lazyPage(() => import('../pages/Admin'))
 export const FillFormPage = lazyPage(() => import('../pages/FillFormPage'))
+
+// Fetches a page's file ahead of the click. A failure is ignored: opening the page tries again
+export function preloadPage(name) {
+  if (name === 'cases') loadCases().catch(() => {})
+}

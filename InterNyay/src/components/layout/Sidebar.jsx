@@ -8,6 +8,7 @@ import BrandMark from '../common/BrandMark'
 import Icon from '../common/Icon'
 import usePlanFeatures from '../../hooks/usePlanFeatures'
 import { useTheme } from '../../hooks/useTheme'
+import { preloadPage } from '../../routes/lazy'
 import { getAccounts, accountIdOf } from '../../utils/accounts'
 import FitLabel from '../common/FitLabel'
 import { MISC_APP_NAME } from '../../constants/data'
@@ -92,6 +93,11 @@ export default function Sidebar() {
   const [railOpen, setRailOpen] = useState(false)
   const [theme, toggleTheme] = useTheme()
 
+  // The clicked item lights up at once, before its page has been drawn (a long list such as Cases takes a moment)
+  const [pendingNav, setPendingNav] = useState(null)
+  useLayoutEffect(() => { setPendingNav(null) }, [activeNav])
+  const shownNav = pendingNav || activeNav
+
   // Slide the navy circle from the previous bottom bar icon to the newly selected one
   const bottomNavRef = useRef(null)
   useLayoutEffect(() => {
@@ -126,7 +132,7 @@ export default function Sidebar() {
     )
     slide.onfinish = done
     return () => { slide.cancel(); done() }
-  }, [activeNav])
+  }, [shownNav])
 
   // Sign-out confirmation dialog (built into the sidebar so it always shows on the app UI)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
@@ -273,7 +279,21 @@ export default function Sidebar() {
         return true
       })
   // The admin item stays highlighted except when the admin opens their own profile
-  const isActive = id => (id === 'admin' ? activeNav !== 'profile' : activeNav === id)
+  const isActive = id => (id === 'admin' ? shownNav !== 'profile' : shownNav === id)
+  // A plain click moves the highlight; Ctrl/Cmd/Shift clicks open a new tab, so the highlight stays
+  const pickNav = (e, id) => {
+    if (e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setPendingNav(id)
+    closeMenus()
+  }
+
+  // The Cases page file is fetched while the browser is idle, so the first click on it has nothing to download
+  useEffect(() => {
+    if (isAdmin) return undefined
+    const idle = window.requestIdleCallback || (fn => setTimeout(fn, 1500))
+    const cancel = window.cancelIdleCallback || clearTimeout
+    const handle = idle(() => preloadPage('cases'))
+    return () => cancel(handle)
+  }, [isAdmin])
 
   const name    = currentUser?.name    || ''
   const barNo   = String(currentUser?.barNo || '').trim()
@@ -373,7 +393,7 @@ export default function Sidebar() {
               className={`nav-item${isActive(id) ? ' active' : ''}`}
               aria-current={isActive(id) ? 'page' : undefined}
               title={label}
-              onClick={closeMenus}
+              onClick={e => pickNav(e, id)}
             >
               <span className="nav-item__icon"><Icon name={icon} /></span>
               {shortLabel ? <FitLabel full={label} short={shortLabel} /> : <span className="nav-item__label">{label}</span>}
@@ -521,9 +541,9 @@ export default function Sidebar() {
           <nav ref={bottomNavRef} className="bottom-nav" aria-label="Primary">
             <div className="bottom-nav__pill">
               {BOTTOM_LEFT.map(({ id, icon, label }) => (
-                <Link key={id} to={pathFor(id)} onClick={closeMenus}
+                <Link key={id} to={pathFor(id)} onClick={e => pickNav(e, id)}
                   className="bottom-nav__item" title={label} aria-label={label}
-                  aria-current={activeNav === id ? 'page' : undefined}>
+                  aria-current={shownNav === id ? 'page' : undefined}>
                   <span className="bottom-nav__icon"><Icon name={icon} /></span>
                   <span className="bottom-nav__label">{label}</span>
                 </Link>
@@ -531,16 +551,16 @@ export default function Sidebar() {
             </div>
             <div className="bottom-nav__pill">
               {BOTTOM_RIGHT.map(({ id, icon, label }) => (
-                <Link key={id} to={pathFor(id)} onClick={closeMenus}
+                <Link key={id} to={pathFor(id)} onClick={e => pickNav(e, id)}
                   className="bottom-nav__item" title={label} aria-label={label}
-                  aria-current={activeNav === id ? 'page' : undefined}>
+                  aria-current={shownNav === id ? 'page' : undefined}>
                   <span className="bottom-nav__icon"><Icon name={icon} /></span>
                   <span className="bottom-nav__label">{label}</span>
                 </Link>
               ))}
               <button type="button" className="bottom-nav__item" onClick={() => setMenuOpen(true)}
                 title="More" aria-label="More pages" aria-expanded={menuOpen}
-                aria-current={activeNav && !BOTTOM_ITEMS.some(i => i.id === activeNav) ? 'page' : undefined}>
+                aria-current={shownNav && !BOTTOM_ITEMS.some(i => i.id === shownNav) ? 'page' : undefined}>
                 <span className="bottom-nav__icon" aria-hidden="true">⋯</span>
                 <span className="bottom-nav__label">More</span>
               </button>

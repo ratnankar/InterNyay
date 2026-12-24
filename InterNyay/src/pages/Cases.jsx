@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { STATUS_COLORS, isClosedCase } from '../constants/data'
 import { caseWarnings } from '../utils/caseWarnings'
@@ -474,13 +474,22 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
 
   // Cards sit two per row. When the opened card is the right one of its pair, the card beside it
   // would leave an empty half row above the opened card, so that card moves down to follow it instead
+  // The page opens with only the first few cards (what fits on screen); the rest are added right after it has been
+  // painted, so clicking Cases in the menu answers straight away. An opened case is drawn at once, wherever it is
+  const [allDrawn, setAllDrawn] = useState(false)
+  useEffect(() => {
+    let timer = 0
+    const frame = requestAnimationFrame(() => { timer = setTimeout(() => startTransition(() => setAllDrawn(true)), 0) })
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer) }
+  }, [])
   const displayCases = useMemo(() => {
+    if (!allDrawn && !selectedCase) return visibleCases.slice(0, 6)
     const i = selectedCase ? visibleCases.findIndex(c => c.id === selectedCase.id) : -1
     if (i < 1 || i % 2 === 0) return visibleCases
     const list = visibleCases.slice()
     ;[list[i - 1], list[i]] = [list[i], list[i - 1]]
     return list
-  }, [visibleCases, selectedCase])
+  }, [visibleCases, selectedCase, allDrawn])
 
   // Sliding cards: when a card opens or closes (it takes the full row), the other cards glide to their new place.
   // Positions are noted just before the change, then each card animates from its old spot to the new one.
@@ -574,6 +583,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     // growing instead of jumping once it has finished
     const openEl = openCardId != null ? cardEls.current.get(openCardId) : null
     let scrolling = false
+    // While the cards move, the opening card is drawn above the others so none slides across its status and title
+    if (openEl) {
+      openEl.style.zIndex = '1'
+      setTimeout(() => { openEl.style.zIndex = '' }, timing.duration)
+    }
     if (openEl) {
       const delta = openEl.getBoundingClientRect().top - cardTargetTop(openEl)
       if (Math.abs(delta) > 4) { scrolling = true; (scrollBoxOf(openEl) || window).scrollBy({ top: delta, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }

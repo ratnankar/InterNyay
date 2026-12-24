@@ -126,5 +126,3 @@
   .case-list { grid-template-columns: minmax(0, 1fr); }
   .case-list > .case-card:not(.case-card--open) .case-summary-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* With a case open, the search bar no longer stays pinned above it */
-.app-main:has(.case-card--open) .list-toolbar { position: static; }

@@ -25,10 +25,6 @@
   border-radius: 0.8125rem;
 }
 
-.hearing-card--misc {
-  background: var(--color-surface-alt);
-}
-
 .hearing-card--expanded {
   padding: 0;
   background: var(--color-surface);

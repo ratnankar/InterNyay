@@ -71,7 +71,7 @@ export default function MediationCard({ mediation: m, onOpen }) {
             </span>
           </div>
 
-          <h3 className="case-card__title">{m.title}</h3>
+          <h3 className="case-card__title"><span>{m.title}</span></h3>
 
           <SummaryFields mediation={m} />
         </div>
