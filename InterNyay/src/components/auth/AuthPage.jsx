@@ -10,7 +10,7 @@ import GoogleSignupModal from './GoogleSignupModal'
 import ErrorMessage from '../common/ErrorMessage'
 import { getAccounts } from '../../utils/accounts'
 
-import BrandMark from '../common/BrandMark'
+import { BrandName, BrandLogo } from '../common/BrandMark'
 import Icon from '../common/Icon'
 import { enterKey } from '../../utils/enterKey'
 import { PASSWORD_HINT } from '../../utils/passwordPolicy'
@@ -133,6 +133,7 @@ export default function AuthPage({ onBack }) {
         <div className="auth-logo">
           <div className="auth-logo__row">
             {isAdminRoute ? (
+            <>
               <svg width="40" height="40" viewBox="0 0 36 36">
                 <path
                   d="M18 3 L31 8 V16 C31 25 25.5 31 18 33 C10.5 31 5 25 5 16 V8 Z"
@@ -141,16 +142,17 @@ export default function AuthPage({ onBack }) {
                 <path d="M12 17.5 L16.5 22 L25 12" fill="none" stroke="#e05252" strokeWidth="2.2"
                   strokeLinecap="round" strokeLinejoin="round" />
               </svg>
+              <BrandName size="lg" className="auth-logo__name" />
+            </>
             ) : (
-              <BrandMark size="lg" />
+              <BrandLogo size="lg" />
             )}
-            <span className="auth-logo__name">InterNyay</span>
           </div>
 
           {isAdminRoute ? (
             <div className="auth-admin-badge"><Icon name="lock" /> Restricted Access · Administrators Only</div>
-          ) : (
-            <p className="auth-logo__tagline">{isCorporateRoute ? 'Corporate Account' : 'Legal Practice Management'}</p>
+          ) : isCorporateRoute && (
+            <p className="auth-logo__tagline">Corporate Account</p>
           )}
         </div>
 

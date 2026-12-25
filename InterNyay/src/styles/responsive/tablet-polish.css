@@ -16,6 +16,7 @@
   }
   .sidebar__brand { margin-bottom: 0.75rem; }
   .sidebar__brand-row { justify-content: center; }
+  .sidebar:not(.sidebar--rail-open) .sidebar__brand-collapsed { display: block; }
   .sidebar:not(.sidebar--rail-open) .sidebar__brand-name,
   .sidebar:not(.sidebar--rail-open) .sidebar__brand-tag,
   .sidebar:not(.sidebar--rail-open) .nav-item__label,

@@ -1,0 +1,22 @@
+/* Logo mark and wordmark (components/common/BrandMark.jsx) */
+.brand-mark, .brand-word { display: inline-flex; flex: none; }
+.brand-mark img { height: 100%; width: auto; vertical-align: top; }
+/* The "y" tails hang below the baseline (the bottom fifth of the image). Moving down by half of that
+   centres the capital letters on the mark, as in the logo artwork. */
+.brand-word img { height: 100%; width: auto; transform: translateY(10%); }
+.brand-on-dark { display: none; }
+
+/* Full logo. It shrinks on very narrow screens instead of overflowing. */
+.brand-lockup { display: inline-flex; flex: none; max-width: 100%; }
+.brand-lockup img { height: 100%; width: auto; max-width: 100%; object-fit: contain; vertical-align: top; }
+/* The collapsed tablet rail shows only the mark */
+.sidebar .sidebar__brand-collapsed { display: none; }
+
+/* Dark surfaces: the white and gold version */
+:is(.sidebar, .auth-logo, .errpage__bar, .lx-footer, html[data-theme="dark"] .topbar) .brand-on-light { display: none; }
+:is(.sidebar, .auth-logo, .errpage__bar, .lx-footer, html[data-theme="dark"] .topbar) .brand-on-dark { display: block; }
+/* The sign-in logo inside a white card goes back to the navy version */
+.auth-card .auth-logo .brand-on-light { display: block; }
+.auth-card .auth-logo .brand-on-dark { display: none; }
+
+.lx .lx-phone__avatar .brand-mark { height: 70% !important; }

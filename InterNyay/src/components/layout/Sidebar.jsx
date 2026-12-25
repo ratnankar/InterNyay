@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
 
-import BrandMark from '../common/BrandMark'
+import BrandMark, { BrandLogo } from '../common/BrandMark'
 import Icon from '../common/Icon'
 import usePlanFeatures from '../../hooks/usePlanFeatures'
 import { useTheme } from '../../hooks/useTheme'
@@ -350,8 +350,7 @@ export default function Sidebar() {
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
         </button>
         <Link to={homePath} className="topbar__brand brand-link" onClick={closeMenus} aria-label="Go to dashboard">
-          <BrandMark size="sm" />
-          <span>InterNyay</span>
+          <BrandLogo size="sm" tagline={false} />
         </Link>
       </div>
 
@@ -376,10 +375,9 @@ export default function Sidebar() {
       <div className={`sidebar${menuOpen ? ' sidebar--open' : ''}${railOpen ? ' sidebar--rail-open' : ''}`} onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd}>
         <div className="sidebar__brand">
           <Link to={homePath} className="sidebar__brand-row brand-link" onClick={closeMenus} aria-label="Go to dashboard">
-            <BrandMark size="md" />
-            <span className="sidebar__brand-name">InterNyay</span>
+            <BrandMark size="md" className="sidebar__brand-collapsed" />
+            <BrandLogo size="side" className="sidebar__brand-name" />
           </Link>
-          <p className="sidebar__brand-tag">PRACTICE MANAGEMENT</p>
         </div>
 
         {/* Main navigation links */}

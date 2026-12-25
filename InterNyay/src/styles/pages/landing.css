@@ -508,12 +508,6 @@
 .lx .lx-live.is-live .lx-hero__cta .lp-btn--gold::after, .lx .lx-live.is-live .lx-cta__buttons .lp-btn--gold::after { animation: lx-sweep 4.6s ease-in-out 1.6s infinite; }
 
 /* ---------- Ticker ---------- */
-.lx .lx-marquee { overflow: hidden; padding: 0.95rem 0; background: var(--lx-mist); border-bottom: 1px solid var(--lx-line); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-.lx .lx-marquee__track { display: flex; width: max-content; animation: lx-marquee 42s linear infinite; }
-.lx .lx-marquee:hover .lx-marquee__track { animation-play-state: paused; }
-.lx .lx-marquee span { display: inline-flex; align-items: center; gap: 0.9rem; padding-right: 2.25rem; font-weight: 600; font-size: 0.95rem; color: var(--lx-blue); white-space: nowrap; }
-.lx .lx-marquee i { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--lx-gold); }
-@keyframes lx-marquee { to { transform: translateX(-50%); } }
 
 /* ---------- Section headings: gold rule draws itself ---------- */
 .lx .lx-head h2::after { content: ''; display: block; width: 0; height: 0.1875rem; margin: 0.9rem auto 0; border-radius: 0.1875rem; background: linear-gradient(90deg, #e6c870, #b08a2e); transition: width .8s cubic-bezier(.22, 1, .36, 1) .35s; }
@@ -632,10 +626,23 @@
   .lx .lx-notif, .lx .lx-toast, .lx .lx-typing, .lx .lx-orb { display: none; }
   .lx .lx-case { transform: none; }
   .lx .lx-await { opacity: 1; }
-  .lx .lx-marquee { -webkit-mask-image: none; mask-image: none; overflow-x: auto; }
   .lx .lx-head h2::after { width: 3.5rem; transition: none; }
   .lx .lx-shine { background: none; -webkit-text-fill-color: currentColor; color: #8a6a1c; }
 }
 
 /* ---------- Section links are real links (/#pricing): same look as the buttons they replaced ---------- */
 .lx :is(.lx-nav__links, .lx-menu, .lx-footer__col) a { text-decoration: none; cursor: pointer; display: inline-block; }
+
+/* Mobile apps and firms */
+.lx .lx-apps { background: var(--lx-mist); }
+.lx .lx-apps__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.lx .lx-app { display: flex; flex-direction: column; align-items: flex-start; gap: 0.875rem; padding: 1.75rem; background: #fff; border: 1px solid var(--lx-line); border-radius: 1rem; }
+.lx .lx-app h3 { font-size: 1.375rem; color: var(--lx-ink); }
+.lx .lx-app__links { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: auto; }
+.lx .lx-app__soon { font-size: 0.875rem; font-weight: 600; color: var(--lx-muted); }
+.lx .lx-firms { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; margin-top: 1.5rem; padding: 1.75rem; background: #fff; border: 1px solid var(--lx-line); border-radius: 1rem; }
+.lx .lx-firms > div:first-child { flex: 1 1 20rem; }
+.lx .lx-firms__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+@media (max-width: 760px) {
+  .lx .lx-apps__grid { grid-template-columns: minmax(0, 1fr); }
+}

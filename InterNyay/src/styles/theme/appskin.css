@@ -512,8 +512,8 @@ textarea {
 .topbar__brand { gap: 0.5rem; }
 .errpage__brand, .invoice__brand, .lx .lx-footer__logo { gap: 0.5rem; }
 .lx .lx-footer__logo { display: flex; }
-/* The tagline lines up under the wordmark: mark width (28px) + gap (8px) */
-.sidebar__brand-tag { padding-left: 2.25rem; }
+/* The tagline lines up under the wordmark: mark width (41px) + gap (8px) */
+.sidebar__brand-tag { padding-left: 3.05rem; }
 
 /* Admin tabs: always one row, never wrapping onto a second line. When the tabs do not all fit, the bar slides sideways
    (swipe, trackpad, Shift + wheel or the thin gold slider underneath). Doubled class names so this wins over the earlier rules and responsive/small-screen.css */

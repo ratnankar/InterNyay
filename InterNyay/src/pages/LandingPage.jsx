@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import api, { publicApi } from '../services/api'
 import PricingCards from '../components/common/PricingCards'
-import BrandMark from '../components/common/BrandMark'
+import BrandMark, { BrandLogo } from '../components/common/BrandMark'
 import Icon from '../components/common/Icon'
 import ScrollToTopButton from '../components/common/ScrollToTopButton'
+import { MOBILE_APPS } from '../constants/appLinks'
 import { getErrorMessage } from '../utils/errorMessages'
 
 // Short list under the hero buttons
@@ -37,7 +38,9 @@ const MORE = [
   { icon: 'beach',   title: 'Judges on leave', text: 'Daily judge-leave updates for the courts you appear in.' },
   { icon: 'note',    title: 'To-do list',     text: 'Tasks for you and your associates so nothing slips between hearings.' },
   { icon: 'receipt', title: 'Office expenses', text: 'Chamber expenses recorded alongside your fee income.' },
-  { icon: 'chat',    title: 'AI assistant',   text: 'Ask about your cases, hearings, fees and tasks in plain language. It reads, it never edits.' },
+  { icon: 'search',  title: 'eCourts search', text: 'Search a case by CNR, party, number, advocate, FIR or act, or read a district court’s cause list.' },
+  { icon: 'folders', title: 'Misc. applications', text: 'Bail and other applications with their own hearing dates, documents and result.' },
+  { icon: 'calendar', title: 'Attendance',    text: 'Mark who came in each day and see every associate’s month at a glance.' },
 ]
 
 // Trust section: practical safeguards the app really has
@@ -53,7 +56,7 @@ const FAQS = [
   { q: 'Who is InterNyay for?',
     a: 'Advocates practising in the Delhi District Courts, the Delhi High Court and the Supreme Court, and the associates who work with them, from a solo practice to a chamber with several juniors. It is built around how these courts work: CNR numbers, cause lists, court numbers, court holidays and the Court Fees Act.' },
   { q: 'Which courts does InterNyay cover?',
-    a: 'For now: the Delhi District Courts (Saket, Patiala House, Rouse Avenue, Tis Hazari, Rohini, Karkardooma and Dwarka), the Delhi High Court and the Supreme Court of India. Cases, hearings, clients, fees and documents are available for all three, and eCourts updates use the case\'s CNR number. Judges on leave, the bail and duty magistrate rosters, the police directory and the DRT and consumer commission jurisdiction lookup cover the Delhi District Courts and Delhi. Courts in other states are not covered yet.' },
+    a: 'For now: the Delhi District Courts (Saket, Patiala House, Rouse Avenue, Tis Hazari, Rohini, Karkardooma and Dwarka), the Delhi High Court and the Supreme Court of India. Cases, hearings, clients, fees and documents are available for all three, and eCourts updates use the case\'s CNR number. Judges on leave, the bail and duty magistrate rosters, the police directory and the DRT and consumer commission jurisdiction lookup cover the Delhi District Courts and Delhi. Judges on leave also covers Gurugram. Other courts are not covered yet.' },
   { q: 'Where do hearing dates and orders come from?',
     a: 'InterNyay reads a case\'s status, next date, past hearing dates and order files from eCourts. You can still enter or correct dates yourself, and orders you upload by hand are kept with the hearing.' },
   { q: 'How do cause list numbers work?',
@@ -65,7 +68,7 @@ const FAQS = [
   { q: 'Can the AI assistant change my cases?',
     a: 'No. It only reads. It answers questions about your own cases, hearings, fees, documents and tasks, plus directory data such as police stations and jurisdiction. It is part of the plans that include it.' },
   { q: 'Does it work on my phone?',
-    a: 'Yes. InterNyay runs in your phone\'s browser and adapts to the screen, so tomorrow\'s hearings are one tap away on the way to court.' },
+    a: 'Yes. InterNyay runs in your phone’s browser and adapts to the screen. There are also two companion apps, InterNyay Calendar and InterNyay Scan: see Mobile apps on this page.' },
   { q: 'How do I change my plan?',
     a: 'Open My Plan inside the app to see what your plan includes. Free plans switch instantly; for any other plan you send a request, or use the contact form on this page.' },
 ]
@@ -111,12 +114,6 @@ function SectionLink({ id, onGo, children }) {
   return <a href={href} onClick={onClick}>{children}</a>
 }
 
-// Words that scroll across the ticker under the hero (decorative)
-const TICKER = [
-  'Cases', 'Hearings', 'Cause lists', 'Clients', 'Fees & invoices', 'Documents', 'Legal forms',
-  'Court fee calculator', 'WhatsApp reminders', 'Court notifications', 'Judges on leave', 'Bail roster', 'Police directory', 'AI assistant',
-]
-
 // A number that counts up from zero the first time it scrolls into view (shows the final value at once when motion is reduced)
 function CountUp({ to, prefix = '', className }) {
   const ref = useRef(null)
@@ -153,6 +150,32 @@ function Points({ items }) {
         <li key={t}><Icon name="check" />{t}</li>
       ))}
     </ul>
+  )
+}
+
+// One mobile app with its store buttons, or a "coming soon" line while no link is set
+function AppCard({ app }) {
+  const { playStore, appStore, apk } = app.links
+  const links = [
+    playStore && { href: playStore, label: 'Get it on Google Play' },
+    !playStore && apk && { href: apk, label: 'Download for Android (APK)' },
+    appStore && { href: appStore, label: 'Download on the App Store' },
+  ].filter(Boolean)
+  // Platforms that have no link yet
+  const waiting = [!playStore && !apk && 'Android', !appStore && 'iPhone'].filter(Boolean)
+  return (
+    <article className="lx-app">
+      <span className="lx-more__icon"><Icon name={app.icon} /></span>
+      <h3>{app.name}</h3>
+      <p>{app.text}</p>
+      <Points items={app.points} />
+      <div className="lx-app__links">
+        {links.map(l => (
+          <a key={l.label} className="lp-btn lp-btn--gold" href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+        ))}
+        {waiting.length > 0 && <span className="lx-app__soon">{waiting.join(' and ')}: coming soon</span>}
+      </div>
+    </article>
   )
 }
 
@@ -301,11 +324,11 @@ export default function LandingPage({ onSignIn, onRegister }) {
       <header className={`lx-nav${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' is-menu' : ''}`}>
         <div className="lx-wrap lx-nav__row">
           <button type="button" className="lx-brand brand-link" onClick={scrollToTop} aria-label="InterNyay home">
-            <BrandMark size="md" />
-            <span>InterNyay</span>
+            <BrandLogo tagline={false} />
           </button>
           <nav className="lx-nav__links" aria-label="Sections">
             <SectionLink id="features" onGo={go}>Features</SectionLink>
+            <SectionLink id="apps" onGo={go}>Mobile apps</SectionLink>
             <SectionLink id="pricing" onGo={go}>Pricing</SectionLink>
             <SectionLink id="faq" onGo={go}>FAQ</SectionLink>
             <SectionLink id="contact" onGo={go}>Contact us</SectionLink>
@@ -324,6 +347,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
         {/* Phone menu */}
         <nav id="lx-menu" className={`lx-menu${menuOpen ? ' is-open' : ''}`} aria-label="Sections (menu)">
           <SectionLink id="features" onGo={go}>Features</SectionLink>
+          <SectionLink id="apps" onGo={go}>Mobile apps</SectionLink>
           <SectionLink id="pricing" onGo={go}>Pricing</SectionLink>
           <SectionLink id="faq" onGo={go}>FAQ</SectionLink>
           <SectionLink id="contact" onGo={go}>Contact us</SectionLink>
@@ -403,13 +427,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
               <div><strong>{s.title}</strong><span>{s.text}</span></div>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Ticker of what is inside (decorative, pauses on hover) */}
-      <section className="lx-marquee" aria-hidden="true">
-        <div className="lx-marquee__track">
-          {[...TICKER, ...TICKER].map((t, i) => <span key={i}><i />{t}</span>)}
         </div>
       </section>
 
@@ -531,7 +548,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </div>
             <div className="lx-row__mock lx-live" aria-hidden="true">
               <div className="lx-phone">
-                <div className="lx-phone__bar"><span className="lx-phone__avatar">IN</span><div><strong>InterNyay</strong><span>WhatsApp</span></div></div>
+                <div className="lx-phone__bar"><span className="lx-phone__avatar"><BrandMark size="sm" /></span><div><strong>InterNyay</strong><span>WhatsApp</span></div></div>
                 <div className="lx-phone__chat">
                   <div className="lx-msg lx-msg--1">
                     <p className="lx-typing"><i /><i /><i /></p>
@@ -628,6 +645,31 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </div>
           </div>
           <p className="lx-sample">Screens on this page show sample data.</p>
+        </div>
+      </section>
+
+      {/* Mobile apps: links come from constants/appLinks.js */}
+      <section id="apps" className="lx-section lx-apps">
+        <div className="lx-wrap">
+          <div className="lx-head">
+            <h2>Take InterNyay to court with you</h2>
+            <p>Two companion apps that use your InterNyay account.</p>
+          </div>
+          <div className="lx-apps__grid">
+            {MOBILE_APPS.map(app => <AppCard key={app.id} app={app} />)}
+          </div>
+
+          {/* Corporate accounts for firms */}
+          <div className="lx-firms">
+            <div>
+              <h3>For firms that hire advocates</h3>
+              <p>Create accounts for your advocates, allot cases to them in bulk from your MIS spreadsheets and see who holds which case.</p>
+            </div>
+            <div className="lx-firms__actions">
+              <a className="lp-btn lp-btn--gold" href="/corporate-register">Corporate registration</a>
+              <a href="/corporate-login">Corporate sign in</a>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -757,12 +799,13 @@ export default function LandingPage({ onSignIn, onRegister }) {
       <footer className="lx-footer">
         <div className="lx-wrap lx-footer__grid">
           <div className="lx-footer__brand">
-            <span className="lx-footer__logo"><BrandMark size="md" /><span>InterNyay</span></span>
+            <span className="lx-footer__logo"><BrandLogo tagline={false} /></span>
             <p>Practice management for advocates at the Delhi District Courts, Delhi High Court and Supreme Court. Cases, hearings, clients, fees and documents in one place.</p>
           </div>
           <nav className="lx-footer__col" aria-label="Product">
             <h4>Product</h4>
             <SectionLink id="features" onGo={scrollToId}>Features</SectionLink>
+            <SectionLink id="apps" onGo={scrollToId}>Mobile apps</SectionLink>
             <SectionLink id="pricing" onGo={scrollToId}>Pricing</SectionLink>
             <SectionLink id="faq" onGo={scrollToId}>FAQ</SectionLink>
           </nav>

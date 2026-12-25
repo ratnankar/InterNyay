@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import BrandMark from './BrandMark'
+import { BrandLogo } from './BrandMark'
 import Icon from './Icon'
 
 // Full error screen: big status code, a short explanation and the ways out (buttons are passed in as children).
@@ -24,7 +24,7 @@ export default function ErrorPage({ code, title, message, address, icon = 'warni
     <div className={`errpage${embedded ? ' errpage--embedded' : ''}`}>
       {!embedded && (
         <header className="errpage__bar">
-          <a href="/" className="errpage__brand" aria-label="InterNyay home"><BrandMark size="md" /><span>InterNyay</span></a>
+          <a href="/" className="errpage__brand" aria-label="InterNyay home"><BrandLogo tagline={false} /></a>
         </header>
       )}
       <main className="errpage__body" role="alert">
