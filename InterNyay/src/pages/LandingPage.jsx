@@ -5,6 +5,8 @@ import BrandMark, { BrandLogo } from '../components/common/BrandMark'
 import Icon from '../components/common/Icon'
 import ScrollToTopButton from '../components/common/ScrollToTopButton'
 import { MOBILE_APPS } from '../constants/appLinks'
+import calendarLogo from '../assets/apps/calendar.png'
+import scanLogo from '../assets/apps/scan.png'
 import { getErrorMessage } from '../utils/errorMessages'
 
 // Short list under the hero buttons
@@ -154,6 +156,8 @@ function Points({ items }) {
 }
 
 // One mobile app with its store buttons, or a "coming soon" line while no link is set
+const APP_LOGOS = { calendar: calendarLogo, scan: scanLogo }
+
 function AppCard({ app }) {
   const { playStore, appStore, apk } = app.links
   const links = [
@@ -165,7 +169,7 @@ function AppCard({ app }) {
   const waiting = [!playStore && !apk && 'Android', !appStore && 'iPhone'].filter(Boolean)
   return (
     <article className="lx-app">
-      <span className="lx-more__icon"><Icon name={app.icon} /></span>
+      <img className="lx-app__logo" src={APP_LOGOS[app.id]} alt={`${app.name} logo`} width="64" height="64" loading="lazy" />
       <h3>{app.name}</h3>
       <p>{app.text}</p>
       <Points items={app.points} />

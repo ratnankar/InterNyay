@@ -587,10 +587,10 @@ export default function PoliceAdmin() {
   return (
     <>
       {/* Tab buttons */}
-      <div className="admin__tabs u-mb-12">
+      <div className="admin__subtabs admin__level3">
         {VIEWS.map(v => (
           <button aria-pressed={!!(view === v.id)} key={v.id}
-                  className={`admin__tab${view === v.id ? ' admin__tab--active' : ''}`}
+                  className={`admin__subtab${view === v.id ? ' admin__subtab--active' : ''}`}
                   onClick={() => setView(v.id)}>
             {v.label}
           </button>

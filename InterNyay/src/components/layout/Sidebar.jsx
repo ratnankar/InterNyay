@@ -168,12 +168,15 @@ export default function Sidebar() {
   useEffect(() => {
     if (!menuOpen) return undefined
     const onKey = e => { if (e.key === 'Escape') setMenuOpen(false) }
-    const prevOverflow = document.body.style.overflow
+    // Lock <html>, not <body>: phones give html and body `overflow-x: clip`, so hiding body overflow turned body into
+    // its own screen-high box, which jumped the page to the top and left everything below the first screen blank
+    const root = document.documentElement
+    const prevOverflow = root.style.overflow
     document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
+    root.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
+      root.style.overflow = prevOverflow
     }
   }, [menuOpen])
 

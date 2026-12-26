@@ -86,7 +86,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,woff2,svg,webp,png}'],
           globIgnores: ['**/pdf.worker*'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
+          navigateFallbackDenylist: [/^\/api/, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/favicon\.ico$/],
           runtimeCaching: [
             { urlPattern: ({ url }) => url.pathname.startsWith('/api'), handler: 'NetworkOnly' },
           ],

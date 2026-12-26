@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
 import { useCourts, getCourtNames, courtDistrictLabel, hasNamedDistricts } from '../../constants/courts'
@@ -82,7 +82,7 @@ function validate(form) {
 
 // Admin screen for the listings of the Judges List: a listing is a court seat (court, building, court no., contacts,
 // jurisdiction) that always has a judge. Add or edit listings, change the judge of a listing, remove a listing (history is kept)
-export default function ListingAdmin() {
+export default function ListingAdmin({ open, onOpened, onFinished }) {
   useCourts()
   const { addToast } = useApp()
 
@@ -148,7 +148,7 @@ export default function ListingAdmin() {
   // Show the rows a page at a time; starts again when the search or filter changes
   const rowsStep = 18
   // Opens the editor with a blank form or the selected judge's values
-  function startEdit(row) {
+  function startEdit(row, at) {
     const form = emptyForm()
 
     if (row) {
@@ -159,6 +159,9 @@ export default function ListingAdmin() {
       form.floor = row.floor || ''
       form.courtRoomNo = row.courtRoomNo || ''
       form.jurisdiction = row.jurisdiction || ''
+    } else if (at) {
+      // A new listing for a particular court room
+      Object.assign(form, { court: at.court, district: at.district, building: at.building, floor: at.floor, courtRoomNo: at.courtRoomNo })
     }
 
     setErrors({})
@@ -185,6 +188,27 @@ export default function ListingAdmin() {
       history: row?.courtNoHistory || [],
     })
   }
+
+  // True while the editor was opened from Missing info: closing it (saved or cancelled) goes back there
+  const fromMissing = useRef(false)
+  useEffect(() => {
+    if (editing || !fromMissing.current) return
+    fromMissing.current = false
+    onFinished()
+  }, [editing]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opens what Missing info asked for, once the listings are here
+  useEffect(() => {
+    if (!open) return
+    if (open.place) startEdit(null, open.place)
+    else {
+      const row = judges.find(j => j.id === open.id)
+      if (!row) return
+      startEdit(row)
+    }
+    fromMissing.current = true
+    onOpened()
+  }, [open, judges]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Updates one form field and clears its error
   function setField(key, value) {
