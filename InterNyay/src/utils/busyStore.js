@@ -20,7 +20,7 @@ let busyFlag = false
 
 // Slow jobs (reading eCourts or a court website, imports, admin runs). They lock only their own button (useBusy / useBusyPath),
 // not every Save button of the app while they run
-const SLOW = /\/(refresh-hearing|cause-list\/refresh|order\/fetch|cnr\/|cause-list-relay|judges-on-leave\/refresh|schedulers\/[^/]+\/run|chat\/eval|chat\/knowledge\/reload)/
+const SLOW = /\/(refresh-hearing|cause-list\/(refresh|search)|order\/fetch|cnr\/|cause-list-relay|judges-on-leave\/refresh|schedulers\/[^/]+\/run|chat\/eval|chat\/knowledge\/reload)/
 
 const isSave = key => !SLOW.test(key)
 

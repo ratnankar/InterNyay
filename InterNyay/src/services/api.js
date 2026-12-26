@@ -13,6 +13,8 @@ async function http(url, options) {
   try {
     return await fetch(url, options)
   } catch (e) {
+    // Stopped by the page itself: not a network problem
+    if (e?.name === 'AbortError') throw e
     throw makeNetworkError(e)
   }
 }
@@ -67,7 +69,7 @@ const CLIENT_BROWSER = (() => {
 })()
 
 // Core fetch wrapper for JSON calls: adds query params and the JWT token, and throws an Error with the backend's message on failure
-async function rawRequest(method, path, { body, params } = {}) {
+async function rawRequest(method, path, { body, params, signal } = {}) {
   const url = new URL(`${BASE_URL}${path}`)
   // Add query string params, skipping empty values
   if (params) {
@@ -79,6 +81,7 @@ async function rawRequest(method, path, { body, params } = {}) {
   const options = {
     method,
     headers: { 'Content-Type': 'application/json' },
+    signal,
   }
   if (CLIENT_PLATFORM) options.headers['X-Client-Platform'] = CLIENT_PLATFORM
   if (CLIENT_BROWSER) options.headers['X-Client-Browser'] = CLIENT_BROWSER
@@ -213,11 +216,11 @@ const causeSearch = {
   districts: ()                  => get('/cause-list/districts'),
   complexes: (district)          => get('/cause-list/complexes', { params: { district } }),
   courts:    (district, complex) => get('/cause-list/courts', { params: { district, complex } }),
-  search:    (body)              => post('/cause-list/search', { body }),
+  search:    (body, signal)      => post('/cause-list/search', { body, signal }),
   prepare:   (district)          => get('/cause-list/prepare', { params: { district } }),
-  rest:      (id)                => get(`/cause-list/search/${encodeURIComponent(id)}/rest`),
-  answer:    (id, captcha)       => post(`/cause-list/search/${encodeURIComponent(id)}/answer`, { body: { captcha } }),
-  refresh:   (id)                => post(`/cause-list/search/${encodeURIComponent(id)}/refresh`),
+  rest:      (id, signal)        => get(`/cause-list/search/${encodeURIComponent(id)}/rest`, { signal }),
+  answer:    (id, captcha, signal) => post(`/cause-list/search/${encodeURIComponent(id)}/answer`, { body: { captcha }, signal }),
+  refresh:   (id, signal)        => post(`/cause-list/search/${encodeURIComponent(id)}/refresh`, { signal }),
 }
 
 const caseSearch = {

@@ -24,6 +24,10 @@ function inTime(request) {
   return Promise.race([request, late]).finally(() => clearTimeout(timer))
 }
 const listKey = (q, kind) => `list.${q.district}|${q.complex}|${q.court}|${q.date}|${kind}`
+// Set once a cause list has been fetched in this browser, so the "first time" line is not shown again
+const FETCHED_KEY = 'internyay_causelist_fetched'
+const hasFetched = () => { try { return localStorage.getItem(FETCHED_KEY) === '1' } catch { return false } }
+const markFetched = () => { try { localStorage.setItem(FETCHED_KEY, '1') } catch { /* storage unavailable */ } }
 const EMPTY = { district: '', complex: '', court: '', complexName: '', courtName: '' }
 const CRIMINAL_COURT = /magistrate|sessions|\bmm\b|\bacmm\b|jmfc|pocso|ndps|special judge|cbi|\bpc act\b/i
 
@@ -48,7 +52,7 @@ export default function CauseListSearch({ onViewCase }) {
   const captcha = captchas[0]
   const [lists, setLists] = useSessionState('ecs.cause.lists', [])
   const [filter, setFilter] = useSessionState('ecs.cause.filter', '')
-  const job = useRef({ id: 0, query: null })
+  const job = useRef({ id: 0, query: null, abort: new AbortController() })
 
   useEffect(() => {
     if (lists.some(l => !isFresh(l))) { setLists([]); setFilter(''); return }
@@ -136,8 +140,14 @@ export default function CauseListSearch({ onViewCase }) {
   useEffect(() => { follow(complexes, 'complex', 'complexName') }, [complexes, pick.complex])
   useEffect(() => { follow(courts, 'court', 'courtName') }, [courts, pick.court])
 
+  // Stops the requests of the current search and starts a new, empty one
+  function stop() {
+    job.current.abort.abort()
+    job.current = { id: job.current.id + 1, query: null, abort: new AbortController() }
+  }
+
   function reset() {
-    job.current = { id: job.current.id + 1, query: null }
+    stop()
     setPending(0)
     setCaptchas([])
     setLists([])
@@ -145,9 +155,9 @@ export default function CauseListSearch({ onViewCase }) {
     setFilter('')
   }
 
-  // Stops waiting for the current search. A list that has already arrived stays; a late answer is ignored
+  // Stops the current search. A list that has already arrived stays
   function cancel() {
-    job.current = { id: job.current.id + 1, query: null }
+    stop()
     setPending(0)
     setCaptchas([])
     setProblem('')
@@ -168,7 +178,7 @@ export default function CauseListSearch({ onViewCase }) {
     // A saved copy stays whole when the rest cannot be read; a new list is marked as incomplete
     const failed = l => ({ more: false, partial: !l.stale })
     try {
-      const answer = await api.causeSearch.rest(sessionId)
+      const answer = await api.causeSearch.rest(sessionId, job.current.abort.signal)
       if (answer.status !== 'DONE') { update(failed); return }
       if (id !== job.current.id) return
       update(l => {
@@ -183,10 +193,10 @@ export default function CauseListSearch({ onViewCase }) {
   const choose = change => { reset(); setPick(p => ({ ...p, ...change })) }
 
   async function run(kindOf, call) {
-    const { id, query, court } = job.current
+    const { id, query, court, abort: { signal } } = job.current
     setPending(n => n + 1)
     try {
-      const answer = await restartIfExpired(await call(), () => api.causeSearch.search({ ...query, kind: kindOf }))
+      const answer = await restartIfExpired(await call(signal), () => api.causeSearch.search({ ...query, kind: kindOf }, signal))
       if (id !== job.current.id) return
       const others = all => all.filter(c => c.kind !== kindOf)
       if (answer.status === 'CAPTCHA') {
@@ -198,6 +208,7 @@ export default function CauseListSearch({ onViewCase }) {
       }
       setCaptchas(others)
       if (answer.status !== 'DONE') { setProblem(answer.message || 'This session expired, search again'); return }
+      markFetched()
       const before = job.current.saved[kindOf]
       let done = { at: Date.now(), court, kind: kindOf, key: listKey(query, kindOf), auto: job.current.auto, message: answer.message, sections: answer.sections || [], sessionId: answer.sessionId, more: !!answer.more }
       // Only the first page so far: the saved full list stays on screen until the whole new one is here
@@ -235,7 +246,7 @@ export default function CauseListSearch({ onViewCase }) {
       if (hit) job.current.saved[k] = { ...hit, key, kind: k, court: courtName, auto: !one, stale: true, more: false, at: Date.now() }
     })
     setLists(KINDS.map(k => job.current.saved[k]).filter(Boolean))
-    wanted.forEach(k => run(k, () => api.causeSearch.search({ ...job.current.query, kind: k })))
+    wanted.forEach(k => run(k, signal => api.causeSearch.search({ ...job.current.query, kind: k }, signal)))
   }
 
   const retry = () => { setProblem(''); setListFailed(false); setAttempt(a => a + 1) }
@@ -288,7 +299,7 @@ export default function CauseListSearch({ onViewCase }) {
           {problem
             ? <p className="ecs-note ecs-note--error" role="alert">{problem}</p>
             : <p className="ecs-note">{busy || (loadingComplexes && !complexes.length) || (loadingCourts && !courts.length)
-                ? <Fetching>Fetching from the court website, this can take up to a minute the first time…</Fetching>
+                ? !hasFetched() && <Fetching>Fetching from the court website, this can take up to a minute the first time…</Fetching>
                 : 'Pick a court and a date, then show its cause list'}</p>}
           <div className="ecs-actions__buttons">
             {listFailed && <button type="button" className="btn-outline" onClick={retry}>Try again</button>}
@@ -303,8 +314,8 @@ export default function CauseListSearch({ onViewCase }) {
           <h2 className="ecs-title">Type the CAPTCHA</h2>
           <p className="ecs-muted">The court website needs it for the {KIND_LABEL[captcha.kind].toLowerCase()} list</p>
           <CaptchaBox key={captcha.kind} image={captcha.captchaImage} note={captcha.message} busy={busy}
-            onSubmit={text => answerCaptcha(() => api.causeSearch.answer(captcha.sessionId, text))}
-            onRefresh={() => answerCaptcha(() => api.causeSearch.refresh(captcha.sessionId))}
+            onSubmit={text => answerCaptcha(signal => api.causeSearch.answer(captcha.sessionId, text, signal))}
+            onRefresh={() => answerCaptcha(signal => api.causeSearch.refresh(captcha.sessionId, signal))}
             onCancel={cancel} />
         </div>
       )}
