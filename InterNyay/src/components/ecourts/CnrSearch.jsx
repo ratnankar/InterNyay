@@ -10,6 +10,8 @@ import CopyButton from '../common/CopyButton'
 import PdfViewerModal from '../common/PdfViewerModal'
 import CaptchaBox from './CaptchaBox'
 import { isFresh, restartIfExpired } from './freshness'
+import { savedResult, saveResult } from '../../utils/ecourtSaved'
+import { Fetching, SavedNote } from './Fetching'
 
 const cleanCnr = text => String(text || '').toUpperCase().replace(/[\s-]/g, '')
 
@@ -25,7 +27,7 @@ const orderName = o => `${o.kind === 'FINAL' ? 'judgment' : 'order'}-${o.number}
 const orderTitle = o => `${o.kind === 'FINAL' ? 'Judgment' : 'Order'} ${o.number}${o.date ? ` · ${day(o.date)}` : ''}`
 
 export default function CnrSearch({ picked, onBack }) {
-  const { cases, openCase, openCaseWindow, openAddFetchedCase, addToast } = useApp()
+  const { currentUser, cases, openCase, openCaseWindow, openAddFetchedCase, addToast } = useApp()
   const navigate = useNavigate()
   const viewer = usePdfViewer()
   const [cnr, setCnr] = useSessionState('ecs.cnr.input', '')
@@ -41,7 +43,14 @@ export default function CnrSearch({ picked, onBack }) {
   const restart = useRef(null)
 
   function show(answer) {
-    if (answer.status === 'DONE') { setResult({ ...answer, at: Date.now() }); setCaptcha(null); setProblem('') }
+    if (answer.status === 'DONE') {
+      setResult({ ...answer, at: Date.now() }); setCaptcha(null); setProblem('')
+      if (answer.detail?.cnr) {
+        // Whether it is already one of "my cases" can change, so that is not remembered
+        const view = answer.view && { ...answer.view, existingCaseId: null, existingMisc: false }
+        saveResult(currentUser?.id, `cnr.${cleanCnr(answer.detail.cnr)}`, { detail: answer.detail, view })
+      }
+    }
     else if (answer.status === 'CAPTCHA') setCaptcha(answer)
     else { setCaptcha(null); setProblem(answer.message || 'This session expired, search again') }
   }
@@ -65,6 +74,8 @@ export default function CnrSearch({ picked, onBack }) {
     setResult(null)
     setCaptcha(null)
     if (!/^[A-Z0-9]{16}$/.test(clean)) { latest.current++; setBusy(false); setProblem('Enter the 16-character CNR number'); return }
+    const before = savedResult(currentUser?.id, `cnr.${clean}`)
+    if (before) setResult({ ...before, stale: true, at: Date.now() })
     restart.current = () => api.cases.cnrStart(clean, true)
     run(restart.current)
   }
@@ -82,6 +93,8 @@ export default function CnrSearch({ picked, onBack }) {
   }, [picked])
 
   const detail = result?.detail
+  // A saved copy has no live eCourts session: orders and Add wait for the fresh answer
+  const stale = !!result?.stale
   const view = result?.view
   const mine = detail && (cases || []).find(c => cleanCnr(c.cnrNo) === cleanCnr(detail.cnr))
   const existingId = mine?.id ?? view?.existingCaseId
@@ -173,11 +186,11 @@ export default function CnrSearch({ picked, onBack }) {
               maxLength={30} value={cnr} autoComplete="off" autoCapitalize="characters" spellCheck={false}
               onChange={e => { setCnr(e.target.value.toUpperCase()); setProblem('') }} />
           </div>
-          <button type="submit" className="btn-gold ecs-submit" disabled={busy}>{busy ? 'Searching…' : 'Search case'}</button>
+          <button type="submit" className="btn-gold ecs-submit" disabled={busy}>{busy ? <><Icon name="refresh" className="icon--spin" /> Fetching…</> : 'Search case'}</button>
         </form>
         {problem
           ? <p className="ecs-note ecs-note--error" role="alert">{problem}</p>
-          : <p className="ecs-note">{busy ? 'Reading the case from eCourts, this can take a few seconds…' : 'Case status, hearing history and order PDFs straight from eCourts'}</p>}
+          : <p className="ecs-note">{busy ? <Fetching>Fetching the case from eCourts, this can take a few seconds…</Fetching> : 'Case status, hearing history and order PDFs straight from eCourts'}</p>}
         {captcha && (
           <CaptchaBox image={captcha.captchaImage} note={captcha.message} busy={busy}
             onSubmit={text => run(() => api.cases.cnrAnswer(captcha.sessionId, text))}
@@ -188,6 +201,8 @@ export default function CnrSearch({ picked, onBack }) {
 
       {detail && (
         <>
+          <SavedNote item={result} working={busy} captcha={!!captcha} />
+
           <div className="card ecs-card">
             <div className="ecs-head">
               <div className="ecs-head__main">
@@ -213,7 +228,7 @@ export default function CnrSearch({ picked, onBack }) {
                   ? (view?.existingMisc || mine?.miscPortal
                     ? <button type="button" className="btn-outline" onClick={() => navigate('/misc-applications')}>Already in Misc. Applications</button>
                     : <button type="button" className="btn-outline" onClick={() => (mine ? openCase(mine) : openCaseWindow({ id: existingId }))}>Open my case</button>)
-                  : <button type="button" className="btn-gold" onClick={add}>+ Add this case</button>}
+                  : <button type="button" className="btn-gold" disabled={stale} onClick={add}>+ Add this case</button>}
               </div>
             </div>
 
@@ -286,11 +301,11 @@ export default function CnrSearch({ picked, onBack }) {
                         <td className="ecs-table__end">
                           {o.pdf ? (
                             <div className="ecs-pdfbtns">
-                              <button type="button" className="btn-outline btn-outline--sm" disabled={!!fetching} onClick={() => openOrder(o)}>
-                                <Icon name="pdf" /> {fetching === `${o.index}:view` ? 'Opening…' : 'View'}
+                              <button type="button" className="btn-outline btn-outline--sm" disabled={!!fetching || stale} onClick={() => openOrder(o)}>
+                                {fetching === `${o.index}:view` ? <><Icon name="refresh" className="icon--spin" /> Fetching…</> : <><Icon name="pdf" /> View</>}
                               </button>
-                              <button type="button" className="btn-outline btn-outline--sm" disabled={!!fetching} onClick={() => downloadOrder(o)}>
-                                <Icon name="download" /> {fetching === `${o.index}:download` ? 'Downloading…' : 'Download'}
+                              <button type="button" className="btn-outline btn-outline--sm" disabled={!!fetching || stale} onClick={() => downloadOrder(o)}>
+                                {fetching === `${o.index}:download` ? <><Icon name="refresh" className="icon--spin" /> Fetching…</> : <><Icon name="download" /> Download</>}
                               </button>
                             </div>
                           ) : <span className="ecs-muted">Not available</span>}

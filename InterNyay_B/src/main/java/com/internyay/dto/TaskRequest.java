@@ -10,4 +10,5 @@ public class TaskRequest {
     public LocalDate dueDate;
     public Long caseId;
     public boolean clearCase;
+    public boolean clearDueDate;
 }

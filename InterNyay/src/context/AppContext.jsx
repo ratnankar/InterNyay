@@ -50,6 +50,7 @@ import { downloadNameOf } from '../utils/documentUtils'
 import { getAccounts, rememberAccount, syncActiveAccount, forgetAccountByToken, activateAccount } from '../utils/accounts'
 import { confirmDialog } from '../utils/confirmDialog'
 import { clearSessionState } from '../utils/sessionStore'
+import { clearSavedResults } from '../utils/ecourtSaved'
 import { clearImported } from '../utils/myCasesImport'
 
 // The status chip the signed-in user picked last on the Cases page (see pages/Cases.jsx). Read when the app starts, from the cached
@@ -1522,6 +1523,7 @@ export function AppProvider({ children }) {
     resetCourts()
     resetCourtPreferences()
     clearSessionState()
+    clearSavedResults()
     clearImported()
 
     // Let the server log the sign-out (fire and forget, uses the token that is about to be cleared)
@@ -3592,12 +3594,14 @@ export function AppProvider({ children }) {
         )
       )
 
+      return true
+
     } catch (e) {
 
       // The server answered and refused: show why and keep the old values
       if (e?.status > 0) {
         addToast(getErrorMessage(e, 'Could not update the task'), 'error')
-        return
+        return false
       }
 
       // Server not reachable: keep the change locally
@@ -3611,6 +3615,8 @@ export function AppProvider({ children }) {
             : t
         )
       )
+
+      return true
     }
   }
 

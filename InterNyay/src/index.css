@@ -178,3 +178,6 @@
 
 /* Sidebar highlight colour, and the hearing card look on case cards */
 @import './styles/theme/menu-and-case-rows.css';
+
+/* Floating buttons hidden while typing or while something is open on top (keep last) */
+@import './styles/responsive/floating-hide.css';

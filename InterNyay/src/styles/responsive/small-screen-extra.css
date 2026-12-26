@@ -45,7 +45,6 @@
   }
   .app-main--chat { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
   .chat__launcher { bottom: calc(5.125rem + env(safe-area-inset-bottom, 0px)); }
-  body:has(input:focus, textarea:focus, select:focus) .bottom-nav { display: none; }
 }
 
 @media (max-width: 640px) {

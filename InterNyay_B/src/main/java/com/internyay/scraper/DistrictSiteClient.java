@@ -11,7 +11,9 @@ import org.jsoup.nodes.Element;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -27,8 +29,16 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
+import java.util.zip.GZIPInputStream;
 
 // Reads a cause list from a district court's own website (for example southdelhi.dcourts.gov.in, page "Cause List / Daily
 // Board"), instead of the eCourts Services portal. Every district site is a WordPress (S3WaaS) site with the same form:
@@ -41,9 +51,10 @@ public class DistrictSiteClient {
             + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
     private static final String ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
     private static final int CAPTCHA_ID_LENGTH = 40;
+    private static final Duration WHOLE_REQUEST = Duration.ofSeconds(45);
     // A court list that keeps growing past this many "load more" pages is not a cause list we should keep reading
     private static final int MAX_MORE_PAGES = 50;
-    private static final Duration COURT_LIST_TTL = Duration.ofMinutes(15);
+    private static final Duration COURT_LIST_TTL = Duration.ofMinutes(30);
 
     // One visit of a district site: its cookies, the CAPTCHA token the page carries and the court complexes it offers
     public static final class SiteSession {
@@ -72,6 +83,10 @@ public class DistrictSiteClient {
     // What to ask the site for: the court complex (its establishment codes), the court (the site's own value) and civil / criminal
     public record Selection(String complexValue, String courtValue, String courtText, String kind) {}
 
+    public record More(Map<String, String> form, String page, String estCode) {}
+
+    public record FirstPage(SubmitResult result, List<More> more) {}
+
     private record CachedCourts(Instant at, List<Option> courts) {}
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -96,8 +111,10 @@ public class DistrictSiteClient {
                 .connectTimeout(Duration.ofSeconds(15))
                 .build();
 
+        long began = System.currentTimeMillis();
         HttpResponse<String> response = send(http, browserHeaders(HttpRequest.newBuilder(URI.create(pageUrl)))
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                .header("Accept-Encoding", "gzip")
                 .timeout(Duration.ofSeconds(30))
                 .GET()
                 .build());
@@ -105,6 +122,9 @@ public class DistrictSiteClient {
         if (response.statusCode() != 200) {
             throw new IOException("the cause list page " + pageUrl + " answered HTTP " + response.statusCode());
         }
+
+        log.info("District site timing: page {} ms, {} chars, {}", System.currentTimeMillis() - began,
+                response.body().length(), base);
 
         Document page = Jsoup.parse(response.body(), pageUrl);
 
@@ -178,21 +198,17 @@ public class DistrictSiteClient {
             session.captchaId = newCaptchaId();
         }
         session.pageCaptchaUsed = true;
+        long began = System.currentTimeMillis();
 
-        HttpResponse<byte[]> response;
-
-        try {
-            response = session.http.send(browserHeaders(HttpRequest.newBuilder(
+        HttpResponse<byte[]> response = within(session.http, browserHeaders(HttpRequest.newBuilder(
                             URI.create(session.base + "?_siwp_captcha&id=" + session.captchaId)))
                     .header("Accept", "image/avif,image/webp,image/png,image/*,*/*;q=0.8")
                     .header("Referer", session.pageUrl)
                     .timeout(Duration.ofSeconds(30))
                     .GET()
                     .build(), HttpResponse.BodyHandlers.ofByteArray());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("interrupted while loading the CAPTCHA");
-        }
+
+        log.info("District site timing: captcha image {} ms", System.currentTimeMillis() - began);
 
         if (response.statusCode() != 200 || response.body().length == 0) {
             throw new IOException("CAPTCHA image request answered HTTP " + response.statusCode());
@@ -202,6 +218,12 @@ public class DistrictSiteClient {
 
     // Asks for the cause list of one court on a date. On success `html` holds every table of the list (all pages)
     public SubmitResult submit(SiteSession session, Selection selection, LocalDate date, String captcha) throws IOException {
+        FirstPage first = firstPage(session, selection, date, captcha);
+        if (first.more().isEmpty()) return first.result();
+        return new SubmitResult(false, first.result().html() + remaining(session, first.more()), "");
+    }
+
+    public FirstPage firstPage(SiteSession session, Selection selection, LocalDate date, String captcha) throws IOException {
         Map<String, String> form = new LinkedHashMap<>();
         form.put("service_type", "courtComplex");
         form.put("est_code", selection.complexValue());
@@ -223,9 +245,9 @@ public class DistrictSiteClient {
 
             if (!html.toLowerCase().contains("<table")) {
                 String text = Jsoup.parse(html).text();
-                return new SubmitResult(false, null, text.isBlank() ? "no cause list returned" : text);
+                return new FirstPage(new SubmitResult(false, null, text.isBlank() ? "no cause list returned" : text), List.of());
             }
-            return new SubmitResult(false, withAllPages(session, form, html), "");
+            return new FirstPage(new SubmitResult(false, html, ""), morePages(form, html));
         }
 
         String message = messageOf(answer.get("data"));
@@ -234,46 +256,63 @@ public class DistrictSiteClient {
         if (!captchaRejected) {
             log.info("District site answered without a cause list: {}", abbreviate(message));
         }
-        return new SubmitResult(captchaRejected, null, message);
+        return new FirstPage(new SubmitResult(captchaRejected, null, message), List.of());
     }
 
-    // A long list is sent in pages: a table with a "load more" button has its next page asked for the way the site's own
-    // button does (same form, plus the page number), until no table has one left
-    private String withAllPages(SiteSession session, Map<String, String> form, String firstHtml) throws IOException {
-        StringBuilder all = new StringBuilder(firstHtml);
-        Document first = Jsoup.parseBodyFragment(firstHtml);
+    private List<More> morePages(Map<String, String> form, String firstHtml) {
+        List<More> more = new ArrayList<>();
 
-        for (Element table : first.select(".distTableContent")) {
+        for (Element table : Jsoup.parseBodyFragment(firstHtml).select(".distTableContent")) {
             if (table.selectFirst(".loadMoreCasesHolder") == null) continue;
 
             String nextPage = table.attr("data-next-page");
-            String estCode = table.attr("data-est-code");
-
-            for (int i = 0; i < MAX_MORE_PAGES && !nextPage.isBlank(); i++) {
-                Map<String, String> more = new LinkedHashMap<>(form);
-                more.remove("est_code");
-                if (!estCode.isBlank()) more.put("est_code", estCode);
-                more.put("page", nextPage);
-                more.put("loadmore_clicked", "1");
-
-                JsonNode answer = post(session, more);
-
-                if (!answer.path("success").asBoolean()) {
-                    log.warn("District site: page {} of a cause list table was refused: {}", nextPage,
-                            messageOf(answer.get("data")));
-                    break;
-                }
-
-                String html = answer.path("data").asText();
-                all.append('\n').append(html);
-
-                Document next = Jsoup.parseBodyFragment(html);
-                Element root = next.selectFirst(".distTableContent");
-                nextPage = root != null && next.selectFirst(".loadMoreCasesHolder") != null
-                        ? root.attr("data-next-page") : "";
-            }
+            if (!nextPage.isBlank()) more.add(new More(form, nextPage, table.attr("data-est-code")));
         }
-        return all.toString();
+        return more;
+    }
+
+    public String remaining(SiteSession session, List<More> more) throws IOException {
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<String>> tables = more.stream().map(m -> pool.submit(() -> pagesOf(session, m))).toList();
+            StringBuilder all = new StringBuilder();
+            for (Future<String> table : tables) all.append(table.get());
+            return all.toString();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted while waiting for the district site");
+        } catch (ExecutionException e) {
+            throw new IOException(e.getCause().getMessage(), e.getCause());
+        }
+    }
+
+    private String pagesOf(SiteSession session, More table) throws IOException {
+        StringBuilder pages = new StringBuilder();
+        String nextPage = table.page();
+
+        for (int i = 0; i < MAX_MORE_PAGES && !nextPage.isBlank(); i++) {
+            Map<String, String> form = new LinkedHashMap<>(table.form());
+            form.remove("est_code");
+            if (!table.estCode().isBlank()) form.put("est_code", table.estCode());
+            form.put("page", nextPage);
+            form.put("loadmore_clicked", "1");
+
+            JsonNode answer = post(session, form);
+
+            if (!answer.path("success").asBoolean()) {
+                log.warn("District site: page {} of a cause list table was refused: {}", nextPage,
+                        messageOf(answer.get("data")));
+                break;
+            }
+
+            String html = answer.path("data").asText();
+            pages.append('\n').append(html);
+
+            Document next = Jsoup.parseBodyFragment(html);
+            Element root = next.selectFirst(".distTableContent");
+            nextPage = root != null && next.selectFirst(".loadMoreCasesHolder") != null
+                    ? root.attr("data-next-page") : "";
+        }
+        return pages.toString();
     }
 
     private JsonNode post(SiteSession session, Map<String, String> form) throws IOException {
@@ -284,6 +323,7 @@ public class DistrictSiteClient {
 
         String origin = URI.create(session.base).getScheme() + "://" + URI.create(session.base).getAuthority();
 
+        long began = System.currentTimeMillis();
         HttpResponse<String> response = send(session.http, browserHeaders(HttpRequest.newBuilder(
                         URI.create(session.base + "wp-admin/admin-ajax.php")))
                 .header("Accept", "application/json, text/javascript, */*; q=0.01")
@@ -291,9 +331,13 @@ public class DistrictSiteClient {
                 .header("Referer", session.pageUrl)
                 .header("X-Requested-With", "XMLHttpRequest")
                 .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                .header("Accept-Encoding", "gzip")
                 .timeout(Duration.ofSeconds(40))
                 .POST(HttpRequest.BodyPublishers.ofString(encoded))
                 .build());
+
+        log.info("District site timing: {} page {} {} ms, {} chars", form.get("action"), form.getOrDefault("page", "1"),
+                System.currentTimeMillis() - began, response.body().length());
 
         if (response.statusCode() == 429) {
             throw new IOException("the district site asked us to slow down (HTTP 429)");
@@ -330,11 +374,36 @@ public class DistrictSiteClient {
     }
 
     private HttpResponse<String> send(HttpClient http, HttpRequest request) throws IOException {
+        return within(http, request, info -> {
+            boolean gzip = info.headers().firstValue("Content-Encoding").map("gzip"::equalsIgnoreCase).orElse(false);
+            return HttpResponse.BodySubscribers.mapping(HttpResponse.BodySubscribers.ofByteArray(), body -> text(body, gzip));
+        });
+    }
+
+    private static String text(byte[] body, boolean gzip) {
+        if (!gzip) return new String(body, StandardCharsets.UTF_8);
+        try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(body))) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // The request's own timeout stops counting once the site starts to answer, so a reply that stalls half way would be
+    // waited for without end. This limits the whole exchange
+    private <T> HttpResponse<T> within(HttpClient http, HttpRequest request, HttpResponse.BodyHandler<T> body) throws IOException {
+        CompletableFuture<HttpResponse<T>> answer = http.sendAsync(request, body);
         try {
-            return http.send(request, HttpResponse.BodyHandlers.ofString());
+            return answer.get(WHOLE_REQUEST.toSeconds(), TimeUnit.SECONDS);
         } catch (InterruptedException e) {
+            answer.cancel(true);
             Thread.currentThread().interrupt();
             throw new IOException("interrupted while waiting for the district site");
+        } catch (TimeoutException e) {
+            answer.cancel(true);
+            throw new IOException("the district site did not finish answering in time");
+        } catch (ExecutionException e) {
+            throw new IOException("the district site could not be read: " + e.getCause().getMessage(), e.getCause());
         }
     }
 

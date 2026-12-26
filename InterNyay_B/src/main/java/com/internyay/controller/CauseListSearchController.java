@@ -42,6 +42,17 @@ public class CauseListSearchController {
         return ResponseEntity.ok(lists.courts(district, complex));
     }
 
+    @GetMapping("/prepare")
+    public ResponseEntity<Void> prepare(@RequestParam String district) {
+        lists.warmUp(district);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/search/{sessionId}/rest")
+    public ResponseEntity<CauseListBrowseService.Step> rest(@PathVariable String sessionId) {
+        return ResponseEntity.ok(lists.rest(auth.currentUserId(), sessionId));
+    }
+
     @PostMapping("/search")
     public ResponseEntity<CauseListBrowseService.Step> search(@Valid @RequestBody Query q) {
         return ResponseEntity.ok(lists.start(auth.currentUserId(), q.district(), q.complex(), q.court(), q.date(), q.kind()));

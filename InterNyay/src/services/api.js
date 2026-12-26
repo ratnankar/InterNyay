@@ -214,6 +214,8 @@ const causeSearch = {
   complexes: (district)          => get('/cause-list/complexes', { params: { district } }),
   courts:    (district, complex) => get('/cause-list/courts', { params: { district, complex } }),
   search:    (body)              => post('/cause-list/search', { body }),
+  prepare:   (district)          => get('/cause-list/prepare', { params: { district } }),
+  rest:      (id)                => get(`/cause-list/search/${encodeURIComponent(id)}/rest`),
   answer:    (id, captcha)       => post(`/cause-list/search/${encodeURIComponent(id)}/answer`, { body: { captcha } }),
   refresh:   (id)                => post(`/cause-list/search/${encodeURIComponent(id)}/refresh`),
 }

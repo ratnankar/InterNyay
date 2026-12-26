@@ -1,0 +1,25 @@
+/* Floating buttons (bottom bar, go to top, chat, tablet menu handle) get out of the way. Keep this file last:
+   app-look.css shows the bottom bar with !important, so these rules have to be more specific than that. */
+
+/* 1. Phones and tablets: the on-screen keyboard is up (the class comes from utils/keyboardState.js) */
+@media (pointer: coarse) {
+  html.kb-open body :is(.bottom-nav, .scroll-top-btn, .chat__launcher) {
+    visibility: hidden !important; pointer-events: none !important; animation: none !important;
+  }
+  /* Its pills take taps on their own, so they are switched off too */
+  html.kb-open body .bottom-nav * { visibility: hidden !important; pointer-events: none !important; }
+}
+
+/* 2. Something is open on top of the page: a pop-up, drawer, side menu, chat, viewer or option list */
+html body:has(.overlay, .sidebar-overlay, .sidebar-rail-scrim, .chat__panel, .image-viewer, .crop-modal, .imp-notif,
+  .upload-menu__backdrop, .dropdown__list)
+  :is(.bottom-nav, .bottom-nav *, .scroll-top-btn:not(.scroll-top-btn--modal), .chat__launcher) {
+  visibility: hidden !important; pointer-events: none !important; animation: none !important;
+}
+html body:has(.overlay, .sidebar-overlay, .image-viewer, .crop-modal, .imp-notif) .sidebar__rail-toggle:not(.is-open) {
+  visibility: hidden;
+}
+/* The pop-up's own go-to-top button stays with its pop-up, but not over a list or a question asked on top of it */
+html body:has(.dropdown__list, .confirm-overlay, .image-viewer, .crop-modal, .imp-notif) .scroll-top-btn--modal {
+  visibility: hidden; pointer-events: none;
+}

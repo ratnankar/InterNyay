@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import useSessionState from '../../hooks/useSessionState'
 import api from '../../services/api'
 import Dropdown from '../common/Dropdown'
+import Icon from '../common/Icon'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { formatDate } from '../../utils/dateUtils'
 import useEcourtOptions from '../../hooks/useEcourtOptions'
@@ -9,6 +10,9 @@ import { DEFAULT_STATE, ECOURT_STATES } from '../../constants/ecourtStates'
 import CaptchaBox from './CaptchaBox'
 import CaseResults from './CaseResults'
 import { isFresh, restartIfExpired } from './freshness'
+import { useApp } from '../../context/AppContext'
+import { savedResult, saveResult, dropResult } from '../../utils/ecourtSaved'
+import { Fetching, FieldLabel, SavedNote } from './Fetching'
 
 const EMPTY_FIELDS = {
   name: '', number: '', year: '', caseType: '', policeStation: '', act: '', section: '', status: 'Pending',
@@ -17,13 +21,13 @@ const EMPTY_FIELDS = {
 const NO_BOTH = ['act', 'caseType']
 const WITH_STATUS = ['party', 'advocate', 'fir', 'act', 'caseType']
 
-const Field = ({ label, children }) => (
-  <label className="ecs-field"><span className="form-label">{label}</span>{children}</label>
+const Field = ({ label, list, children }) => (
+  <label className="ecs-field"><FieldLabel text={label} busy={list?.fetching} saved={list?.rows.length > 0} />{children}</label>
 )
 
 function Choice({ label, value, onChange, list, placeholder, disabled }) {
   return (
-    <Field label={label}>
+    <Field label={label} list={list}>
       <Dropdown className="form-input" value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
         <option value="">{list.loading ? 'Loading…' : placeholder}</option>
         {list.rows.map(o => <option key={o.value} value={o.value}>{o.text}</option>)}
@@ -44,6 +48,8 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
   const [result, setResult] = useSessionState('ecs.status.result', null)
   const latest = useRef(0)
   const restart = useRef(null)
+  const savedAs = useRef('')
+  const { currentUser } = useApp()
 
   const { state, district, complex, establishment } = place
   const [, establishmentCodes = '', establishmentFlag = ''] = complex.split('@')
@@ -59,6 +65,14 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
   const stations = useEcourtOptions(ready && mode === 'fir' ? { type: 'policeStations', ...location } : null, attempt)
   const acts = useEcourtOptions(ready && mode === 'act' ? { type: 'acts', ...location, search: actSearch } : null, attempt)
   const listError = [districts, complexes, establishments, caseTypes, stations, acts].map(l => l.error).find(Boolean)
+
+  // Stops waiting for the answer; a saved copy on screen stays
+  function cancel() {
+    latest.current++
+    setBusy(false)
+    setProblem('')
+    setCaptcha(null)
+  }
 
   function reset() {
     latest.current++
@@ -101,7 +115,11 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
       if (answer.status === 'CAPTCHA') setCaptcha(answer)
       else {
         setCaptcha(null)
-        if (answer.status === 'DONE') setResult({ ...answer, mode, at: Date.now() })
+        if (answer.status === 'DONE') {
+          setResult({ ...answer, mode, at: Date.now() })
+          if (answer.sections.length > 0) saveResult(currentUser?.id, savedAs.current, { sections: answer.sections })
+          else dropResult(currentUser?.id, savedAs.current)
+        }
         else setProblem(answer.message || 'This session expired, search again')
       }
     } catch (e) {
@@ -124,6 +142,11 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
     reset()
     const query = { type: mode, ...location, fields }
     restart.current = () => api.caseSearch.search(query)
+    // The date only matters for an advocate's date case list, otherwise it would hide yesterday's saved copy
+    const dated = mode === 'advocate' && fields.mode === '3'
+    savedAs.current = `case.${JSON.stringify({ ...query, fields: { ...fields, date: dated ? fields.date : '' } })}`
+    const before = savedResult(currentUser?.id, savedAs.current)
+    if (before) setResult({ ...before, mode, stale: true, at: Date.now() })
     run(restart.current)
   }
 
@@ -239,10 +262,10 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
         <div className="ecs-actions">
           {problem || listError
             ? <p className="ecs-note ecs-note--error" role="alert">{problem || listError}</p>
-            : <p className="ecs-note">{busy ? 'Searching eCourts, this can take a few seconds…' : 'Choose the court, then fill in the search details'}</p>}
+            : <p className="ecs-note">{busy ? <Fetching>Fetching from eCourts, this can take a few seconds…</Fetching> : 'Choose the court, then fill in the search details'}</p>}
           <div className="ecs-actions__buttons">
             {listError && <button type="button" className="btn-outline" onClick={() => setAttempt(a => a + 1)}>Try again</button>}
-            <button type="submit" className="btn-gold" disabled={busy}>{busy ? 'Searching…' : 'Search cases'}</button>
+            <button type="submit" className="btn-gold" disabled={busy}>{busy ? <><Icon name="refresh" className="icon--spin" /> Fetching…</> : 'Search cases'}</button>
           </div>
         </div>
       </form>
@@ -253,9 +276,11 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
           <CaptchaBox image={captcha.captchaImage} note={captcha.message} busy={busy}
             onSubmit={text => run(() => api.caseSearch.answer(captcha.sessionId, text))}
             onRefresh={() => run(() => api.caseSearch.refresh(captcha.sessionId))}
-            onCancel={reset} />
+            onCancel={cancel} />
         </div>
       )}
+
+      {result && result.mode === mode && <SavedNote item={result} working={busy} captcha={!!captcha} />}
 
       {result && result.mode === mode && (result.sections.length > 0
         ? <CaseResults sections={result.sections} onViewCase={onViewCase} />

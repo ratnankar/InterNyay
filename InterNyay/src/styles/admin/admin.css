@@ -1082,3 +1082,7 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .ql-admin__label { display: inline-flex; align-items: center; gap: 0.375rem; }
 .ql-admin__desc { display: block; margin-top: 0.125rem; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ql-admin__url { overflow-wrap: anywhere; word-break: break-all; }
+
+/* Pinned rows reach the very top of the list: without this, options show through the list's top padding while scrolling */
+.picker__list > .dropdown__search,
+.picker__list > .picker__list-head { top: -0.25rem; margin-top: -0.25rem; }

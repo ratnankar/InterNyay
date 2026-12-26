@@ -40,6 +40,9 @@ export default function TodoList() {
   const [sidebarAdding, setSidebarAdding] = useState(false)
   const [sidebarCategoryName, setSidebarCategoryName] = useState('')
   const [linkingId, setLinkingId] = useState(null)
+  // The task being edited; the same form as Add Task opens in its place
+  const [editingId, setEditingId] = useState(null)
+  const [saving, setSaving] = useState(false)
 
   const allCategories = useMemo(() => {
     const byKey = new Map()
@@ -129,14 +132,19 @@ export default function TodoList() {
   } = useSeeMore(filtered, [filterStatus, selectedCategory, searchQuery, sortBy].join('|'), tasksStep)
 
   // Add the task from the form, using the typed custom category if one is being entered, then reset the form
-  async function handleAddTodo() {
-    if (!newTodo.title.trim()) return
+  async function handleSubmit() {
+    if (!newTodo.title.trim() || saving) return
 
     let category = newTodo.category
     if (addingCategory) {
       const typed = commitTypedCategory()
       category = typed ? await addTaskCategory(typed) : ''
       if (category === null) return
+    }
+
+    if (editingId !== null) {
+      await saveEdit(category)
+      return
     }
 
     addTodo({
@@ -146,7 +154,49 @@ export default function TodoList() {
       id: Date.now(),
       createdAt: Date.now(),
     })
-    closeAdd()
+    closeForm()
+  }
+
+  async function saveEdit(category) {
+    const todo = todos.find(t => t.id === editingId)
+    if (!todo) { closeForm(); return }
+
+    const changes = {
+      title: newTodo.title.trim(),
+      description: newTodo.description,
+      category,
+      ...(newTodo.dueDate ? { dueDate: newTodo.dueDate } : { dueDate: null, clearDueDate: true }),
+    }
+    // The linked case is sent only when it was changed
+    if (newTodo.caseId !== String(todo.caseId || '')) {
+      Object.assign(changes, newTodo.caseId ? { caseId: Number(newTodo.caseId) } : { caseId: null, clearCase: true })
+    }
+
+    setSaving(true)
+    const saved = await updateTodo(todo.id, changes)
+    setSaving(false)
+    // Kept open when the server refused, so nothing typed is lost
+    if (saved) closeForm()
+  }
+
+  function openAdd() {
+    closeForm()
+    setShowAdd(true)
+  }
+
+  function openEdit(todo) {
+    closeForm()
+    setLinkingId(null)
+    const category = categoryOf(todo)
+    setNewTodo({
+      title: todo.title || '',
+      description: todo.description || '',
+      dueDate: todo.dueDate || '',
+      status: todo.status,
+      category: category === UNCATEGORIZED ? '' : category,
+      caseId: todo.caseId ? String(todo.caseId) : '',
+    })
+    setEditingId(todo.id)
   }
 
   async function commitCategoryFromForm() {
@@ -182,7 +232,8 @@ export default function TodoList() {
     setLinkingId(null)
   }
 
-  function closeAdd() {
+  function closeForm() {
+    setEditingId(null)
     setNewTodo({ title: '', description: '', dueDate: '', status: 'Pending', category: '', caseId: '' })
     setAddingCategory(false)
     setNewCategoryName('')
@@ -210,6 +261,112 @@ export default function TodoList() {
     completed: todos.filter(t => t.status === 'Completed').length,
   }
 
+  // The Add Task and Edit Task form
+  function taskForm() {
+    return (
+      <div className="card todo-add-form">
+        <h3 className="todo-form-title">{editingId === null ? 'New Task' : 'Edit Task'}</h3>
+        <div className="todo-form-grid">
+          <div className="form-field-group form-field-group--full">
+            <label className="form-label">Title</label>
+            <input aria-label="Title" className="form-input" placeholder="What needs to be done?"
+              value={newTodo.title}
+              onChange={e => setNewTodo({ ...newTodo, title: e.target.value })} />
+          </div>
+
+          <div className="form-field-group form-field-group--full">
+            <label className="form-label">Description</label>
+            <textarea aria-label="Description" className="form-input" placeholder="Add details..."
+              value={newTodo.description}
+              onChange={e => setNewTodo({ ...newTodo, description: e.target.value })}
+              rows={3} />
+          </div>
+
+          <div className="form-field-group">
+            {/* Category dropdown, or a text box when adding a custom category */}
+            <label className="form-label">Category</label>
+            {!addingCategory ? (
+              <Dropdown
+                className="form-input"
+                value={newTodo.category}
+                onChange={e => {
+                  if (e.target.value === '__add_new__') {
+                    setAddingCategory(true)
+                    return
+                  }
+                  setNewTodo({ ...newTodo, category: e.target.value })
+                }}
+              >
+                <option value="">General</option>
+                {allCategories.map(c => <option key={c}>{c}</option>)}
+                <option value="__add_new__">+ Add Custom Category…</option>
+              </Dropdown>
+            ) : (
+              <div className="todo-new-category">
+                <input aria-label="New category name"
+                  className="form-input"
+                  autoFocus
+                  placeholder="New category name"
+                  value={newCategoryName}
+                  onChange={e => setNewCategoryName(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      commitCategoryFromForm()
+                    }
+                    if (e.key === 'Escape') { setAddingCategory(false); setNewCategoryName('') }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn-outline btn-outline--sm"
+                  onClick={() => { setAddingCategory(false); setNewCategoryName('') }}
+                  title="Cancel — no category will be added"
+                >
+                  <Icon name="close" />
+                </button>
+              </div>
+            )}
+            {addingCategory && (
+              <p className="todo-new-category__hint">
+                Press Enter, or just save the task — either way it's added, no extra click needed.
+              </p>
+            )}
+          </div>
+
+          <div className="form-field-group">
+            <label className="form-label">Due Date</label>
+            <ClearableDateInput aria-label="Due Date" className="form-input" 
+              value={newTodo.dueDate}
+              onChange={e => setNewTodo({ ...newTodo, dueDate: e.target.value })} />
+          </div>
+
+          <div className="form-field-group form-field-group--full">
+            <label className="form-label">Linked Case</label>
+            <Dropdown aria-label="Linked Case"
+              className="form-input"
+              value={newTodo.caseId}
+              placeholder="No case"
+              onChange={e => setNewTodo({ ...newTodo, caseId: e.target.value })}
+            >
+              <option value="">No case</option>
+              {cases.map(c => <option key={c.id} value={String(c.id)}>{caseOptionLabel(c)}</option>)}
+            </Dropdown>
+          </div>
+
+          <div className="form-field-group form-field-group--full">
+            <div className="form-actions">
+              <button type="button" className="btn-outline" onClick={closeForm}>Cancel</button>
+              <button type="button" className="btn-gold" disabled={saving || !newTodo.title.trim()} onClick={handleSubmit}>
+                {editingId === null ? 'Add Task' : saving ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div>
       {/* Page title and the Add Task / Cancel button */}
@@ -218,7 +375,7 @@ export default function TodoList() {
           <h1 className="page-title">To-Do List</h1>
           <p className="page-subtitle">Manage tasks and action items</p>
         </div>
-        <button type="button" className="btn-gold" onClick={() => (showAdd ? closeAdd() : setShowAdd(true))}>
+        <button type="button" className="btn-gold" onClick={() => (showAdd ? closeForm() : openAdd())}>
           {showAdd ? <><Icon name="close" /> Cancel</> : '+ Add Task'}
         </button>
       </div>
@@ -238,106 +395,7 @@ export default function TodoList() {
       </div>
 
       {/* Add-task form */}
-      {showAdd && (
-        <div className="card todo-add-form">
-          <h3 className="todo-form-title">New Task</h3>
-          <div className="todo-form-grid">
-            <div className="form-field-group form-field-group--full">
-              <label className="form-label">Title</label>
-              <input aria-label="Title" className="form-input" placeholder="What needs to be done?"
-                value={newTodo.title}
-                onChange={e => setNewTodo({ ...newTodo, title: e.target.value })} />
-            </div>
-
-            <div className="form-field-group form-field-group--full">
-              <label className="form-label">Description</label>
-              <textarea aria-label="Description" className="form-input" placeholder="Add details..."
-                value={newTodo.description}
-                onChange={e => setNewTodo({ ...newTodo, description: e.target.value })}
-                rows={3} />
-            </div>
-
-            <div className="form-field-group">
-              {/* Category dropdown, or a text box when adding a custom category */}
-              <label className="form-label">Category</label>
-              {!addingCategory ? (
-                <Dropdown
-                  className="form-input"
-                  value={newTodo.category}
-                  onChange={e => {
-                    if (e.target.value === '__add_new__') {
-                      setAddingCategory(true)
-                      return
-                    }
-                    setNewTodo({ ...newTodo, category: e.target.value })
-                  }}
-                >
-                  <option value="">General</option>
-                  {allCategories.map(c => <option key={c}>{c}</option>)}
-                  <option value="__add_new__">+ Add Custom Category…</option>
-                </Dropdown>
-              ) : (
-                <div className="todo-new-category">
-                  <input aria-label="New category name"
-                    className="form-input"
-                    autoFocus
-                    placeholder="New category name"
-                    value={newCategoryName}
-                    onChange={e => setNewCategoryName(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        commitCategoryFromForm()
-                      }
-                      if (e.key === 'Escape') { setAddingCategory(false); setNewCategoryName('') }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn-outline btn-outline--sm"
-                    onClick={() => { setAddingCategory(false); setNewCategoryName('') }}
-                    title="Cancel — no category will be added"
-                  >
-                    <Icon name="close" />
-                  </button>
-                </div>
-              )}
-              {addingCategory && (
-                <p className="todo-new-category__hint">
-                  Press Enter, or just save the task — either way it's added, no extra click needed.
-                </p>
-              )}
-            </div>
-
-            <div className="form-field-group">
-              <label className="form-label">Due Date</label>
-              <ClearableDateInput aria-label="Due Date" className="form-input" 
-                value={newTodo.dueDate}
-                onChange={e => setNewTodo({ ...newTodo, dueDate: e.target.value })} />
-            </div>
-
-            <div className="form-field-group form-field-group--full">
-              <label className="form-label">Linked Case</label>
-              <Dropdown aria-label="Linked Case"
-                className="form-input"
-                value={newTodo.caseId}
-                placeholder="No case"
-                onChange={e => setNewTodo({ ...newTodo, caseId: e.target.value })}
-              >
-                <option value="">No case</option>
-                {cases.map(c => <option key={c.id} value={String(c.id)}>{caseOptionLabel(c)}</option>)}
-              </Dropdown>
-            </div>
-
-            <div className="form-field-group form-field-group--full">
-              <div className="form-actions">
-                <button type="button" className="btn-outline" onClick={closeAdd}>Cancel</button>
-                <button type="button" className="btn-gold" onClick={handleAddTodo}>Add Task</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {showAdd && taskForm()}
 
       {/* Search box, status filter and sort dropdown */}
       <div className="todo-filter-bar">
@@ -452,12 +510,12 @@ export default function TodoList() {
               <div className="empty-state__icon"><Icon name="check" duotone /></div>
               <p className="empty-state__title">{todos.length === 0 ? 'No tasks yet' : 'No matching tasks'}</p>
               <p className="empty-state__desc">{todos.length === 0 ? 'Add a task to keep track of your work.' : 'No tasks match your filters.'}</p>
-              {todos.length === 0 && <button type="button" className="btn-gold" onClick={() => setShowAdd(true)}>+ Add Task</button>}
+              {todos.length === 0 && <button type="button" className="btn-gold" onClick={openAdd}>+ Add Task</button>}
             </div>
           ) : (
             <div className="todo-list">
               {/* One row per task: checkbox, title, description, status, category, due date and delete button */}
-              {visibleTodos.map(todo => (
+              {visibleTodos.map(todo => (editingId === todo.id ? <div key={todo.id}>{taskForm()}</div> : (
                 <div key={todo.id} className={`todo-item todo-item--${todo.status.replace(' ', '-').toLowerCase()}`}>
                   <div className="todo-item__checkbox">
                     <input type="checkbox" checked={todo.status === 'Completed'}
@@ -515,12 +573,15 @@ export default function TodoList() {
                     >
                       <Icon name="clip" />
                     </button>
+                    <button type="button" aria-label="Edit task" title="Edit task" className="btn-icon" onClick={() => openEdit(todo)}>
+                      <Icon name="edit" />
+                    </button>
                     <button type="button" aria-label="Delete task" title="Delete task" className="btn-icon" onClick={() => deleteTodo(todo.id)}>
                       <Icon name="trash" />
                     </button>
                   </div>
                 </div>
-              ))}
+              )))}
               <SeeMore remaining={tasksRemaining} onClick={showMoreTasks} />
             </div>
           )}

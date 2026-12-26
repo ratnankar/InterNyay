@@ -78,8 +78,10 @@ public class CaptchaSolverClient {
         if (length > 0) request.header("X-Captcha-Length", String.valueOf(length));
 
         try {
+            long began = System.currentTimeMillis();
             HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
             int status = response.statusCode();
+            log.info("CAPTCHA timing: read {} ms, HTTP {}", System.currentTimeMillis() - began, status);
             if (status == 200) {
                 Optional<String> text = textOf(response.body());
                 issue = text.isPresent() ? "" : "the service could not read this image";

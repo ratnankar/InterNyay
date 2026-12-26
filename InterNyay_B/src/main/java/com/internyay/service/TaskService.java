@@ -40,10 +40,12 @@ public class TaskService {
     // Only fields that were sent are changed
     public TaskDto update(Long id, TaskRequest req, Long userId) {
         Task t = findOwned(id, userId);
+        if (req.getTitle() != null && req.getTitle().isBlank()) throw new IllegalArgumentException("Enter the task title");
         if (req.getTitle()       != null) t.setTitle(req.getTitle());
         if (req.getDescription() != null) t.setDescription(req.getDescription());
         if (req.getCategory()    != null) t.setCategory(req.getCategory());
-        if (req.getDueDate()     != null) t.setDueDate(req.getDueDate());
+        if (req.isClearDueDate()) t.setDueDate(null);
+        else if (req.getDueDate() != null) t.setDueDate(req.getDueDate());
         if (req.isClearCase()) t.setCaseId(null);
         else if (req.getCaseId() != null) t.setCaseId(ownedCaseId(req.getCaseId(), userId));
         if (req.getStatus()      != null) {
