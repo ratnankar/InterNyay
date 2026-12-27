@@ -4,6 +4,8 @@ import { navToPath } from '../../routes/paths'
 import { caseCourtParts, roomLabel } from '../../constants/courts'
 import { formatDisplayDate, isPastDate } from '../../utils/dateUtils'
 import Icon from '../common/Icon'
+import ShareButton from '../common/ShareButton'
+import { miscShareFields } from '../../utils/shareText'
 import CauseListRefreshButton from '../common/CauseListRefreshButton'
 import { useApp } from '../../context/AppContext'
 import { isDisposed, statusSlug } from './miscUtils'
@@ -76,6 +78,7 @@ export default function DashboardMiscHearing({ app, dateKey, caseItem }) {
 
         <div className="hearing-row__side" data-no-compact>
           {heard && <span className="hearing-row__past" title="Heard on this date">Heard</span>}
+          <ShareButton iconOnly title={app.caseTitle} getFields={() => miscShareFields(app)} />
         </div>
       </div>
 

@@ -4,7 +4,7 @@ import { copyText } from '../../utils/clipboard'
 
 import Icon from './Icon'
 // Button that copies a text to the clipboard
-export default function CopyButton({ text, label = 'Copy', title = 'Copy link' }) {
+export default function CopyButton({ text, label = 'Copy', title = 'Copy link', className = 'qa-copy-btn' }) {
   const { addToast } = useApp()
   const [copied, setCopied] = useState(false)
   const timer = useRef(null)
@@ -31,7 +31,7 @@ export default function CopyButton({ text, label = 'Copy', title = 'Copy link' }
   return (
     <button
       type="button"
-      className={`qa-copy-btn${copied ? ' qa-copy-btn--done' : ''}`}
+      className={`${className}${copied && className === 'qa-copy-btn' ? ' qa-copy-btn--done' : ''}`}
       onClick={handleClick}
       title={title}
       aria-label={title}

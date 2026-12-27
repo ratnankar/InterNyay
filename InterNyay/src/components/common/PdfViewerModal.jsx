@@ -54,14 +54,16 @@ export default function PdfViewerModal({ viewer, onClose, stacked = false, top =
                 <Icon name="print" /> Print
               </button>
               {canEmbedPdf() && (
-                <button type="button"
+                <a
                   className="btn-outline btn-outline--sm"
                   title="Open in a new tab"
                   data-short="New tab"
-                  onClick={() => window.open(viewer.url, '_blank', 'noopener,noreferrer')}
+                  href={viewer.url}
+                  target="_blank"
+                  rel="noopener"
                 >
                   <Icon name="copy" /> Open in new tab
-                </button>
+                </a>
               )}
               <a
                 className="btn-outline btn-outline--sm"

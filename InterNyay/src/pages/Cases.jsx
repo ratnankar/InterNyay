@@ -15,12 +15,16 @@ import CaseHearings from '../components/common/CaseHearings'
 import CaseFields from '../components/common/CaseFields'
 import CaseParties from '../components/common/CaseParties'
 import CaseSummaryFields from '../components/common/CaseSummaryFields'
+import CaseBriefFields from '../components/common/CaseBriefFields'
+import useGridColumns from '../hooks/useGridColumns'
 import { documentTitle, documentTypeLabel, isOrderDocument, isEvidenceDocument, isMiscDocument, evidenceTitle } from '../utils/documentUtils'
 import MiscDocsSection from '../components/misc/MiscDocsSection'
 import CaseStatusSelect from '../components/common/CaseStatusSelect'
 import Dropdown from '../components/common/Dropdown'
 
 import Icon from '../components/common/Icon'
+import ShareButton from '../components/common/ShareButton'
+import { caseShareFields } from '../utils/shareText'
 import NextHearingBox from '../components/common/NextHearingBox'
 import NoFileNumberModal, { lacksFileNumber } from '../components/modals/NoFileNumberModal'
 import ModalPortal from '../components/common/ModalPortal'
@@ -61,6 +65,13 @@ const SORT_OPTIONS = [
   ['updated', 'Recently Updated'],
   ['newest', 'Newest First'],
   ['oldest', 'Oldest First'],
+]
+
+// Layouts of the case list, as [value, label, icon drawing that layout]
+const VIEW_OPTIONS = [
+  ['cards', 'Cards', 'grid'],
+  ['compact', 'Compact', 'grid-small'],
+  ['list', 'List', 'list'],
 ]
 
 // Quick ranges for the hearing date filter, as [key, label]
@@ -294,6 +305,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
   const [search, setSearch] = useSessionState('cases_search', '')
   const searchInputRef = useRef(null)
   const [sortBy, setSortBy] = usePersistedState('cases_sort', 'courtNo', SORT_OPTIONS.map(([v]) => v))
+  // Chosen layout of the case list, remembered for this user
+  const [view, setView] = usePersistedState('cases_view', 'cards', VIEW_OPTIONS.map(([v]) => v))
+  // How many cards the list really puts in a row (depends on the view and the screen width)
+  const [columns, gridRef] = useGridColumns()
   // The Filter menu choices are remembered for this user (shown as chips under the toolbar, with Clear all)
   const [filterCourt, setFilterCourt] = usePersistedState('cases_filter_court', 'All')
   const [filterNature, setFilterNature] = usePersistedState('cases_filter_nature', 'All')
@@ -469,11 +484,12 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     searchedCases,
     [filterStatus, search, sortBy, filterCourt, filterNature, filterRelief, filterCaseType, filterDateFrom, filterDateTo].join('|'),
     casesStep,
-    openCaseIndex + 1
+    openCaseIndex + 1,
+    { columns }
   )
 
-  // Cards sit two per row. When the opened card is the right one of its pair, the card beside it
-  // would leave an empty half row above the opened card, so that card moves down to follow it instead
+  // Cards can sit several per row. When the opened card is not the first of its row, the cards before it
+  // would leave an empty part row above the opened card, so it moves to the start of the row and they follow it
   // The page opens with only the first few cards (what fits on screen); the rest are added right after it has been
   // painted, so clicking Cases in the menu answers straight away. An opened case is drawn at once, wherever it is
   const [allDrawn, setAllDrawn] = useState(false)
@@ -485,11 +501,12 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
   const displayCases = useMemo(() => {
     if (!allDrawn && !selectedCase) return visibleCases.slice(0, 6)
     const i = selectedCase ? visibleCases.findIndex(c => c.id === selectedCase.id) : -1
-    if (i < 1 || i % 2 === 0) return visibleCases
+    if (i < 1 || i % columns === 0) return visibleCases
     const list = visibleCases.slice()
-    ;[list[i - 1], list[i]] = [list[i], list[i - 1]]
+    const [opened] = list.splice(i, 1)
+    list.splice(i - (i % columns), 0, opened)
     return list
-  }, [visibleCases, selectedCase, allDrawn])
+  }, [visibleCases, selectedCase, allDrawn, columns])
 
   // Sliding cards: when a card opens or closes (it takes the full row), the other cards glide to their new place.
   // Positions are noted just before the change, then each card animates from its old spot to the new one.
@@ -818,6 +835,8 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           />
 
           <div className="case-detail__actions-right">
+            <ShareButton title={c.title} getFields={() => caseShareFields(c)} className="btn-outline" />
+
             <button type="button"
               className="btn-outline"
               onClick={e => {
@@ -1491,6 +1510,21 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           </button>
         </div>
 
+        <div className="sort-control sort-control--view">
+          <label htmlFor="cases-view">View:</label>
+          <Dropdown
+            id="cases-view"
+            searchable={false}
+            className="form-input"
+            value={view}
+            onChange={e => setView(e.target.value)}
+          >
+            {VIEW_OPTIONS.map(([value, label, icon]) => (
+              <option key={value} value={value} data-icon={icon}>{label}</option>
+            ))}
+          </Dropdown>
+        </div>
+
         <div className="sort-control">
           <label htmlFor="cases-sort">Sort:</label>
           <Dropdown
@@ -1537,7 +1571,16 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       )}
 
       {/* Case cards */}
-      <div className="case-list">
+      <div className={`case-list case-list--${view}`} ref={gridRef}>
+        {/* Column titles of the List view */}
+        {view === 'list' && displayCases.length > 0 && (
+          <div className="case-list__head" aria-hidden="true">
+            <div className="case-list__head-row">
+              <span>Case</span><span>Case No</span><span>Court</span><span>File No</span><span>Next Hearing</span>
+            </div>
+          </div>
+        )}
+
         {/* One card per case */}
         {displayCases.map(c => {
           // Whether this card is expanded
@@ -1547,7 +1590,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
             <div
               key={c.id}
               ref={el => { if (el) cardEls.current.set(c.id, el); else cardEls.current.delete(c.id) }}
-              className={`card case-card${expanded ? ' case-card--open' : ''}`}
+              className={`card case-card${expanded ? ' case-card--open' : ` case-card--${view}`}`}
               style={{ '--case-accent': STATUS_COLORS[c.status] || '#999', scrollMarginTop: 80 }}
               onClick={e => {
                 // Clicks inside the expanded details (or in pop-ups opened from them) never toggle the card
@@ -1557,6 +1600,13 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 setSelectedCase(expanded ? null : c)
               }}
             >
+              {/* Share, top right of a closed card (an open card has it next to Edit Case) */}
+              {!expanded && (
+                <div className="case-card__share">
+                  <ShareButton iconOnly title={c.title} getFields={() => caseShareFields(c)} />
+                </div>
+              )}
+
               {/* Status, title and summary details, plus next hearing and fee */}
               <div className="case-card__header">
                 <div className="case-card__left">
@@ -1575,7 +1625,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                     </span>
                   </h3>
 
-                  {!expanded && <CaseSummaryFields caseItem={c} />}
+                  {!expanded && (view === 'cards' ? <CaseSummaryFields caseItem={c} /> : <CaseBriefFields caseItem={c} />)}
                 </div>
 
                 {/* Next hearing date, only when the case has one (the fee is not shown on the card).

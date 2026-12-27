@@ -643,13 +643,15 @@ function CourtCalendar() {
                 <Icon name="print" /> Print
               </button>
               {canEmbedPdf() && (
-                <button type="button"
+                <a
                   className="btn-outline btn-outline--sm"
-                  onClick={() => window.open(pdfUrl, '_blank', 'noopener')}
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noopener"
                   title="Open in a new tab"
                 >
                   <Icon name="copy" /> New tab
-                </button>
+                </a>
               )}
               {/* Download the PDF */}
               <a

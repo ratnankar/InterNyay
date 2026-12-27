@@ -80,7 +80,7 @@
 }
 
 /* Edit Case / Delete Case and the client Edit / Delete: Level 3 */
-.case-detail__actions-right > button, .case-detail__actions > button, .client-detail__header > .btn-outline {
+.case-detail__actions-right > button, .case-detail__actions-right > .share-wrap > button, .case-detail__actions > button, .client-detail__header > .btn-outline {
   font-weight: var(--w-medium);
 }
 

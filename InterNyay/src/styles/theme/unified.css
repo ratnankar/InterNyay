@@ -178,6 +178,7 @@ html.kb-open .chat__launcher { display: none; }
 
   /* Edit Case / Delete Case and Upload Document: same height and text as the other card buttons */
   .case-detail__actions-right > button,
+  .case-detail__actions-right > .share-wrap > button,
   .case-detail__actions > button {
     box-sizing: border-box; height: 2.25rem; min-height: 2.25rem; padding: 0 0.875rem;
     font-size: 0.8125rem; line-height: 1.2; border-radius: 0.625rem;

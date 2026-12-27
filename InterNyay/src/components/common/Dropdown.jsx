@@ -8,6 +8,7 @@ function optionText(children) {
   return Array.isArray(children) ? children.map(c => c ?? '').join('') : children
 }
 
+// An <option data-icon="name"> shows that icon before its words, in the list and in the closed field.
 // Reads the <option> and <optgroup> children and flattens them into a list, so this can replace a native select
 function collectOptions(children) {
   const flat = []
@@ -34,6 +35,7 @@ function collectOptions(children) {
         value: child.props.value !== undefined ? String(child.props.value) : String(optionText(child.props.children) ?? ''),
         label: optionText(child.props.children),
         disabled: !!child.props.disabled,
+        icon: child.props['data-icon'],
         group: null,
       })
     }
@@ -205,10 +207,11 @@ export default function Dropdown({
 
   return (
     <div
-      className={`picker__field dropdown${disabled ? ' dropdown--disabled' : ''}${wrapperClassName ? ` ${wrapperClassName}` : ''}`}
+      className={`picker__field dropdown${disabled ? ' dropdown--disabled' : ''}${wrapperClassName ? ` ${wrapperClassName}` : ''}${selected?.icon ? ' dropdown--icon' : ''}`}
       ref={boxRef}
       style={style}
     >
+      {selected?.icon && <Icon name={selected.icon} className="dropdown__field-icon" />}
       <input
         id={id}
         className={`${className} dropdown__input`}
@@ -267,6 +270,7 @@ export default function Dropdown({
                 onMouseEnter={() => setActive(row.index)}
                 onClick={() => pick(row.option)}
               >
+                {row.option.icon && <Icon name={row.option.icon} className="dropdown__option-icon" />}
                 {row.option.label}
               </button>
             ))}

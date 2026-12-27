@@ -19,6 +19,8 @@ import DashboardMiscHearing from '../components/misc/DashboardMiscHearing'
 import { useMyCourts, roomLabel } from '../constants/courts'
 
 import Icon from '../components/common/Icon'
+import ShareButton from '../components/common/ShareButton'
+import { caseShareFields } from '../utils/shareText'
 import { greetingName } from '../utils/nameUtils'
 // Greeting that depends on the time of day
 function getGreeting() {
@@ -343,10 +345,11 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  {/* Heard tag and reminder buttons */}
+                  {/* Heard tag, reminder buttons and Share */}
                   <div className="hearing-row__side" data-no-compact>
                     {heardTag}
                     {reminderControls}
+                    <ShareButton iconOnly title={c.title} getFields={() => caseShareFields(c)} />
                   </div>
                 </div>
 

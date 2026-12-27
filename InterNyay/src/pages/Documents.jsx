@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { caseTypeLabel } from '../utils/caseClassification'
 import { documentTitle, documentTypeLabel, isEvidenceDocument, isOrderDocument, isMiscDocument, evidenceOwnerOf, evidenceTitle } from '../utils/documentUtils'
+import useOpenGrow from '../hooks/useOpenGrow'
 import MiscDocsSection from '../components/misc/MiscDocsSection'
 import Dropdown from '../components/common/Dropdown'
 
@@ -108,8 +109,9 @@ function UploadMenuButton({ menuKey, openKey, setOpenKey, onDocument, onEvidence
 // Collapsible Evidence section inside a case or client group
 function EvidenceSection({ items, onView, onDownload, onDelete }) {
   const [isOpen, setIsOpen] = useState(false)
+  const cardRef = useOpenGrow(isOpen)
   return (
-    <div className={`exp-card exp-card--evidence${isOpen ? ' exp-card--open' : ''}`}>
+    <div ref={cardRef} className={`exp-card exp-card--evidence${isOpen ? ' exp-card--open' : ''}`}>
       <button type="button" className="exp-card__head" onClick={() => setIsOpen(open => !open)}>
         <div className="exp-card__avatar"><Icon name="film" /></div>
         <div className="exp-card__titles">
@@ -163,8 +165,10 @@ function ClientDocGroup({
   handleDeleteClientDocument,
   handleDeleteEvidence,
 }) {
+  const cardRef = useOpenGrow(isOpen)
+
   return (
-    <div className="card doc-group">
+    <div ref={cardRef} className="card doc-group">
       <div
         className="doc-group__header doc-group__header--toggle"
         onClick={onToggle}
@@ -333,8 +337,10 @@ function CaseDocGroup({
     />
   )
 
+  const cardRef = useOpenGrow(isOpen)
+
   return (
-    <div className="card doc-group">
+    <div ref={cardRef} className="card doc-group">
       <div
         className="doc-group__header doc-group__header--toggle"
         onClick={onToggle}

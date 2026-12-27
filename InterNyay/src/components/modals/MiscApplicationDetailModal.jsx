@@ -13,6 +13,8 @@ import { judgesForRoom } from '../../utils/courtMatch'
 import useOverlayClose from '../../hooks/useOverlayClose'
 import Dropdown from '../common/Dropdown'
 import Icon from '../common/Icon'
+import ShareButton from '../common/ShareButton'
+import { miscShareFields } from '../../utils/shareText'
 import Req from '../common/Req'
 import ModalPortal from '../common/ModalPortal'
 import MiscHearingPanel from '../misc/MiscHearingPanel'
@@ -357,6 +359,7 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
               <span className={`misc-status misc-status--${statusSlug(app.disposalOutcome)}`}> {app.disposalOutcome}</span>
             )}
             {disposed && app.disposedOn && <span className="doc-group__meta misc-casebox__date">Disposed off on {formatDisplayDate(app.disposedOn)}</span>}
+            <ShareButton title={app.caseTitle} getFields={() => miscShareFields(app)} />
           </div>
 
           {/* Details: read-only until Edit is pressed */}

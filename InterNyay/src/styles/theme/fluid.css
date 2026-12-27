@@ -81,6 +81,10 @@ body { font-optical-sizing: auto; }
 
 .hearing-row[role="button"]:active, .client-result:active, .hearing-history:active { opacity: 0.75; }
 
+/* Full-width folder title bars (Documents and the sections inside them) must not shrink when pressed: on a wide screen
+   3% is a large gap down both sides. A light fade is the press feedback instead */
+.doc-group__header[role="button"]:active, .exp-card > button.exp-card__head:active { scale: 1; opacity: 0.85; }
+
 .form-input:user-invalid { border-color: var(--color-critical); }
 
 table { font-variant-numeric: tabular-nums; }

@@ -161,7 +161,7 @@
   .options-admin__actions--compact .btn-outline,
   .options-admin__actions--compact .btn-gold,
   .admin__account-actions .btn-outline,
-  .case-detail__actions-right > button, .case-detail__actions > button, .client-detail__header > .btn-outline,
+  .case-detail__actions-right > button, .case-detail__actions-right > .share-wrap > button, .case-detail__actions > button, .client-detail__header > .btn-outline,
   .case-filter-menu > .btn-outline,
   .app-main .profile-card .page-header > :is(button, a):is(.btn-outline, .btn-gold-secondary),
   .auth-card .auth-link-btn, .notif-page__back, .notifications-panel__more, .qa-link, .skip-btn {

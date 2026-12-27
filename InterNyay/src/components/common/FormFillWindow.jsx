@@ -269,11 +269,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     }
   }
 
-  // Open the filled form in its own browser tab
-  function openInNewTab() {
-    window.open(fillWindowUrl(form.id, selectedCase), '_blank')
-  }
-
   return (
     <div
       className="modal pdf-modal pdf-modal--fill"
@@ -285,14 +280,15 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
         <h2 className="modal__title">{form.name}</h2>
         <div className="pdf-modal__actions">
           {!standalone && (
-            <button
-              type="button"
+            <a
               className="btn-outline btn-outline--sm"
               title="Open this window in a new tab"
-              onClick={openInNewTab}
+              href={fillWindowUrl(form.id, selectedCase)}
+              target="_blank"
+              rel="noopener"
             >
               <Icon name="copy" /> Open in new tab
-            </button>
+            </a>
           )}
           <button
             type="button"

@@ -3,6 +3,7 @@ import { MISC_APP_NAME } from '../../constants/data'
 import { groupMiscDocuments } from '../../utils/documentUtils'
 import FitLabel from '../common/FitLabel'
 import Icon from '../common/Icon'
+import useOpenGrow from '../../hooks/useOpenGrow'
 
 // The documents of a case's misc. applications, apart from the case's own documents and grouped by application.
 // `renderRow` draws one document the way the page it sits in draws its other documents.
@@ -13,6 +14,7 @@ export default function MiscDocsSection({ docs, renderRow, open: openProp, onTog
   const [ownOpen, setOwnOpen] = useState(false)
   const controlled = onToggle !== undefined
   const open = controlled ? !!openProp : ownOpen
+  const cardRef = useOpenGrow(open)
   const toggle = controlled ? onToggle : () => setOwnOpen(v => !v)
   const groups = groupMiscDocuments(docs)
   const count = groups.reduce((n, g) => n + g.docs.length, 0)
@@ -20,7 +22,7 @@ export default function MiscDocsSection({ docs, renderRow, open: openProp, onTog
   if (count === 0) return null
 
   return (
-    <div className={`exp-card exp-card--misc-docs${nested ? ' exp-card--nested u-mt-8' : ''}${flush ? ' exp-card--flush' : ''}${open ? ' exp-card--open' : ''}`}>
+    <div ref={cardRef} className={`exp-card exp-card--misc-docs${nested ? ' exp-card--nested u-mt-8' : ''}${flush ? ' exp-card--flush' : ''}${open ? ' exp-card--open' : ''}`}>
       <button type="button" className="exp-card__head" aria-expanded={open} onClick={toggle}>
         <div className="exp-card__avatar"><Icon name="folders" /></div>
         <div className="exp-card__titles">

@@ -61,6 +61,8 @@
 /* In-app confirmation dialog (replaces window.confirm) */
 @import './styles/components/confirm.css';
 @import './styles/components/casecards.css';
+@import './styles/components/share.css';
+@import './styles/components/caseviews.css';
 
 /* Sign in / Register gradients */
 @import './styles/pages/authgradient.css';

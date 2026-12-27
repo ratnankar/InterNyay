@@ -1,0 +1,22 @@
+/* Share details window */
+.share-wrap { display: inline-flex; }
+/* Share as a bare symbol: no border, box or words. The button stays large enough to tap */
+.share-icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: inherit; font-size: 1.25rem; cursor: pointer; opacity: .7;
+}
+.share-icon:hover, .share-icon:focus-visible { opacity: 1; }
+.share-modal__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; }
+.share-modal__fields label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.share-modal__preview { margin: 16px 0; padding: 12px; max-height: 200px; overflow: auto; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid rgba(128, 128, 128, .3); border-radius: 8px; }
+/* WhatsApp, Email, More apps and Copy: one row of equal buttons (two by two on a narrow screen) */
+.share-modal__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 8px; }
+.share-modal__actions > * {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; height: 2.5rem; min-height: 2.5rem; margin: 0; white-space: nowrap;
+}
+/* Closed case card: Share sits in the top right corner, on the status line */
+.case-list > .case-card { position: relative; }
+.case-card__share { position: absolute; top: 8px; right: 8px; z-index: 1; }
+.share-modal__actions a { text-decoration: none; }
+.share-modal__actions a[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
