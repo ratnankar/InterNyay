@@ -85,6 +85,15 @@ public interface CaseRepository extends JpaRepository<Case, Long> {
         """)
     List<HearingDateDue> findOpenWithCnrListedOn(LocalDate date);
 
+    @Query("""
+        SELECT c.id AS id, c.user.id AS userId, c.cnrNo AS cnrNo FROM Case c
+        WHERE c.status = 'Decided'
+        AND c.cnrNo IS NOT NULL AND TRIM(c.cnrNo) <> ''
+        AND (c.disposalNature IS NULL OR TRIM(c.disposalNature) = '')
+        ORDER BY c.id
+        """)
+    List<HearingDateDue> findDecidedWithoutDisposalNature();
+
     // Saves the cause list number for many cases in one update
     @Transactional
     @Modifying

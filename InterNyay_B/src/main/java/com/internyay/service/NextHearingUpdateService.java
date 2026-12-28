@@ -452,7 +452,7 @@ public class NextHearingUpdateService {
 
     // Copies the Nature of Disposal and Decision Date from eCourts into empty fields only, so what the advocate
     // typed is kept. True when something changed
-    private static boolean applyDecision(Case c, EcourtsCaseService.Snapshot decision) {
+    static boolean applyDecision(Case c, EcourtsCaseService.Snapshot decision) {
         if (decision == null || !decision.disposed()) return false;
 
         boolean changed = false;
