@@ -90,5 +90,4 @@
 }
 
 /* Outcome chips: under the Decided tile, and under Nature of Disposal in the case form */
-.case-filters.case-outcomes { margin-top: -0.25rem; }
 .outcome-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }

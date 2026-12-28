@@ -45,6 +45,22 @@ export const CLOSED_CASE_STATUSES = ['Decided', 'Withdrawn']
 // Outcomes a decided (disposed off) criminal case can be filtered by
 export const DISPOSAL_OUTCOMES = ['Acquitted', 'Convicted', 'Compounded']
 
+export const DISPOSAL_NOT_RECORDED = 'Not recorded'
+
+export const DISPOSAL_GROUP_COLORS = {
+  Acquitted: '#2E7D32',
+  Convicted: '#E67E22',
+  Compounded: '#00897B',
+  Discharged: '#558B2F',
+  Settled: '#1565C0',
+  Dismissed: '#AD1457',
+  Allowed: '#7E57C2',
+  Disposed: '#8D6E63',
+  [DISPOSAL_NOT_RECORDED]: '#6b7385'
+}
+
+export const DISPOSAL_GROUPS = Object.keys(DISPOSAL_GROUP_COLORS)
+
 // Status and outcome name used when a case is withdrawn
 export const WITHDRAWN_STATUS = 'Withdrawn'
 

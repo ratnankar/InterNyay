@@ -1,8 +1,9 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { STATUS_COLORS, DISPOSAL_OUTCOMES, isClosedCase } from '../constants/data'
+import { STATUS_COLORS, DISPOSAL_GROUPS, DISPOSAL_GROUP_COLORS, isClosedCase } from '../constants/data'
 import { caseWarnings } from '../utils/caseWarnings'
-import { statusChangeQuestion, disposalOutcomeOf } from '../utils/caseStatus'
+import { statusChangeQuestion, disposalOutcomeOf, disposalGroupOf } from '../utils/caseStatus'
+import useChipConnector from '../hooks/useChipConnector'
 import { useCourts, caseCourtLabel } from '../constants/courts'
 import { caseClientNames } from '../utils/caseClients'
 import { formatDisplayDate, formatShortDate } from '../utils/dateUtils'
@@ -303,16 +304,17 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
   }, [cases])
 
   // Under Decided: all of them, or only one outcome
-  const [chosenOutcome, setOutcome] = usePersistedState('cases_outcome', '', ['', ...DISPOSAL_OUTCOMES])
-  const outcome = filterStatus === 'Decided' ? chosenOutcome : ''
+  const [chosenOutcome, setOutcome] = usePersistedState('cases_outcome', '', ['', ...DISPOSAL_GROUPS])
+  const { chipsRef, subChipsRef, connectorStyle } = useChipConnector([filterStatus, statusCounts])
   const outcomeCounts = useMemo(() => {
     const counts = {}
     cases.forEach(c => {
-      const o = disposalOutcomeOf(c)
+      const o = disposalGroupOf(c)
       if (o) counts[o] = (counts[o] || 0) + 1
     })
     return counts
   }, [cases])
+  const outcome = filterStatus === 'Decided' && outcomeCounts[chosenOutcome] ? chosenOutcome : ''
 
   // Search text, sort order and the values chosen in the Filter menu
   const [search, setSearch] = useSessionState('cases_search', '')
@@ -451,7 +453,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     }
 
     if (outcome) {
-      list = list.filter(c => disposalOutcomeOf(c) === outcome)
+      list = list.filter(c => disposalGroupOf(c) === outcome)
     }
 
     // Only cases of the chosen court
@@ -1293,10 +1295,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       )}
 
       {/* Count tiles: all cases and each status. Clicking one picks that status in the list below */}
-      <div className="status-tiles case-filters" role="group" aria-label="Cases by status">
+      <div className="status-tiles case-filters" role="group" aria-label="Cases by status" ref={chipsRef}>
         {STATUSES.map(status => (
           <button
             key={status}
+            data-chip={status === 'Decided' ? 'disposed' : undefined}
             type="button"
             className={`status-tile${filterStatus === status ? ' status-tile--active' : ''}`}
             style={status === 'All' ? undefined : { '--tile-accent': STATUS_COLORS[status] }}
@@ -1314,15 +1317,18 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
 
       {/* Decided (disposed off) can be narrowed to one outcome */}
       {filterStatus === 'Decided' && (
-        <div className="case-filters case-outcomes" role="group" aria-label="Disposed off cases">
-          {['', ...DISPOSAL_OUTCOMES].map(value => (
+        <div className="case-filters misc-subfilters case-outcomes" role="group" aria-label="Disposed off cases" ref={subChipsRef}
+          style={connectorStyle}>
+          {['', ...DISPOSAL_GROUPS.filter(group => outcomeCounts[group])].map(value => (
             <button
               key={value || 'all'}
               type="button"
-              className={`case-filter-btn${outcome === value ? ' case-filter-btn--active' : ''}`}
+              className={`case-filter-btn${value ? ' case-filter-btn--tinted' : ''}${outcome === value ? ' case-filter-btn--active' : ''}`}
+              style={value ? { '--chip-accent': DISPOSAL_GROUP_COLORS[value] } : undefined}
               onClick={() => setOutcome(value)}
               aria-pressed={outcome === value}
             >
+              {value && <span className="case-filter-btn__dot" aria-hidden="true" />}
               {value || 'All'}
               <span className="case-filter-btn__count">{value ? outcomeCounts[value] ?? 0 : statusCounts.Decided}</span>
             </button>

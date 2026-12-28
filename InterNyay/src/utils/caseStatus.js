@@ -1,15 +1,25 @@
-import { CLOSED_CASE_STATUSES, WITHDRAWN_STATUS } from '../constants/data'
+import { CLOSED_CASE_STATUSES, DISPOSAL_NOT_RECORDED, WITHDRAWN_STATUS } from '../constants/data'
 
-// Acquitted, Convicted or Compounded for a decided case, read from its eCourts "Nature of Disposal"
-// (for example "Contested--ACQUITTED"); '' when it says something else or nothing.
-// Compounding is checked first: a compounded offence is often worded as an acquittal too
+const DISPOSAL_PATTERNS = [
+  ['Compounded', /\bcompound(ed|ing)?\b/i],
+  ['Convicted', /\bconvict(ed|ion)?\b/i],
+  ['Acquitted', /\bacquit(ted|tal)?\b/i],
+  ['Discharged', /\bdischarged?\b/i],
+  ['Settled', /\b(settled|settlement|compromised?|lok\s*adalat|mediation)\b/i],
+  ['Dismissed', /\b(dismiss(ed|al)?|rejected)\b/i],
+  ['Allowed', /\b(allowed|decreed)\b/i]
+]
+
 export function disposalOutcomeOf(caseItem) {
   if (caseItem?.status !== 'Decided') return ''
-  const nature = caseItem.disposalNature || ''
-  if (/\bcompound(ed|ing)?\b/i.test(nature)) return 'Compounded'
-  if (/\bconvict(ed|ion)?\b/i.test(nature)) return 'Convicted'
-  if (/\bacquit(ted|tal)?\b/i.test(nature)) return 'Acquitted'
-  return ''
+  const nature = (caseItem.disposalNature || '').trim()
+  if (!nature) return ''
+  return DISPOSAL_PATTERNS.find(([, pattern]) => pattern.test(nature))?.[0] || 'Disposed'
+}
+
+export function disposalGroupOf(caseItem) {
+  if (caseItem?.status !== 'Decided') return ''
+  return disposalOutcomeOf(caseItem) || DISPOSAL_NOT_RECORDED
 }
 
 // Statuses that ask for confirmation before they are applied

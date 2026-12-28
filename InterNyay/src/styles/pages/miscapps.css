@@ -289,12 +289,12 @@
 .case-filter-btn__count { margin-left: 0.375rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; opacity: 0.85; }
 
 /* Coloured filter chips (Misc. Application page): a dot in the status colour; the chosen chip is tinted in that colour */
-.misc-page .case-filters .case-filter-btn__dot {
+:is(.misc-page .case-filters, .case-filters.case-outcomes) .case-filter-btn__dot {
   width: 0.4375rem; height: 0.4375rem; margin-right: 0.375rem; border-radius: 50%; flex-shrink: 0;
   background: var(--chip-accent, currentColor);
 }
-.misc-page .case-filters .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active,
-.misc-page .case-filters .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active:hover {
+:is(.misc-page .case-filters, .case-filters.case-outcomes) .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active,
+:is(.misc-page .case-filters, .case-filters.case-outcomes) .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active:hover {
   border-color: var(--chip-accent);
   background: color-mix(in srgb, var(--chip-accent) 10%, #fff);
   color: var(--color-navy);

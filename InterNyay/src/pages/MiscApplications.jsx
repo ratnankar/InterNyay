@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext'
 import api from '../services/api'
 import { onLiveRefresh } from '../utils/liveRefresh'
 import { MISC_ALLOWED, MISC_APP_NAME, MISC_DISALLOWED, MISC_DISPOSED, MISC_PENDING, MISC_WITHDRAWN } from '../constants/data'
+import useChipConnector from '../hooks/useChipConnector'
 import { getErrorMessage } from '../utils/errorMessages'
 import { statusText } from '../components/misc/miscUtils'
 import MiscSummaryFields from '../components/misc/MiscSummaryFields'
@@ -56,40 +57,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
   // Application whose Update Next Hearing window is open (from the refresh symbol on its card)
   const [updateApp, setUpdateApp] = useState(null)
 
-  // The connector under the status chips starts at the middle of the Disposed Off chip, wherever that chip sits
-  const chipsRef = useRef(null)
-  const subChipsRef = useRef(null)
-  const [elbowX, setElbowX] = useState(null)
-  const [childX, setChildX] = useState(null)
-  useLayoutEffect(() => {
-    const row = chipsRef.current
-    const measure = () => {
-      const chip = row?.querySelector('[data-chip="disposed"]')
-      if (!row || !chip) return
-      const r = row.getBoundingClientRect()
-      const c = chip.getBoundingClientRect()
-      setElbowX(Math.round(c.left - r.left + c.width / 2))
-      const first = subChipsRef.current?.querySelector('button')
-      if (first) {
-        const f = first.getBoundingClientRect()
-        setChildX(Math.round(f.left - r.left + f.width / 2))
-      }
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    window.addEventListener('orientationchange', measure)
-    row?.addEventListener('scroll', measure)
-    document.fonts?.ready?.then(measure)
-    // The chips can change size without the window resizing (font load, zoom, a long label), so the row itself is watched too
-    const observer = typeof ResizeObserver !== 'undefined' && row ? new ResizeObserver(measure) : null
-    if (observer) observer.observe(row)
-    return () => {
-      window.removeEventListener('resize', measure)
-      window.removeEventListener('orientationchange', measure)
-      row?.removeEventListener('scroll', measure)
-      observer?.disconnect()
-    }
-  }, [status])
+  const { chipsRef, subChipsRef, connectorStyle } = useChipConnector([status])
 
   // Reloads the chip totals quietly; a failure leaves the numbers as they were
   const loadCounts = useCallback(() => {
@@ -194,7 +162,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
       {/* Disposed Off can be narrowed to the allowed, disallowed or withdrawn applications */}
       {status === MISC_DISPOSED && (
         <div className="case-filters misc-subfilters" role="group" aria-label="Disposed off applications" ref={subChipsRef}
-          style={elbowX != null ? { '--elbow-x': `${elbowX}px`, '--child-x': `${childX ?? 0}px` } : undefined}>
+          style={connectorStyle}>
           {OUTCOME_FILTERS.map(([value, label]) => (
             <button aria-pressed={!!(outcome === value)}
               key={label}

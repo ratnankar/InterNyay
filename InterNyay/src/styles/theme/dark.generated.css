@@ -99,8 +99,8 @@ html[data-theme="dark"] .misc-docblock__title { color: #eef2f9; }
 html[data-theme="dark"] .misc-hearing__name { color: #eef2f9; }
 html[data-theme="dark"] .misc-hearings__name { color: #eef2f9; }
 html[data-theme="dark"] .misc-clearable__btn:hover { color: #eef2f9; }
-html[data-theme="dark"] .misc-page .case-filters .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active,
-html[data-theme="dark"] .misc-page .case-filters .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active:hover { background: color-mix(in srgb, var(--chip-accent) 10%, #161d29); color: #eef2f9; }
+html[data-theme="dark"] :is(.misc-page .case-filters, .case-filters.case-outcomes) .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active,
+html[data-theme="dark"] :is(.misc-page .case-filters, .case-filters.case-outcomes) .case-filter-btn.case-filter-btn--tinted.case-filter-btn--active:hover { background: color-mix(in srgb, var(--chip-accent) 10%, #161d29); color: #eef2f9; }
 
 /* styles/pages/mediations.css */
 html[data-theme="dark"] .misc-view-tab:hover { color: #eef2f9; }
