@@ -294,6 +294,8 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
           )}
 
           {!loading && !error && (
+          <div className="smooth-reveal">
+          <div>
           <SeeMoreList items={hearings} step={10} resetKey={caseItem.id}>
           {shownHearings => shownHearings.map(h => {
           const editing = editingId === h.id
@@ -435,6 +437,8 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
           )
           })}
           </SeeMoreList>
+          </div>
+          </div>
           )}
         </>
       )}

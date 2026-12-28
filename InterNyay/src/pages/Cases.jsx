@@ -855,8 +855,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           />
 
           <div className="case-detail__actions-right">
-            <ShareButton title={c.title} getFields={() => caseShareFields(c)} className="btn-outline" />
-
             <button type="button"
               className="btn-outline"
               onClick={e => {
@@ -1259,6 +1257,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                   </span>
                   <h2 className="modal__title case-window__title">{windowCase.title}</h2>
                 </div>
+                <ShareButton iconOnly title={windowCase.title} getFields={() => caseShareFields(windowCase)} />
                 <button aria-label="Close" title="Close" type="button" className="btn-icon" onClick={() => setWindowCaseId(null)}><Icon name="close" /></button>
               </div>
               <div className="case-window__body">
@@ -1648,7 +1647,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 setSelectedCase(expanded ? null : c)
               }}
             >
-              {/* Share, top right of a closed card (an open card has it next to Edit Case) */}
+              {/* Share, top right of a closed card (an open card has it after the title) */}
               {!expanded && (
                 <div className="case-card__share">
                   <ShareButton iconOnly title={c.title} getFields={() => caseShareFields(c)} />
@@ -1671,6 +1670,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } }}>
                       {c.title}
                     </span>
+                    {expanded && <ShareButton iconOnly title={c.title} getFields={() => caseShareFields(c)} />}
                   </h3>
 
                   {!expanded && (view === 'cards' ? <CaseSummaryFields caseItem={c} /> : <CaseBriefFields caseItem={c} />)}

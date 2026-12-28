@@ -1,0 +1,43 @@
+.smooth-fade {
+  animation: smooth-fade 0.25s ease both;
+}
+
+.hearing-card__detail {
+  animation: smooth-open 0.25s ease both;
+}
+
+.smooth-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: smooth-reveal 0.3s ease;
+}
+
+.smooth-reveal > div {
+  min-height: 0;
+  animation: smooth-clip 0.3s ease;
+}
+
+@keyframes smooth-fade {
+  from { opacity: 0; }
+}
+
+@keyframes smooth-open {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+@keyframes smooth-reveal {
+  from { grid-template-rows: 0fr; opacity: 0; }
+}
+
+@keyframes smooth-clip {
+  from, to { overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smooth-fade,
+  .hearing-card__detail,
+  .smooth-reveal,
+  .smooth-reveal > div {
+    animation: none;
+  }
+}

@@ -183,3 +183,16 @@
 
 /* Floating buttons hidden while typing or while something is open on top (keep last) */
 @import './styles/responsive/floating-hide.css';
+@import './styles/components/smooth.css';
+
+/* No gold borders on case sections (open or hovered) or on the Next Hearing box */
+:root .exp-card,
+:root .exp-card:hover,
+:root .exp-card.exp-card--open,
+:root .exp-card.exp-card--open:hover,
+:root .case-card__hearing {
+  border-color: var(--sk-line, #dde4ee);
+}
+:root .case-card__hearing-icon {
+  box-shadow: 0 0 0 1px var(--sk-line, #dde4ee);
+}

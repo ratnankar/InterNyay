@@ -74,7 +74,13 @@ export default function CaseFields({ caseItem: c, clients = [], hearing = null, 
     row('Filing Date',   c.filingDate ? formatDisplayDate(c.filingDate) : ''),
     row('Registration Date', c.registrationDate ? formatDisplayDate(c.registrationDate) : ''),
     row('First Hearing',  c.firstHearingDate ? formatDisplayDate(c.firstHearingDate) : ''),
-    row('Last Hearing',   lastHearingDate ? formatDisplayDate(lastHearingDate) : ''),
+    ...(withLastHearing ? [row(
+      'Last Hearing',
+      lastHearingDate === undefined
+        ? ''
+        : <span className="smooth-fade">{lastHearingDate ? formatDisplayDate(lastHearingDate) : '—'}</span>,
+      { always: true, pending: lastHearingDate === undefined }
+    )] : []),
     ...(isHearing ? [row('Status', c.status)] : []),
     row('Case Stage',    c.caseStage),
     // A police challan case keeps the same text in Section (firSection) and Acts & Sections, so only Acts & Sections is shown
@@ -153,7 +159,7 @@ export default function CaseFields({ caseItem: c, clients = [], hearing = null, 
                   <td className={cls} colSpan={stretch ? 3 : 1}>
                     {f.prefix ? (
                       <span className="case-fields__with-action"><span>{empty ? '—' : linked(f.value)}</span>{f.prefix}</span>
-                    ) : (empty ? '—' : linked(f.value))}
+                    ) : f.pending ? '\u00a0' : (empty ? '—' : linked(f.value))}
                   </td>
                 </Fragment>
               )

@@ -19,3 +19,22 @@
 .case-card__share { position: absolute; top: 8px; right: 8px; z-index: 1; }
 .share-modal__actions a { text-decoration: none; }
 .share-modal__actions a[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+/* Open case card: Share follows the title. The negative margin keeps the title line at its usual height */
+.case-card__title:has(> .share-icon) { display: flex; align-items: center; gap: 0.375rem; }
+.case-card__title > span:has(+ .share-icon) { flex: 0 1 auto; min-width: 0; }
+.case-card__title > .share-icon { flex: none; margin: -0.625rem 0; font-size: 1.25rem; }
+/* Dashboard hearing cards: on phones and tablets the button row is under the details; Share goes to its right end,
+   the bottom right corner of the card */
+@media (max-width: 1199px) {
+  .hearing-row .hearing-row__side { justify-self: stretch; align-self: stretch; width: 100%; }
+  .hearing-row .hearing-row__side > .share-icon { margin-left: auto; }
+}
+/* When Share is the only button, it takes no row of its own: it sits in the bottom right corner beside the last lines,
+   which keep clear of it */
+@media (max-width: 1199px) {
+  .hearing-card .hearing-row { position: relative; }
+  .hearing-row .hearing-row__side:has(> .share-icon:only-child) {
+    position: absolute; right: 0.5rem; bottom: 0.5rem; width: auto; margin: 0; padding: 0;
+  }
+  .hearing-row:has(.hearing-row__side > .share-icon:only-child) .hearing-row__body > :nth-last-child(-n + 2) { padding-right: 2.75rem; }
+}

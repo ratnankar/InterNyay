@@ -25,9 +25,10 @@ import {
   sideSubType,
 } from '../constants/caseCatalog'
 import { caseFeeSummary, cleanHearingFees, cleanStageFees } from '../utils/feeUtils'
-import { hasCorporatePanelClient, caseClientNames, caseHasClient } from '../utils/caseClients'
+import { hasCorporatePanelClient, caseClientNames, caseHasClient, clientNameInCase } from '../utils/caseClients'
 import { toFormParty, toRequestParty, nonClientsOf } from '../utils/caseParties'
 import { cnrCaseTitle, cnrOpponents, cnrOurSide, detectSide, sameName, courtNameOf } from '../utils/cnrPrefill'
+import { isMaskedName, unmaskTitle } from '../utils/maskedNames'
 import {
   auth as authApi,
   cases as casesApi,
@@ -2919,6 +2920,9 @@ export function AppProvider({ children }) {
     const { caseId, nonClient } = markTarget
     setMarkTarget(null)
 
+    const partyName = String(nonClient.name || '').trim()
+    const masked = isMaskedName(partyName)
+
     // In the case form: the client replaces the non-client there and is saved together with the case
     if (caseId == null) {
       setNewCaseForm(f => ({
@@ -2927,9 +2931,16 @@ export function AppProvider({ children }) {
         markedParties: { ...(f.markedParties || {}), [created.id]: { ...nonClient, fromSide: f.clientSide } },
       }))
       selectClient(created)
+      if (masked) {
+        setNewCaseForm(f => {
+          const current = f.titleEdited ? f.title : (f.addMode === 'CNR' && cnrCaseTitle(f.cnrDetail)) || ''
+          const title = unmaskTitle(current, partyName, created.name, f.clientSide)
+          return title === current ? f : { ...f, title, titleEdited: true }
+        })
+      }
       // The name already fetched for this person stays as their name in the case, even when the saved client is called differently
       const fetchedName = String(nonClient.name || '').trim()
-      if (fetchedName && fetchedName.toLowerCase() !== String(created.name || '').trim().toLowerCase()) {
+      if (!masked && fetchedName && fetchedName.toLowerCase() !== String(created.name || '').trim().toLowerCase()) {
         setNewCaseForm(f => ({ ...f, clientCaseNames: { ...(f.clientCaseNames || {}), [created.id]: fetchedName } }))
       }
       if (nonClient.subType) setCaseClientSubTypes(prev => ({ ...prev, [created.id]: nonClient.subType }))
@@ -2940,13 +2951,16 @@ export function AppProvider({ children }) {
     const c = cases.find(x => x.id === caseId)
     if (!c) return
 
+    const title = masked ? unmaskTitle(c.title, partyName, created.name, c.clientSide) : c.title
+
     await handleUpdateCase(caseId, {
+      ...(title !== c.title ? { title } : {}),
       additionalClientIds: caseHasClient(c, created.id)
         ? (c.additionalClients || []).map(x => x.id)
         : [...(c.additionalClients || []).map(x => x.id), created.id],
       clientSubTypes: nonClient.subType ? { [created.id]: nonClient.subType } : undefined,
       // The name already fetched for this person stays as their name in the case (the server ignores it when it equals the client's own name)
-      clientCaseNames: String(nonClient.name || '').trim() ? { [created.id]: String(nonClient.name).trim() } : undefined,
+      clientCaseNames: partyName && !masked ? { [created.id]: partyName } : undefined,
       nonClients: nonClientsOf(c).filter(n => n.id !== nonClient.id).map(toRequestParty),
     })
   }
@@ -3102,6 +3116,17 @@ export function AppProvider({ children }) {
           c.id === id ? { ...c, ...updated } : c
         )
       )
+
+      if (updated?.name && !isMaskedName(updated.name)) {
+        const maskedCases = cases.filter(c => caseHasClient(c, id) && isMaskedName(clientNameInCase(c, id)))
+        for (const c of maskedCases) {
+          const masked = clientNameInCase(c, id)
+          await handleUpdateCase(c.id, {
+            title: unmaskTitle(renameInCaseTitle(c.title, oldName, updated.name), masked, updated.name, c.clientSide),
+            clientCaseNames: { ...c.clientCaseNames, [id]: updated.name },
+          })
+        }
+      }
 
       // Keep the open client modal in sync with the list
       setSelectedClient(prev =>
