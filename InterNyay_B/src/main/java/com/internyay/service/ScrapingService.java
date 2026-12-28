@@ -7,13 +7,18 @@ import com.internyay.scraper.DistrictPortalClient.SubmitResult;
 import com.internyay.scraper.PortalCaseParser;
 import com.internyay.scraper.PortalCaseParser.OrderRow;
 import com.internyay.scraper.PortalCaseParser.ParsedCase;
+import com.internyay.util.DisposalOutcomes;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -114,7 +119,7 @@ public class ScrapingService {
                     parsed.nextHearing() == null ? "none" : parsed.nextHearing(),
                     parsed.disposed() ? " (disposed)" : "");
 
-            return Optional.of(outlookOf(parsed));
+            return Optional.of(outlookOf(read));
         } catch (IOException | RuntimeException e) {
             log.warn("CNR {}: eCourts next hearing date lookup failed: {}", cnr, e.getMessage());
             return Optional.empty();
@@ -215,7 +220,50 @@ public class ScrapingService {
     }
 
     private CaseOutlook outlookOf(Read read) {
-        return outlookOf(read.parsed());
+        CaseOutlook outlook = outlookOf(read.parsed());
+        EcourtsCaseService.Snapshot snap = outlook.history();
+        if (snap == null || !snap.disposed() || !DisposalOutcomes.isGeneric(snap.disposalType())) return outlook;
+
+        return outcomeFromOrders(read)
+                .map(result -> new CaseOutlook(outlook.disposed(), outlook.nextHearing(),
+                        new EcourtsCaseService.Snapshot(snap.caseStatus(), DisposalOutcomes.combine(snap.disposalType(), result),
+                                snap.nextHearing(), snap.decisionDate(), snap.hearings(), snap.orderFiles()),
+                        outlook.filingDate(), outlook.courtNo()))
+                .orElse(outlook);
+    }
+
+    // The result as the orders of the decision date word it (the final order first, then the newest). The PDFs are only
+    // read, never stored. A scanned order has no text, so it gives no answer
+    private Optional<String> outcomeFromOrders(Read read) {
+        if (read.session() == null) return Optional.empty();
+
+        LocalDate decided = read.parsed().decisionDate();
+        List<OrderRow> linked = read.parsed().orders().stream()
+                .filter(o -> o.link() != null && o.date() != null)
+                .toList();
+        LocalDate day = decided != null ? decided
+                : linked.stream().map(OrderRow::date).max(LocalDate::compareTo).orElse(null);
+
+        List<OrderRow> candidates = linked.stream()
+                .filter(o -> o.date().equals(day))
+                .sorted(Comparator.comparing((OrderRow o) -> !"FINAL".equals(o.kind()))
+                        .thenComparing(Comparator.comparingInt(OrderRow::number).reversed()))
+                .limit(3)
+                .toList();
+
+        for (OrderRow row : candidates) {
+            try {
+                byte[] pdf = portal.orderPdf(read.session(), displayPdfPath, row.link());
+                if (pdf == null || pdf.length == 0) continue;
+                try (PDDocument document = Loader.loadPDF(pdf)) {
+                    Optional<String> result = DisposalOutcomes.fromOrderText(new PDFTextStripper().getText(document));
+                    if (result.isPresent()) return result;
+                }
+            } catch (IOException | RuntimeException e) {
+                log.warn("Disposal result: order {} could not be read: {}", row.fileName(), e.getMessage());
+            }
+        }
+        return Optional.empty();
     }
 
     private static CaseOutlook outlookOf(ParsedCase parsed) {

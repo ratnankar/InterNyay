@@ -1,5 +1,6 @@
 package com.internyay.service;
 
+import com.internyay.util.DisposalOutcomes;
 import com.internyay.entity.Case;
 import com.internyay.entity.MiscApplication;
 import com.internyay.repository.CaseRepository;
@@ -451,13 +452,16 @@ public class NextHearingUpdateService {
     }
 
     // Copies the Nature of Disposal and Decision Date from eCourts into empty fields only, so what the advocate
-    // typed is kept. True when something changed
+    // typed is kept. A Nature of Disposal that only says "disposed" gives way to one that says the result.
+    // True when something changed
     static boolean applyDecision(Case c, EcourtsCaseService.Snapshot decision) {
         if (decision == null || !decision.disposed()) return false;
 
         boolean changed = false;
         String nature = decision.disposalType() == null ? "" : decision.disposalType().trim();
-        if (isBlank(c.getDisposalNature()) && !nature.isEmpty()) {
+        boolean better = isBlank(c.getDisposalNature())
+                || (DisposalOutcomes.isGeneric(c.getDisposalNature()) && !DisposalOutcomes.isGeneric(nature));
+        if (better && !nature.isEmpty()) {
             c.setDisposalNature(nature.length() > 255 ? nature.substring(0, 255) : nature);
             changed = true;
         }

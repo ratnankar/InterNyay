@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class DisposalNatureBackfillService {
 
-    private static final Duration RETRY_AFTER = Duration.ofHours(24);
+    private static final Duration RETRY_AFTER = Duration.ofDays(7);
     private static final long PAUSE_MILLIS = 3_000L;
 
     private final CaseRepository caseRepo;
@@ -54,7 +54,7 @@ public class DisposalNatureBackfillService {
         Instant retryBefore = Instant.now().minus(RETRY_AFTER);
         attempted.values().removeIf(at -> at.isBefore(retryBefore));
 
-        var due = caseRepo.findDecidedWithoutDisposalNature().stream()
+        var due = caseRepo.findDecidedWithoutDisposalResult().stream()
                 .filter(c -> !attempted.containsKey(c.getId()))
                 .limit(batch)
                 .toList();

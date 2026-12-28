@@ -89,10 +89,10 @@ public interface CaseRepository extends JpaRepository<Case, Long> {
         SELECT c.id AS id, c.user.id AS userId, c.cnrNo AS cnrNo FROM Case c
         WHERE c.status = 'Decided'
         AND c.cnrNo IS NOT NULL AND TRIM(c.cnrNo) <> ''
-        AND (c.disposalNature IS NULL OR TRIM(c.disposalNature) = '')
-        ORDER BY c.id
+        AND (c.disposalNature IS NULL OR TRIM(c.disposalNature) = '' OR UPPER(c.disposalNature) LIKE '%DISPOSED%')
+        ORDER BY CASE WHEN c.disposalNature IS NULL OR TRIM(c.disposalNature) = '' THEN 0 ELSE 1 END, c.id
         """)
-    List<HearingDateDue> findDecidedWithoutDisposalNature();
+    List<HearingDateDue> findDecidedWithoutDisposalResult();
 
     // Saves the cause list number for many cases in one update
     @Transactional
