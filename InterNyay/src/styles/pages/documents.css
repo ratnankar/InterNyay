@@ -242,6 +242,8 @@
 
 /* Document rows inside a group */
 .doc-group__file-count {
+  white-space: nowrap;   /* a long case title must not squeeze "1 file" into a column of letters */
+  flex-shrink: 0;
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
   font-weight: 600;

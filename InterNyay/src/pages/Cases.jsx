@@ -1,8 +1,8 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { STATUS_COLORS, isClosedCase } from '../constants/data'
+import { STATUS_COLORS, DISPOSAL_OUTCOMES, isClosedCase } from '../constants/data'
 import { caseWarnings } from '../utils/caseWarnings'
-import { statusChangeQuestion } from '../utils/caseStatus'
+import { statusChangeQuestion, disposalOutcomeOf } from '../utils/caseStatus'
 import { useCourts, caseCourtLabel } from '../constants/courts'
 import { caseClientNames } from '../utils/caseClients'
 import { formatDisplayDate, formatShortDate } from '../utils/dateUtils'
@@ -192,7 +192,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     hearingCountsByCase,
     currentUser,
     addToast,
-    syncCaseNextHearing,
+    syncCaseNextHearing, syncCaseDisposal,
     bumpHearings,
     todos,
     updateTodo,
@@ -225,6 +225,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       if (dateChanged || statusChanged) {
         syncCaseNextHearing(c.id, res.nextHearing, statusChanged ? { status: res.status, decisionDate: res.decisionDate || null } : {})
       }
+      syncCaseDisposal(c.id, res)
       bumpHearings(c.id)
       addToast(res?.message || 'Refreshed from eCourts')
     } catch (e) {
@@ -297,6 +298,18 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     cases.forEach(c => {
       const st = c.status || 'Pending'
       if (counts[st] !== undefined) counts[st] += 1
+    })
+    return counts
+  }, [cases])
+
+  // Under Decided: all of them, or only one outcome
+  const [chosenOutcome, setOutcome] = usePersistedState('cases_outcome', '', ['', ...DISPOSAL_OUTCOMES])
+  const outcome = filterStatus === 'Decided' ? chosenOutcome : ''
+  const outcomeCounts = useMemo(() => {
+    const counts = {}
+    cases.forEach(c => {
+      const o = disposalOutcomeOf(c)
+      if (o) counts[o] = (counts[o] || 0) + 1
     })
     return counts
   }, [cases])
@@ -437,6 +450,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       })
     }
 
+    if (outcome) {
+      list = list.filter(c => disposalOutcomeOf(c) === outcome)
+    }
+
     // Only cases of the chosen court
     if (filterCourt !== 'All') {
       list = list.filter(c => c.court === filterCourt)
@@ -471,7 +488,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       if (sortBy === 'newest' || sortBy === 'oldest') return compareFiled(a, b, sortBy) || compareHearing(a, b)
       return compareHearing(a, b)
     })
-  }, [filteredCases, search, sortBy, filterCourt, filterNature, filterRelief, filterCaseType, filterDateFrom, filterDateTo, clients])
+  }, [filteredCases, search, sortBy, filterCourt, filterNature, filterRelief, filterCaseType, filterDateFrom, filterDateTo, clients, outcome])
 
   // Show the cases a page at a time; starts again when the status tab, search, filters or sort change
   const casesStep = 16
@@ -482,7 +499,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     showMore: showMoreCases,
   } = useSeeMore(
     searchedCases,
-    [filterStatus, search, sortBy, filterCourt, filterNature, filterRelief, filterCaseType, filterDateFrom, filterDateTo].join('|'),
+    [filterStatus, outcome, search, sortBy, filterCourt, filterNature, filterRelief, filterCaseType, filterDateFrom, filterDateTo].join('|'),
     casesStep,
     openCaseIndex + 1,
     { columns }
@@ -1235,7 +1252,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 <div className="case-window__heading">
                   <span className="case-card__status">
                     <span className="case-card__status-dot" aria-hidden="true" style={{ background: STATUS_COLORS[windowCase.status] || '#999' }} />
-                    {windowCase.status}
+                    {windowCase.status}{disposalOutcomeOf(windowCase) && ` · ${disposalOutcomeOf(windowCase)}`}
                   </span>
                   <h2 className="modal__title case-window__title">{windowCase.title}</h2>
                 </div>
@@ -1294,6 +1311,24 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           </button>
         ))}
       </div>
+
+      {/* Decided (disposed off) can be narrowed to one outcome */}
+      {filterStatus === 'Decided' && (
+        <div className="case-filters case-outcomes" role="group" aria-label="Disposed off cases">
+          {['', ...DISPOSAL_OUTCOMES].map(value => (
+            <button
+              key={value || 'all'}
+              type="button"
+              className={`case-filter-btn${outcome === value ? ' case-filter-btn--active' : ''}`}
+              onClick={() => setOutcome(value)}
+              aria-pressed={outcome === value}
+            >
+              {value || 'All'}
+              <span className="case-filter-btn__count">{value ? outcomeCounts[value] ?? 0 : statusCounts.Decided}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Search box, Filter menu and sort dropdown */}
       <div className="list-toolbar">
@@ -1510,6 +1545,9 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           </button>
         </div>
 
+        {/* Starts a new line before View and Sort on narrower screens */}
+        <span className="list-toolbar__break" aria-hidden="true" />
+
         <div className="sort-control sort-control--view">
           <label htmlFor="cases-view">View:</label>
           <Dropdown
@@ -1573,7 +1611,8 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       {/* Case cards */}
       <div className={`case-list case-list--${view}`} ref={gridRef}>
         {/* Column titles of the List view */}
-        {view === 'list' && displayCases.length > 0 && (
+        {/* Left out while the opened case is at the top: an opened case is not laid out in columns */}
+        {view === 'list' && displayCases.length > 0 && displayCases[0].id !== openCardId && (
           <div className="case-list__head" aria-hidden="true">
             <div className="case-list__head-row">
               <span>Case</span><span>Case No</span><span>Court</span><span>File No</span><span>Next Hearing</span>
@@ -1614,7 +1653,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                   <div className="case-card__meta-row">
                     <span className="case-card__status">
                       <span className="case-card__status-dot" aria-hidden="true" />
-                      {c.status}
+                      {c.status}{disposalOutcomeOf(c) && ` · ${disposalOutcomeOf(c)}`}
                     </span>
                   </div>
 
@@ -1672,7 +1711,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               <>
                 <p className="empty-state__title">No cases found</p>
                 <p className="empty-state__desc">
-                  {filterStatus !== 'All' ? `Showing ${filterStatus} cases only. ` : ''}
+                  {filterStatus !== 'All' ? `Showing ${outcome || filterStatus} cases only. ` : ''}
                   Nothing matches your current search or filters.
                 </p>
                 {/* One-click ways out of an empty view */}

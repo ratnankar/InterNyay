@@ -1119,9 +1119,6 @@ pre, code {
     justify-content: center;
   }
 
-  /* Share is wrapped in a span: its button fills the cell like Edit and Delete */
-  .case-detail__actions-right > .share-wrap > button { flex: 1; }
-
   .case-detail__whatsapp-timing {
     flex-wrap: wrap;
   }

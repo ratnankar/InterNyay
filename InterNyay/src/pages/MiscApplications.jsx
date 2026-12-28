@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import api from '../services/api'
 import { onLiveRefresh } from '../utils/liveRefresh'
-import { MISC_ALLOWED, MISC_APP_NAME, MISC_DISALLOWED, MISC_DISPOSED, MISC_PENDING } from '../constants/data'
+import { MISC_ALLOWED, MISC_APP_NAME, MISC_DISALLOWED, MISC_DISPOSED, MISC_PENDING, MISC_WITHDRAWN } from '../constants/data'
 import { getErrorMessage } from '../utils/errorMessages'
 import { statusText } from '../components/misc/miscUtils'
 import MiscSummaryFields from '../components/misc/MiscSummaryFields'
@@ -24,16 +24,16 @@ import useSessionState from '../hooks/useSessionState'
 
 // Status filter buttons as [filter value, label]
 const FILTERS = [['', 'All'], [MISC_PENDING, 'Pending'], [MISC_DISPOSED, 'Disposed Off']]
-// Under "Disposed Off": all of them, or only the allowed or the disallowed ones, as [outcome value, label]
-const OUTCOME_FILTERS = [['', 'All'], [MISC_ALLOWED, 'Allowed'], [MISC_DISALLOWED, 'Disallowed']]
+// Under "Disposed Off": all of them, or only the allowed, disallowed or withdrawn ones, as [outcome value, label]
+const OUTCOME_FILTERS = [['', 'All'], [MISC_ALLOWED, 'Allowed'], [MISC_DISALLOWED, 'Disallowed'], [MISC_WITHDRAWN, 'Withdrawn']]
 // Which total goes on which chip (keys of the counts the server sends)
 const STATUS_COUNT_KEY = { '': 'all', [MISC_PENDING]: 'pending', [MISC_DISPOSED]: 'disposed' }
 // Chip colours, the same as the Cases page and the application cards (All has none)
-const CHIP_COLORS = { [MISC_PENDING]: '#0B7A75', [MISC_DISPOSED]: '#C62828', [MISC_ALLOWED]: '#E67E22', [MISC_DISALLOWED]: '#6b7385' }
-const OUTCOME_COUNT_KEY = { '': 'disposed', [MISC_ALLOWED]: 'allowed', [MISC_DISALLOWED]: 'disallowed' }
+const CHIP_COLORS = { [MISC_PENDING]: '#0B7A75', [MISC_DISPOSED]: '#C62828', [MISC_ALLOWED]: '#E67E22', [MISC_DISALLOWED]: '#6b7385', [MISC_WITHDRAWN]: '#7E57C2' }
+const OUTCOME_COUNT_KEY = { '': 'disposed', [MISC_ALLOWED]: 'allowed', [MISC_DISALLOWED]: 'disallowed', [MISC_WITHDRAWN]: 'withdrawn' }
 const PAGE_SIZE = 20
 // Card accent per status (pending, or how a disposed off application ended)
-const ACCENTS = { Pending: '#0B7A75', Disposed: '#C62828', [MISC_ALLOWED]: '#E67E22', [MISC_DISALLOWED]: '#6b7385' }
+const ACCENTS = { Pending: '#0B7A75', Disposed: '#C62828', [MISC_ALLOWED]: '#E67E22', [MISC_DISALLOWED]: '#6b7385', [MISC_WITHDRAWN]: '#7E57C2' }
 
 // Misc. Application page: applications filed in cases, with search, a status filter, and the add and detail windows
 function ApplicationsView({ showAdd, setShowAdd }) {
@@ -46,11 +46,11 @@ function ApplicationsView({ showAdd, setShowAdd }) {
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [search, setSearch] = useSessionState('misc_search', '')
-  // The status chip and the Allowed / Disallowed chip under it are remembered for this user
+  // The status chip and the Allowed / Disallowed / Withdrawn chip under it are remembered for this user
   const [status, setStatus] = usePersistedState('misc_status', '', FILTERS.map(([v]) => v))
-  // Allowed or Disallowed, only used while Disposed Off is chosen
+  // Allowed, Disallowed or Withdrawn, only used while Disposed Off is chosen
   const [outcome, setOutcome] = usePersistedState('misc_outcome', '', OUTCOME_FILTERS.map(([v]) => v))
-  // Totals shown on the chips (not affected by the search): { all, pending, disposed, allowed, disallowed }
+  // Totals shown on the chips (not affected by the search): { all, pending, disposed, allowed, disallowed, withdrawn }
   const [counts, setCounts] = useState(null)
   const [openId, setOpenId] = useState(null)
   // Application whose Update Next Hearing window is open (from the refresh symbol on its card)
@@ -191,7 +191,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
         ))}
       </div>
 
-      {/* Disposed Off can be narrowed to the allowed or the disallowed applications */}
+      {/* Disposed Off can be narrowed to the allowed, disallowed or withdrawn applications */}
       {status === MISC_DISPOSED && (
         <div className="case-filters misc-subfilters" role="group" aria-label="Disposed off applications" ref={subChipsRef}
           style={elbowX != null ? { '--elbow-x': `${elbowX}px`, '--child-x': `${childX ?? 0}px` } : undefined}>

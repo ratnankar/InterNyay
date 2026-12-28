@@ -452,7 +452,7 @@ export const documents = {
 // Misc. applications filed in cases: list, add (in an existing case or a new one), edit, dispose off and their documents
 export const miscApplications = {
   list:    (params)   => get('/misc-applications', { params }),
-  // Totals for the filter chips: { all, pending, disposed, allowed, disallowed }
+  // Totals for the filter chips: { all, pending, disposed, allowed, disallowed, withdrawn }
   counts:  ()         => get('/misc-applications/counts'),
   get:     (id)       => get(`/misc-applications/${id}`),
   forClient: (clientId) => get(`/misc-applications/by-client/${clientId}`),
@@ -466,7 +466,7 @@ export const miscApplications = {
   update:  (id, body) => put(`/misc-applications/${id}`, { body }),
   remove:  (id)       => del(`/misc-applications/${id}`),
 
-  // Mark as disposed off as Allowed or Disallowed (the date is optional, today is used) or take it back to pending
+  // Mark as disposed off as Allowed, Disallowed or Withdrawn (the date is optional, today is used) or take it back to pending
   dispose: (id, disposedOn, outcome) => put(`/misc-applications/${id}/dispose`, { body: { outcome, ...(disposedOn ? { disposedOn } : {}) } }),
   reopen:  (id)       => put(`/misc-applications/${id}/reopen`),
   linkCase: (id, caseId) => put(`/misc-applications/${id}/link-case`, { body: { caseId } }),

@@ -42,6 +42,9 @@ export const CORPORATE_PANEL_LABEL = 'Corporate Panel'
 // Statuses that mean the case is over
 export const CLOSED_CASE_STATUSES = ['Decided', 'Withdrawn']
 
+// Outcomes a decided (disposed off) criminal case can be filtered by
+export const DISPOSAL_OUTCOMES = ['Acquitted', 'Convicted', 'Compounded']
+
 // Status and outcome name used when a case is withdrawn
 export const WITHDRAWN_STATUS = 'Withdrawn'
 
@@ -76,7 +79,8 @@ export const MISC_DISPOSED = 'Disposed Off'
 // How a disposed off application ended, as the backend saves it
 export const MISC_ALLOWED = 'Allowed'
 export const MISC_DISALLOWED = 'Disallowed'
-export const MISC_OUTCOMES = [MISC_ALLOWED, MISC_DISALLOWED]
+export const MISC_WITHDRAWN = 'Withdrawn'
+export const MISC_OUTCOMES = [MISC_ALLOWED, MISC_DISALLOWED, MISC_WITHDRAWN]
 
 // Name of the Misc. Application page: the full name is shown wherever it fits, the short one only where it does not
 export const MISC_APP_NAME = { full: 'Miscellaneous Application', short: 'Misc. Application' }

@@ -14,13 +14,22 @@
 /* The View box only holds three short words */
 .list-toolbar .sort-control--view .dropdown { width: 9rem !important; min-width: 0 !important; flex: 0 0 auto !important; }
 
+.list-toolbar__break { display: none; }
+
 /* Phones: View and Sort share their own line under the Filter buttons, Sort taking what is left.
-   The empty ::after item is a line break between the two groups */
-@media (max-width: 768px) {
-  .list-toolbar:has(> .sort-control--view)::after { content: ''; order: 1; flex: 0 0 100%; height: 0; margin-top: -0.5rem; }
+   The empty list-toolbar__break item is the line break between the two groups (the toolbar's ::before and ::after
+   draw the white card while it is pinned, so they cannot be used for this) */
+@media (max-width: 1279px) {
+  .list-toolbar > .list-toolbar__break { display: block; order: 1; flex: 0 0 100%; height: 0; margin-top: -0.5rem; }
   .list-toolbar > .sort-control.sort-control--view { order: 2; flex: 0 0 auto !important; width: auto !important; }
   .list-toolbar > .sort-control--view + .sort-control { order: 2; flex: 1 1 0 !important; min-width: 0; width: auto !important; }
+}
+@media (max-width: 768px) {
   .list-toolbar .sort-control--view .dropdown { width: 8.25rem !important; }
+}
+/* Between phone and wide screen, Sort stays beside View at its own width */
+@media (min-width: 769px) and (max-width: 1279px) {
+  .list-toolbar > .sort-control--view + .sort-control { flex: 0 0 auto !important; margin-left: 0 !important; }
 }
 
 /* Picture of each layout before its name, in the list and in the closed field */
@@ -40,31 +49,32 @@
 .case-list.case-list--list { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 
 /* Column titles, on wide screens only. The column widths here and in the rows must stay the same */
-.case-list__head { container-type: inline-size; }
+/* The side padding is the inside of a row (card border + padding), so the headings get exactly the width the rows get:
+   both switch to columns at the same moment and each heading sits over its column */
+.case-list__head { container-type: inline-size; padding: 0 calc(1.125rem + 1px); }
 .case-list__head-row { display: none; }
 
-.case-list > .case-card.case-card--list { justify-content: center; }
+.case-list > .case-card.case-card--list { justify-content: center; padding-left: 1.125rem; padding-right: 1.125rem; }   /* same as the headings above */
 .case-list > .case-card.case-card--list .case-card__header { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
 .case-list > .case-card.case-card--list .case-card__left { display: block; }
 .case-list > .case-card.case-card--list .case-card__title { margin: 0 0 0.5rem; padding: 0; border: 0; font-size: 1rem; }
 .case-list > .case-card.case-card--list .case-card__title { padding-right: 2rem; }
-.case-card--list .case-brief { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem 0.75rem; }
+.case-card--list .case-brief { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.375rem 0.75rem; }
 
 /* Next hearing as plain text: no box, icon or label (the column title or the card says what it is) */
 .case-list > .case-card.case-card--list .case-card__hearing { align-self: flex-start; width: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .case-card--list .case-card__hearing-icon { display: none; }
 
-@container (min-width: 52rem) {
+@container (min-width: 42rem) {
   .case-list__head-row,
   .case-list > .case-card.case-card--list .case-card__header {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.5fr) 4rem 9.5rem;
-    column-gap: 1rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 3.5rem 7.5rem;
+    column-gap: 0.75rem;
     align-items: center;
     padding-right: 3rem;   /* room for the share symbol */
   }
-  /* Same inset as the inside of a row (card border + padding), so each title sits over its column */
-  .case-list__head-row { padding: 0 calc(3rem + 18px) 0 18px; font-size: 0.75rem; font-weight: 600; opacity: .65; }
+  .case-list__head-row { font-size: 0.75rem; font-weight: 600; opacity: .65; }
   .case-list > .case-card.case-card--list .case-card__header { row-gap: 0; align-content: center; min-height: 2.75rem; }  /* rows with and without a hearing date stay level */
   .case-list > .case-card.case-card--list .case-card__left,
   .case-card--list .case-brief { display: contents; }
@@ -78,3 +88,7 @@
   .case-list > .case-card.case-card--list .case-card__hearing { grid-column: 5; grid-row: 1; align-self: center; }
   .case-list > .case-card.case-card--list > .case-card__share { top: 50%; transform: translateY(-50%); }
 }
+
+/* Outcome chips: under the Decided tile, and under Nature of Disposal in the case form */
+.case-filters.case-outcomes { margin-top: -0.25rem; }
+.outcome-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }

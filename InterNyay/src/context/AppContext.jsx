@@ -2794,6 +2794,16 @@ export function AppProvider({ children }) {
     setSelectedCase(prev => apply(prev))
   }
 
+  // Puts the Nature of Disposal and Decision Date that a refresh read from eCourts on the case
+  function syncCaseDisposal(caseId, res) {
+    if (!res?.disposalNature) return
+    const apply = c => (c && c.id === caseId
+      ? { ...c, disposalNature: res.disposalNature, decisionDate: res.decisionDate || c.decisionDate }
+      : c)
+    setCases(prev => prev.map(apply))
+    setSelectedCase(prev => apply(prev))
+  }
+
   // The month on the calendar (and the selected day) is asked for from the server directly, so past dates always show the
   // cases heard on them, whatever the full history load did. Records are merged by id. A failure is shown, not hidden
   const viewedMonthKey = `${calendarViewDate.getFullYear()}-${calendarViewDate.getMonth()}`
@@ -4045,7 +4055,7 @@ export function AppProvider({ children }) {
         hearingsVersion,
         optionsVersion,
         bumpHearings,
-        syncCaseNextHearing,
+        syncCaseNextHearing, syncCaseDisposal,
 
         hearingCountsByDate,
         hearingCountsByCase,

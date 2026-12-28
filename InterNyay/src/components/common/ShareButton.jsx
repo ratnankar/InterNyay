@@ -8,13 +8,19 @@ export default function ShareButton({ title, getFields, className = 'btn-outline
   const [fields, setFields] = useState(null)
 
   return (
-    // Clicks must not reach the card underneath
-    <span className="share-wrap" onClick={e => e.stopPropagation()}>
-      <button type="button" className={iconOnly ? 'share-icon' : className} onClick={() => setFields(getFields())}
+    <>
+      {/* The button is not wrapped, so it sizes and shrinks like the other buttons in its row */}
+      <button type="button" className={iconOnly ? 'share-icon' : className}
+        onClick={e => { e.stopPropagation(); setFields(getFields()) }}
         aria-label={iconOnly ? 'Share' : undefined} title={iconOnly ? 'Share' : undefined}>
         <Icon name="share" />{!iconOnly && ' Share'}
       </button>
-      {fields && <ShareModal title={title} fields={fields} onClose={() => setFields(null)} />}
-    </span>
+      {/* Clicks inside the window must not reach the card underneath either */}
+      {fields && (
+        <span hidden onClick={e => e.stopPropagation()}>
+          <ShareModal title={title} fields={fields} onClose={() => setFields(null)} />
+        </span>
+      )}
+    </>
   )
 }

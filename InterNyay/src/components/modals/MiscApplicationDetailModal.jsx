@@ -92,7 +92,7 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
   const [busy, setBusy] = useState('')
   const [disposing, setDisposing] = useState(false)
   const [disposedOn, setDisposedOn] = useState(formatDate(new Date()))
-  // Allowed or Disallowed, chosen when the application is disposed off
+  // Allowed, Disallowed or Withdrawn, chosen when the application is disposed off
   const [outcome, setOutcome] = useState('')
   const [orderFile, setOrderFile] = useState(null)
   const [linkOpen, setLinkOpen] = useState(false)
@@ -264,7 +264,7 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
 
   // Disposes the application off, then stores the order when one was chosen (the order is optional and can come later)
   async function confirmDispose() {
-    if (!outcome) { addToast('Choose whether the application was allowed or disallowed', 'error'); return }
+    if (!outcome) { addToast('Choose whether the application was allowed, disallowed or withdrawn', 'error'); return }
 
     const updated = await run('dispose', () => api.miscApplications.dispose(app.id, disposedOn, outcome), 'Could not mark the application as disposed off')
     if (!updated) return
@@ -589,7 +589,7 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
               <div className="misc-dispose">
                 <p className="misc-docblock__title">Dispose off this application</p>
                 <div>
-                  <label className="form-label">Was the application allowed or disallowed?<Req /></label>
+                  <label className="form-label">How was the application disposed off?<Req /></label>
                   <div className="misc-outcome" role="radiogroup" aria-label="Outcome">
                     {MISC_OUTCOMES.map(o => (
                       <button key={o} type="button" role="radio" aria-checked={outcome === o}

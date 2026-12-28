@@ -20,7 +20,7 @@ import { partySubText, toFormParty } from '../../utils/caseParties'
 import { cnrCaseTitle, cnrDetailToForm } from '../../utils/cnrPrefill'
 import { isMiscCaseNo } from '../misc/miscUtils'
 import { useCourts, useDefaultCourt, getDistricts, getCourtNosByBuilding, caseRoom, buildingWithFloor, hasNamedDistricts, isHighCourt, isJuvenileBoard } from '../../constants/courts'
-import { CHEQUE_BOUNCE_REASONS, WITHDRAWN_STATUS } from '../../constants/data'
+import { CHEQUE_BOUNCE_REASONS, WITHDRAWN_STATUS, DISPOSAL_OUTCOMES } from '../../constants/data'
 import CaseFeeSection from './CaseFeeSection'
 import FileNumbersModal from './FileNumbersModal'
 import PartyDetailsModal from './PartyDetailsModal'
@@ -1089,7 +1089,7 @@ export default function AddCaseModal() {
                   ...(isPoliceChallan(f.reliefSought) ? { firSection: e.target.value.slice(0, 1000) } : {}),
                 }))} />
             </div>
-            {(newCaseForm.decisionDate || newCaseForm.disposalNature) && (
+            {(newCaseForm.status === 'Decided' || newCaseForm.decisionDate || newCaseForm.disposalNature) && (
               <>
                 <div>
                   <label className="form-label">Decision Date</label>
@@ -1100,6 +1100,17 @@ export default function AddCaseModal() {
                   <label className="form-label">Nature of Disposal</label>
                   <input aria-label="Nature of Disposal" className="form-input" placeholder="As eCourts gives it" maxLength={255}
                     value={newCaseForm.disposalNature} onChange={e => setNewCaseForm(f => ({ ...f, disposalNature: e.target.value }))} />
+                  {/* One click for the common outcomes of a criminal case */}
+                  <div className="outcome-picks" role="group" aria-label="Common outcomes">
+                    {DISPOSAL_OUTCOMES.map(value => (
+                      <button key={value} type="button"
+                        className={`case-filter-btn${newCaseForm.disposalNature === value ? ' case-filter-btn--active' : ''}`}
+                        aria-pressed={newCaseForm.disposalNature === value}
+                        onClick={() => setNewCaseForm(f => ({ ...f, disposalNature: value }))}>
+                        {value}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </>
             )}

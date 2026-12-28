@@ -107,9 +107,10 @@
 .fit-label--center { text-align: center; }
 .fit-label--center .fit-label__ruler { left: 50%; transform: translateX(-50%); }
 
-/* Allowed / Disallowed on a disposed off application */
+/* Allowed / Disallowed / Withdrawn on a disposed off application */
 .misc-status--allowed { --status-color: #E67E22; --status-bg: rgba(230, 126, 34, 0.14); }
 .misc-status--disallowed { --status-color: #6b7385; --status-bg: rgba(107, 115, 133, 0.14); }
+.misc-status--withdrawn { --status-color: #7E57C2; --status-bg: rgba(126, 87, 194, 0.14); }
 
 .misc-outcome { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .misc-outcome .btn-gold, .misc-outcome .btn-outline { flex: 1 1 7.5rem; justify-content: center; }

@@ -1,5 +1,4 @@
 /* Share details window */
-.share-wrap { display: inline-flex; }
 /* Share as a bare symbol: no border, box or words. The button stays large enough to tap */
 .share-icon {
   display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; padding: 0;

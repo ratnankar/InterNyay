@@ -22,7 +22,7 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
     addToast,
     hearingsVersion,
     bumpHearings,
-    syncCaseNextHearing,
+    syncCaseNextHearing, syncCaseDisposal,
     handleViewDocument,
     openNextHearing,
     miscHearingCounts,
@@ -112,6 +112,7 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
         )
         onCaseRefreshed?.(caseId, res)
       }
+      syncCaseDisposal(caseId, res)
 
       // Reload the hearing list so any auto-recorded hearing shows up
       bumpHearings(caseId)

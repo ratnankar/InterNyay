@@ -21,19 +21,22 @@
 .sidebar__user-menu-item.is-active .nav-item__badge { background: var(--color-gold); color: var(--color-navy); }
 
 /* ==========================================================================
-   2. Cases page: the case card takes the hearing card's calm blue hover (no lift).
+   2. Cases and Misc. Application pages: a closed card hovers like a client card (lifts, deeper shadow).
    ========================================================================== */
 @media (hover: hover) and (pointer: fine) {
   .case-list > .card.case-card:not(.case-card--open):hover {
     border-color: #c3cfe6;
-    background: #f7f9fd;
-    box-shadow: var(--sk-card-shadow, var(--shadow-sm));
-    transform: none;
+    background: #fff;
+    box-shadow: var(--lc-shadow-hover);
+    transform: translateY(-0.1875rem);
   }
   html[data-theme="dark"] .case-list > .card.case-card:not(.case-card--open):hover {
     border-color: #1c263a;
     background: #131b2b;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-list > .card.case-card:not(.case-card--open):hover { transform: none; }
 }
 
 /* ==========================================================================
