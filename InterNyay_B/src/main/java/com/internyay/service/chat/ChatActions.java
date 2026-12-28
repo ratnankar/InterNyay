@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.stream.Stream;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -168,14 +169,16 @@ public class ChatActions {
         return register(ctx, CLIENT_CREATE, payload, "Add this client?", "Add client", lines);
     }
 
-    // Disposes a pending misc. application as Allowed or Disallowed
+    // Disposes a pending misc. application as Allowed, Disallowed or Withdrawn
     public Map<String, Object> proposeMiscDisposal(ChatContext ctx, Long id, String outcome, LocalDate disposedOn) {
         if (id == null) throw new IllegalArgumentException("application_id is required");
         MiscApplicationDto a = miscService.get(id, ctx.userId());
         if (!"Pending".equalsIgnoreCase(a.status)) throw new IllegalArgumentException("That application is already disposed off.");
         String result = outcome == null ? "" : outcome.trim();
-        if (!result.equalsIgnoreCase("Allowed") && !result.equalsIgnoreCase("Disallowed")) throw new IllegalArgumentException("outcome must be Allowed or Disallowed");
-        result = result.equalsIgnoreCase("Allowed") ? "Allowed" : "Disallowed";
+        result = Stream.of("Allowed", "Disallowed", "Withdrawn")
+                .filter(result::equalsIgnoreCase)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("outcome must be Allowed, Disallowed or Withdrawn"));
         if (disposedOn != null && disposedOn.isAfter(ChatTools.today())) throw new IllegalArgumentException("The disposal date cannot be in the future.");
 
         Map<String, Object> payload = new LinkedHashMap<>();

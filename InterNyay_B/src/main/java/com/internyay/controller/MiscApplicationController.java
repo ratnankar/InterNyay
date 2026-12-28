@@ -40,7 +40,7 @@ public class MiscApplicationController {
         return ResponseEntity.ok(service.forClient(auth.currentUserId(), clientId));
     }
 
-    // Totals for the filter chips (all, pending, disposed off, allowed, disallowed)
+    // Totals for the filter chips (all, pending, disposed off, allowed, disallowed, withdrawn)
     @GetMapping("/counts")
     public ResponseEntity<Map<String, Long>> counts() {
         return ResponseEntity.ok(service.counts(auth.currentUserId()));
@@ -81,7 +81,7 @@ public class MiscApplicationController {
         return ResponseEntity.ok(service.update(id, req, auth.currentUserId()));
     }
 
-    // Mark as disposed off (body: { "outcome": "Allowed" | "Disallowed", "disposedOn": "yyyy-MM-dd" }; the outcome is
+    // Mark as disposed off (body: { "outcome": "Allowed" | "Disallowed" | "Withdrawn", "disposedOn": "yyyy-MM-dd" }; the outcome is
     // required, the date is optional)
     @PutMapping("/{id}/dispose")
     public ResponseEntity<MiscApplicationDto> dispose(@PathVariable Long id,

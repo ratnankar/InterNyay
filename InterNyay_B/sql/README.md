@@ -29,7 +29,7 @@ and refuses to start if they do not. It never changes the database.
 | `V20__case_building_floor.sql` | `cases.building` and `cases.floor`: the court room a case is listed in, filled in for existing cases where the court table names exactly one room |
 | `V21__misc_applications.sql` | `misc_applications` (applications filed in a case: type, filing and hearing date, Pending / Disposed Off) and `documents.misc_application_id` / `misc_role` (application, order or additional document) |
 | `V22__misc_application_options.sql` | Dropdown Options list `MISC_APPLICATION_TYPE` for the Misc. Application page: Bail Application, and Other (Type Manually) which the app needs and is locked |
-| `V23__misc_application_disposal_outcome.sql` | `misc_applications.disposal_outcome`: Allowed or Disallowed once an application is disposed off |
+| `V23__misc_application_disposal_outcome.sql` | `misc_applications.disposal_outcome`: Allowed, Disallowed or Withdrawn once an application is disposed off |
 | `V24__misc_application_hearings.sql` | `misc_application_hearings`: every date an application was listed for (its own hearing history); an existing next hearing date becomes its first entry |
 | `V25__misc_application_hearing_note.sql` | `misc_application_hearings.note`: what happened at that hearing |
 | `V26__drop_misc_application_history.sql` | Drops the unused `misc_applications.history` column from V21 |

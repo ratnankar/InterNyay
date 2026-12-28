@@ -23,6 +23,7 @@ public class MiscApplication {
     // How a disposed off application ended
     public static final String ALLOWED = "Allowed";
     public static final String DISALLOWED = "Disallowed";
+    public static final String WITHDRAWN = "Withdrawn";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -66,7 +67,7 @@ public class MiscApplication {
 
     private LocalDate disposedOn;
 
-    // Allowed or Disallowed, set when the application is disposed off
+    // Allowed, Disallowed or Withdrawn, set when the application is disposed off
     @Column(length = 20)
     private String disposalOutcome;
 

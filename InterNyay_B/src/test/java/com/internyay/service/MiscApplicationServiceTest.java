@@ -84,6 +84,14 @@ class MiscApplicationServiceTest {
     }
 
     @Test
+    void anApplicationCanBeDisposedOffAsWithdrawn() {
+        service.dispose(1L, "2026-10-19", "withdrawn", OWNER);
+
+        assertThat(app.getStatus()).isEqualTo(MiscApplication.DISPOSED_OFF);
+        assertThat(app.getDisposalOutcome()).isEqualTo(MiscApplication.WITHDRAWN);
+    }
+
+    @Test
     void reopeningClearsTheDisposal() {
         service.dispose(1L, "2026-10-19", "Allowed", OWNER);
         service.reopen(1L, OWNER);

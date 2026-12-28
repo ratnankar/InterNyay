@@ -123,9 +123,9 @@ public class ChatTools {
                 .build());
 
         tools.add(ToolSpec.of("misc_applications",
-                        "Misc. applications filed in the advocate's cases: type, case, filing date, next hearing date, status (Pending or Disposed Off), disposal date and outcome (Allowed or Disallowed), and the hearing history of each application with notes. Also gives the status counts.")
+                        "Misc. applications filed in the advocate's cases: type, case, filing date, next hearing date, status (Pending or Disposed Off), disposal date and outcome (Allowed, Disallowed or Withdrawn), and the hearing history of each application with notes. Also gives the status counts.")
                 .text("status", "Pending or Disposed Off.")
-                .text("outcome", "Allowed or Disallowed (only for disposed applications).")
+                .text("outcome", "Allowed, Disallowed or Withdrawn (only for disposed applications).")
                 .number("case_id", "Only applications of this case.")
                 .text("query", "Text in the application type, case title or case no, client name or CNR.")
                 .date("hearing_from", "Application hearing on or after this date.")
@@ -305,9 +305,9 @@ public class ChatTools {
                 .build());
 
         tools.add(ToolSpec.of("propose_misc_disposal",
-                        "Prepare marking a pending misc. application as disposed off, Allowed or Disallowed. Nothing changes until the advocate presses Confirm.")
+                        "Prepare marking a pending misc. application as disposed off, Allowed, Disallowed or Withdrawn. Nothing changes until the advocate presses Confirm.")
                 .number("application_id", "Application id from misc_applications.").require("application_id")
-                .text("outcome", "Allowed or Disallowed.").require("outcome")
+                .text("outcome", "Allowed, Disallowed or Withdrawn.").require("outcome")
                 .date("disposed_on", "Optional disposal date, not in the future.")
                 .build());
 

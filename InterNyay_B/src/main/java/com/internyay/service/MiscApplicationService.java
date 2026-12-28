@@ -64,10 +64,10 @@ public class MiscApplicationService {
         return rows.stream().map(withDetails(rows)).toList();
     }
 
-    // Totals for the filter chips: all, pending, disposed off, and the disposed ones that were allowed or disallowed
+    // Totals for the filter chips: all, pending, disposed off, and the disposed ones that were allowed, disallowed or withdrawn
     @Transactional(readOnly = true)
     public Map<String, Long> counts(Long userId) {
-        long pending = 0, disposed = 0, allowed = 0, disallowed = 0;
+        long pending = 0, disposed = 0, allowed = 0, disallowed = 0, withdrawn = 0;
         for (Object[] row : repo.countByStatus(userId)) {
             String status = (String) row[0];
             String outcome = (String) row[1];
@@ -76,6 +76,7 @@ public class MiscApplicationService {
                 disposed += n;
                 if (MiscApplication.ALLOWED.equals(outcome)) allowed += n;
                 else if (MiscApplication.DISALLOWED.equals(outcome)) disallowed += n;
+                else if (MiscApplication.WITHDRAWN.equals(outcome)) withdrawn += n;
             } else {
                 pending += n;
             }
@@ -86,6 +87,7 @@ public class MiscApplicationService {
         out.put("disposed", disposed);
         out.put("allowed", allowed);
         out.put("disallowed", disallowed);
+        out.put("withdrawn", withdrawn);
         return out;
     }
 
@@ -366,7 +368,7 @@ public class MiscApplicationService {
         return h;
     }
 
-    // Marks the application as disposed off, as allowed or disallowed, on a date (the date is optional).
+    // Marks the application as disposed off, as allowed, disallowed or withdrawn, on a date (the date is optional).
     // The order can be uploaded at any time
     @Transactional
     public MiscApplicationDto dispose(Long id, String disposedOn, String outcome, Long userId) {
@@ -374,14 +376,14 @@ public class MiscApplicationService {
         MiscApplication a = findOwned(id, userId);
 
         String result = outcomeOf(outcome);
-        if (result == null) throw new IllegalArgumentException("Choose whether the application was allowed or disallowed");
+        if (result == null) throw new IllegalArgumentException("Choose whether the application was allowed, disallowed or withdrawn");
 
         LocalDate day = parseDate("Disposal date", disposedOn);
 
         if (a.isPortalSynced()) {
             CaseRequest portal = new CaseRequest();
             portal.setIdsOptional(true);
-            portal.setStatus(CaseStatuses.DECIDED);
+            portal.setStatus(MiscApplication.WITHDRAWN.equals(result) ? CaseStatuses.WITHDRAWN : CaseStatuses.DECIDED);
             if (day != null) portal.setDecisionDate(day.toString());
             caseService.update(a.getLegalCase().getId(), portal, userId);
             a.setDisposalOutcome(result);
@@ -622,12 +624,13 @@ public class MiscApplicationService {
         }
     }
 
-    // "allowed" / "Disallowed" in any letter case, or null when it is neither
+    // "allowed" / "Disallowed" / "Withdrawn" in any letter case, or null when it is none of these
     private static String outcomeOf(String text) {
         String t = clean(text);
         if (t == null) return null;
         if (t.equalsIgnoreCase(MiscApplication.ALLOWED)) return MiscApplication.ALLOWED;
         if (t.equalsIgnoreCase(MiscApplication.DISALLOWED)) return MiscApplication.DISALLOWED;
+        if (t.equalsIgnoreCase(MiscApplication.WITHDRAWN)) return MiscApplication.WITHDRAWN;
         return null;
     }
 

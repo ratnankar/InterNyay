@@ -51,9 +51,15 @@ public class NextHearingUpdateService {
                                 LocalDate decisionDate,
                                 String message,
                                 int hearingsAdded,
-                                int ordersFound) {
+                                int ordersFound,
+                                String disposalNature) {
         public RefreshResult(Long caseId, LocalDate nextHearing, String status, LocalDate decisionDate, String message) {
-            this(caseId, nextHearing, status, decisionDate, message, 0, 0);
+            this(caseId, nextHearing, status, decisionDate, message, 0, 0, null);
+        }
+
+        // The same answer, with the case's Nature of Disposal (Acquitted, Convicted...)
+        RefreshResult withDisposalNature(String nature) {
+            return new RefreshResult(caseId, nextHearing, status, decisionDate, message, hearingsAdded, ordersFound, nature);
         }
 
         // The same answer, with what the history sync did added to the message
@@ -65,7 +71,7 @@ public class NextHearingUpdateService {
                 if (extra.length() > 0) extra.append(", ");
                 extra.append(orders).append(" order").append(orders == 1 ? "" : "s").append(" downloaded from eCourts");
             }
-            return new RefreshResult(caseId, nextHearing, status, decisionDate, message + ". " + extra, added, orders);
+            return new RefreshResult(caseId, nextHearing, status, decisionDate, message + ". " + extra, added, orders, disposalNature);
         }
     }
 
@@ -177,7 +183,7 @@ public class NextHearingUpdateService {
             } else if (outlook.get().disposed()) {
                 settled.add(c.getId());
                 disposed++;
-                markDecidedInTx(c.getId(), date);
+                markDecidedInTx(c.getId(), date, outlook.get().history());
 
             } else if (outlook.get().nextHearing() != null && outlook.get().nextHearing().isAfter(date)) {
                 boolean moved;
@@ -290,7 +296,8 @@ public class NextHearingUpdateService {
         // The filing date and court room of a misc. application read by its CNR (also an independent step)
         fillMiscDetails(caseId, outlook);
 
-        return decideNextHearing(c, outlook, today).withHistory(added, orders);
+        RefreshResult result = decideNextHearing(c, outlook, today).withHistory(added, orders);
+        return result.withDisposalNature(caseRepo.findById(caseId).orElse(c).getDisposalNature());
     }
 
     // A misc. application that has its own CNR is a case of its own that the advocate did not type in full: the filing date
@@ -355,10 +362,12 @@ public class NextHearingUpdateService {
         // disposed is checked first, same rule as execute()
         if (outlook.disposed()) {
             if (CaseStatuses.isClosed(c.getStatus())) {
+                // Closed earlier (by hand, or before the outcome was read): only what is still empty is filled in
+                fillDecisionInTx(caseId, outlook.history());
                 return new RefreshResult(caseId, c.getNextHearing(), c.getStatus(), c.getDecisionDate(),
                         "eCourts shows the case as disposed (already marked " + c.getStatus() + ")");
             }
-            markDecidedInTx(caseId, today);
+            markDecidedInTx(caseId, today, outlook.history());
             Case refreshed = caseRepo.findById(caseId).orElse(c);
             return new RefreshResult(caseId, refreshed.getNextHearing(), refreshed.getStatus(),
                     refreshed.getDecisionDate(),
@@ -413,7 +422,8 @@ public class NextHearingUpdateService {
     }
 
     // tiny transactional helpers so a concurrent change is never lost
-    private void markDecidedInTx(Long caseId, LocalDate decisionDate) {
+    // decision is what eCourts shows (may be null); today is used only when eCourts gives no decision date
+    private void markDecidedInTx(Long caseId, LocalDate today, EcourtsCaseService.Snapshot decision) {
         tx.executeWithoutResult(status -> {
             Case fresh = caseRepo.findById(caseId).orElse(null);
             if (fresh == null) return;
@@ -423,12 +433,39 @@ public class NextHearingUpdateService {
                 hearingService.recordHeard(fresh, fresh.getNextHearing(), fresh.getUser().getId());
             }
             fresh.setStatus(CaseStatuses.DECIDED);
-            if (fresh.getDecisionDate() == null) fresh.setDecisionDate(decisionDate);
+            applyDecision(fresh, decision);
+            if (fresh.getDecisionDate() == null) fresh.setDecisionDate(today);
             fresh.setNextHearing(null);
             fresh.setCauseListNo(null);
             fresh.setListingDate(null);
             caseRepo.save(fresh);
         });
+    }
+
+    private void fillDecisionInTx(Long caseId, EcourtsCaseService.Snapshot decision) {
+        if (decision == null) return;
+        tx.executeWithoutResult(status -> {
+            Case fresh = caseRepo.findById(caseId).orElse(null);
+            if (fresh != null && applyDecision(fresh, decision)) caseRepo.save(fresh);
+        });
+    }
+
+    // Copies the Nature of Disposal and Decision Date from eCourts into empty fields only, so what the advocate
+    // typed is kept. True when something changed
+    private static boolean applyDecision(Case c, EcourtsCaseService.Snapshot decision) {
+        if (decision == null || !decision.disposed()) return false;
+
+        boolean changed = false;
+        String nature = decision.disposalType() == null ? "" : decision.disposalType().trim();
+        if (isBlank(c.getDisposalNature()) && !nature.isEmpty()) {
+            c.setDisposalNature(nature.length() > 255 ? nature.substring(0, 255) : nature);
+            changed = true;
+        }
+        if (c.getDecisionDate() == null && decision.decisionDate() != null) {
+            c.setDecisionDate(decision.decisionDate());
+            changed = true;
+        }
+        return changed;
     }
 
     private void adoptNextHearingInTx(Long caseId, LocalDate nextHearing) {

@@ -53,7 +53,7 @@ public class MiscApplicationDto {
     public String status;
     public String disposedOn;
 
-    // Allowed or Disallowed once disposed off
+    // Allowed, Disallowed or Withdrawn once disposed off
     public String disposalOutcome;
 
     public String createdAt;

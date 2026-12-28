@@ -207,6 +207,38 @@ class NextHearingUpdateServiceTest {
                 () -> service.refreshSingleCase(7L, 2L));
     }
 
+    private EcourtsCaseService.Snapshot disposedAs(String nature, LocalDate decided) {
+        return new EcourtsCaseService.Snapshot("DISPOSED", nature, null, decided,
+                new java.util.TreeMap<>(), java.util.Map.of());
+    }
+
+    @Test
+    void refreshSavesTheNatureOfDisposalAndDecisionDateFromEcourts() {
+        Case c = openCase(TODAY);
+        LocalDate decided = TODAY.minusDays(3);
+        when(scraping.lookUpOutlook("C1")).thenReturn(Optional.of(
+                new CaseOutlook(true, null, disposedAs("Contested--ACQUITTED", decided))));
+
+        var r = service.refreshSingleCase(7L, 1L);
+
+        assertThat(r.disposalNature()).isEqualTo("Contested--ACQUITTED");
+        assertThat(c.getDisposalNature()).isEqualTo("Contested--ACQUITTED");
+        assertThat(c.getDecisionDate()).isEqualTo(decided);
+    }
+
+    @Test
+    void refreshFillsTheNatureOfAnAlreadyDecidedCaseButKeepsATypedOne() {
+        Case c = openCase(null);
+        c.setStatus("Decided");
+        when(scraping.lookUpOutlook("C1")).thenReturn(Optional.of(
+                new CaseOutlook(true, null, disposedAs("CONVICTED", null))));
+
+        assertThat(service.refreshSingleCase(7L, 1L).disposalNature()).isEqualTo("CONVICTED");
+
+        c.setDisposalNature("Compounded");
+        assertThat(service.refreshSingleCase(7L, 1L).disposalNature()).isEqualTo("Compounded");
+    }
+
     // ===== Refresh button: missing hearing dates and orders are brought in =====
     @Test
     void refreshAddsMissingHearingsWithoutDownloadingOrders() {
