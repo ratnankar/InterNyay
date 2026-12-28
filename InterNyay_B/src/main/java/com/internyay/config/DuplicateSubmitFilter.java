@@ -46,7 +46,9 @@ public class DuplicateSubmitFilter extends OncePerRequestFilter {
         this.objectMapper = objectMapper;
     }
 
-    // Chat answers can be slow and the same question may be asked twice on purpose, so chat is left alone
+    // Chat answers can be slow and the same question may be asked twice on purpose, so chat is left alone.
+    // The cause list search only reads: after Cancel the server is still busy with the abandoned request (cancelling
+    // in the browser does not stop it), and asking for the same list again must not be refused
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String method = request.getMethod();
@@ -55,6 +57,7 @@ public class DuplicateSubmitFilter extends OncePerRequestFilter {
         String type = request.getContentType();
         boolean jsonOrEmpty = type == null || type.toLowerCase().startsWith(MediaType.APPLICATION_JSON_VALUE);
         return !writes || !jsonOrEmpty || request.getRequestURI().startsWith("/api/chat")
+                || request.getRequestURI().startsWith("/api/cause-list/")
                 || request.getRequestURI().startsWith("/api/whatsapp/webhook");
     }
 
