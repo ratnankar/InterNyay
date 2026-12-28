@@ -89,7 +89,7 @@ export default function CaseFields({ caseItem: c, clients = [], hearing = null, 
       vcRow,
     ]),
     row('Decision Date',  c.decisionDate ? formatDisplayDate(c.decisionDate) : ''),
-    row('Nature of Disposal', c.disposalNature),
+    row('Nature of Disposal', c.disposalNature || (c.status === 'Decided' ? 'Not recorded' : '')),
     row('FIR No',         c.firNo),
     row('Police Station', c.policeStation),
     ...(showParties ? [
