@@ -137,18 +137,9 @@
 
 /* Disposed Off sub-filters sit under the main chips: the same chip size and spacing, so both rows line up */
 
-/* Connector: down from the bottom edge of the Disposed Off chip, then right into the first sub-chip.
-   The sub-row sits 0.75rem below the main row; the line starts exactly at the chip's bottom edge, so it never overlaps the chip */
-.case-filters.misc-subfilters {
-  position: relative; margin-top: 0.75rem;
-  padding-left: calc(var(--elbow-x, 0px) + 1.375rem);
-}
-.case-filters.misc-subfilters::before {
-  content: ""; position: absolute; pointer-events: none;
-  left: var(--elbow-x, 0px); top: -0.75rem; width: 1rem; height: calc(var(--misc-sub-h, 2.125rem) / 2 + 0.75rem);
-  border-left: 0.09375rem solid var(--ctl-line, #c9cfda); border-bottom: 0.09375rem solid var(--ctl-line, #c9cfda);
-  border-bottom-left-radius: 0.625rem;
-}
+.chip-brace { display: block; width: 100%; height: 14px; overflow: visible; pointer-events: none; }
+.chip-brace path { fill: none; stroke: color-mix(in srgb, var(--color-text-muted) 55%, transparent); stroke-width: 1.5; stroke-linecap: round; }
+.case-filters.misc-subfilters { margin-top: 0; }
 
 /* Clearable date field */
 .misc-clearable { position: relative; }
@@ -193,7 +184,7 @@
 .misc-details > div { min-width: 0; }
 .misc-details__action { align-self: center; }
 /* The main chips sit closer to the Allowed / Disallowed chips that belong to them */
-.case-filters:has(+ .misc-subfilters) { margin-bottom: 0; }
+.case-filters:has(+ .chip-brace) { margin-bottom: 0; }
 
 /* Misc. section sits above the case's Hearing History: a little room below it, rows aligned to one left edge */
 .misc-hearings { margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: var(--border-default); }

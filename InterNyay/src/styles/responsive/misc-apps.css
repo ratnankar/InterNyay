@@ -16,44 +16,8 @@
 }
 
 @media (max-width: 860px) {
-  .app-main :is(.misc-page > .case-filters, .status-tiles):has(+ .misc-subfilters) {
+  .app-main :is(.misc-page > .case-filters, .status-tiles):has(+ .chip-brace) {
     padding-bottom: 0;
-  }
-
-  .app-main :is(.misc-page > .case-filters, .case-filters.case-outcomes).misc-subfilters {
-    position: relative;
-    flex-wrap: wrap;
-    overflow: visible;
-    margin-top: 0.75rem;
-    padding-left: calc(var(--page-gutter) + 1rem);
-    padding-bottom: 0;
-  }
-
-  .app-main :is(.misc-page > .case-filters, .case-filters.case-outcomes).misc-subfilters::before,
-  .app-main :is(.misc-page > .case-filters, .case-filters.case-outcomes).misc-subfilters::after {
-    content: "";
-    position: absolute;
-    box-sizing: border-box;
-    pointer-events: none;
-    border: 0 solid var(--ctl-line, #c9cfda);
-  }
-
-  .app-main :is(.misc-page > .case-filters, .case-filters.case-outcomes).misc-subfilters::before {
-    left: var(--child-x, 0px);
-    top: -0.375rem;
-    width: max(0px, calc(var(--elbow-x, 0px) - var(--child-x, 0px)));
-    height: 0.375rem;
-    border-top-width: 0.09375rem;
-    border-left-width: 0.09375rem;
-    border-top-left-radius: 0.375rem;
-    border-bottom-left-radius: 0;
-  }
-
-  .app-main :is(.misc-page > .case-filters, .case-filters.case-outcomes).misc-subfilters::after {
-    left: var(--elbow-x, 0px);
-    top: -0.75rem;
-    height: 0.375rem;
-    border-left-width: 0.09375rem;
   }
 }
 

@@ -3,7 +3,8 @@ import { useApp } from '../context/AppContext'
 import { STATUS_COLORS, DISPOSAL_GROUPS, DISPOSAL_GROUP_COLORS, isClosedCase } from '../constants/data'
 import { caseWarnings } from '../utils/caseWarnings'
 import { statusChangeQuestion, disposalOutcomeOf, disposalGroupOf } from '../utils/caseStatus'
-import useChipConnector from '../hooks/useChipConnector'
+import useChipBrace from '../hooks/useChipBrace'
+import ChipBrace from '../components/common/ChipBrace'
 import { useCourts, caseCourtLabel } from '../constants/courts'
 import { caseClientNames } from '../utils/caseClients'
 import { formatDisplayDate, formatShortDate } from '../utils/dateUtils'
@@ -305,7 +306,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
 
   // Under Decided: all of them, or only one outcome
   const [chosenOutcome, setOutcome] = usePersistedState('cases_outcome', '', ['', ...DISPOSAL_GROUPS])
-  const { chipsRef, subChipsRef, connectorStyle } = useChipConnector([filterStatus, statusCounts])
+  const { chipsRef, braceRef, subChipsRef, bracePath } = useChipBrace()
   const outcomeCounts = useMemo(() => {
     const counts = {}
     cases.forEach(c => {
@@ -1317,8 +1318,9 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
 
       {/* Decided (disposed off) can be narrowed to one outcome */}
       {filterStatus === 'Decided' && (
-        <div className="case-filters misc-subfilters case-outcomes" role="group" aria-label="Disposed off cases" ref={subChipsRef}
-          style={connectorStyle}>
+        <>
+        <ChipBrace ref={braceRef} path={bracePath} />
+        <div className="case-filters misc-subfilters case-outcomes" role="group" aria-label="Disposed off cases" ref={subChipsRef}>
           {['', ...DISPOSAL_GROUPS.filter(group => outcomeCounts[group])].map(value => (
             <button
               key={value || 'all'}
@@ -1334,6 +1336,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
             </button>
           ))}
         </div>
+        </>
       )}
 
       {/* Search box, Filter menu and sort dropdown */}

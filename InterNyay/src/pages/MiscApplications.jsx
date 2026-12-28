@@ -5,7 +5,8 @@ import { useApp } from '../context/AppContext'
 import api from '../services/api'
 import { onLiveRefresh } from '../utils/liveRefresh'
 import { MISC_ALLOWED, MISC_APP_NAME, MISC_DISALLOWED, MISC_DISPOSED, MISC_PENDING, MISC_WITHDRAWN } from '../constants/data'
-import useChipConnector from '../hooks/useChipConnector'
+import useChipBrace from '../hooks/useChipBrace'
+import ChipBrace from '../components/common/ChipBrace'
 import { getErrorMessage } from '../utils/errorMessages'
 import { statusText } from '../components/misc/miscUtils'
 import MiscSummaryFields from '../components/misc/MiscSummaryFields'
@@ -57,7 +58,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
   // Application whose Update Next Hearing window is open (from the refresh symbol on its card)
   const [updateApp, setUpdateApp] = useState(null)
 
-  const { chipsRef, subChipsRef, connectorStyle } = useChipConnector([status])
+  const { chipsRef, braceRef, subChipsRef, bracePath } = useChipBrace()
 
   // Reloads the chip totals quietly; a failure leaves the numbers as they were
   const loadCounts = useCallback(() => {
@@ -161,8 +162,9 @@ function ApplicationsView({ showAdd, setShowAdd }) {
 
       {/* Disposed Off can be narrowed to the allowed, disallowed or withdrawn applications */}
       {status === MISC_DISPOSED && (
-        <div className="case-filters misc-subfilters" role="group" aria-label="Disposed off applications" ref={subChipsRef}
-          style={connectorStyle}>
+        <>
+        <ChipBrace ref={braceRef} path={bracePath} />
+        <div className="case-filters misc-subfilters" role="group" aria-label="Disposed off applications" ref={subChipsRef}>
           {OUTCOME_FILTERS.map(([value, label]) => (
             <button aria-pressed={!!(outcome === value)}
               key={label}
@@ -177,6 +179,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
             </button>
           ))}
         </div>
+        </>
       )}
 
       <div className="list-toolbar">

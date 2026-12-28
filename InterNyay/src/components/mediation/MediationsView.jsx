@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
@@ -13,6 +13,8 @@ import SearchInput from '../common/SearchInput'
 import AddMediationModal from './AddMediationModal'
 import MediationCard from './MediationCard'
 import MediationDetailModal from './MediationDetailModal'
+import useChipBrace from '../../hooks/useChipBrace'
+import ChipBrace from '../common/ChipBrace'
 
 const PAGE_SIZE = 20
 
@@ -63,39 +65,7 @@ export default function MediationsView({ showAdd, setShowAdd }) {
     navigate(location.pathname, { replace: true, state: null })
   }, [wantedId])
 
-  const chipsRef = useRef(null)
-  const subChipsRef = useRef(null)
-  const [elbowX, setElbowX] = useState(null)
-  const [childX, setChildX] = useState(null)
-
-  useLayoutEffect(() => {
-    const row = chipsRef.current
-    const measure = () => {
-      const chip = row?.querySelector('[data-chip="disposed"]')
-      if (!row || !chip) return
-      const r = row.getBoundingClientRect()
-      const c = chip.getBoundingClientRect()
-      setElbowX(Math.round(c.left - r.left + c.width / 2))
-      const first = subChipsRef.current?.querySelector('button')
-      if (first) {
-        const f = first.getBoundingClientRect()
-        setChildX(Math.round(f.left - r.left + f.width / 2))
-      }
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    window.addEventListener('orientationchange', measure)
-    row?.addEventListener('scroll', measure)
-    document.fonts?.ready?.then(measure)
-    const observer = typeof ResizeObserver !== 'undefined' && row ? new ResizeObserver(measure) : null
-    if (observer) observer.observe(row)
-    return () => {
-      window.removeEventListener('resize', measure)
-      window.removeEventListener('orientationchange', measure)
-      row?.removeEventListener('scroll', measure)
-      observer?.disconnect()
-    }
-  }, [status])
+  const { chipsRef, braceRef, subChipsRef, bracePath } = useChipBrace()
 
   const filterParams = { status, outcome: status === MEDIATION_DISPOSED ? outcome : '' }
 
@@ -195,12 +165,13 @@ export default function MediationsView({ showAdd, setShowAdd }) {
       </div>
 
       {status === MEDIATION_DISPOSED && (
+        <>
+        <ChipBrace ref={braceRef} path={bracePath} />
         <div
           className="case-filters misc-subfilters"
           role="group"
           aria-label="Disposed off mediations"
           ref={subChipsRef}
-          style={elbowX != null ? { '--elbow-x': `${elbowX}px`, '--child-x': `${childX ?? 0}px` } : undefined}
         >
           {OUTCOME_FILTERS.map(([value, label]) => (
             <button aria-pressed={!!(outcome === value)}
@@ -215,6 +186,7 @@ export default function MediationsView({ showAdd, setShowAdd }) {
             </button>
           ))}
         </div>
+        </>
       )}
 
       <div className="list-toolbar">
