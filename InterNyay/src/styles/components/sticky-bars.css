@@ -77,3 +77,9 @@
     position: static;
   }
 }
+
+/* A panel with overflow: hidden becomes its own scroll box: the sticky search bar inside it was measured from the panel's
+   top, so it sat lower than its place, on top of the court chips. clip trims the corners without making a scroll box */
+.app-main .qa-panel:has(.list-toolbar) {
+  overflow: clip;
+}

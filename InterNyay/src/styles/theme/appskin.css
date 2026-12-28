@@ -299,6 +299,8 @@ textarea {
 @media (max-width: 860px) {
   .page-header:has(> .case-filters) { flex-direction: column; align-items: flex-start; }
   .page-header > .case-filters { width: 100%; flex-wrap: wrap; }
+  /* Stacked in a column, a flex-basis is a height: without this the title block kept 11rem and left a blank gap */
+  .page-header:has(> .case-filters) > div:first-child { flex: 0 0 auto; }
 }
 @media (max-width: 860px) { .page-header > .case-filters { margin-left: 0; padding-left: 0; } }
 
