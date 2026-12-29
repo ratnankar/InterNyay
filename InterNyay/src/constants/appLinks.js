@@ -10,7 +10,7 @@ export const MOBILE_APPS = [
       'Last loaded hearings open without internet',
       'Private typed or handwritten notes, linked to a case',
     ],
-    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1pTCDL-u12Slx8JVUShrgIn7fqkDceY40/view?usp=sharing' },
+    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1is7yF8excGGE98ikNFTpydYM-OByUq_z/view?usp=sharing' },
   },
   {
     id: 'scan', name: 'InterNyay Scan', icon: 'file',
