@@ -20,6 +20,6 @@ export const MOBILE_APPS = [
       'Read English and Hindi text on your phone (OCR)',
       'Upload straight to your InterNyay documents',
     ],
-    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1mIfRubWkK9u2a7aO9DarP8zOzzQU0eUb/view?usp=sharing' },
+    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1O6gTLUAA2ez76Zk8axdQWXqdIzmrAF_t/view?usp=sharing' },
   },
 ]
