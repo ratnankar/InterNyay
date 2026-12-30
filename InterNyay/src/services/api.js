@@ -5,6 +5,7 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'ht
 import { makeApiError, makeNetworkError, ApiError, MESSAGES } from '../utils/errorMessages'
 import { forgetAccountByToken, replaceToken } from '../utils/accounts'
 import { canEmbedPdf } from '../utils/pdfSupport'
+import { printPages } from '../utils/printPages'
 import { askCaptcha, isCaptchaChallenge } from '../utils/captchaDesk'
 import { actionKey, beginAction, endAction, pingOtherTabs, startServerSync } from '../utils/busyStore'
 
@@ -768,15 +769,12 @@ export const legalForms = {
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
 
-      // Phones and tablets cannot print from a hidden frame: save the PDF so it can be printed from the PDF app
       if (!canEmbedPdf()) {
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `form-${id}.pdf`
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        setTimeout(() => URL.revokeObjectURL(url), 60000)
+        try {
+          await printPages(url)
+        } finally {
+          URL.revokeObjectURL(url)
+        }
         return
       }
 

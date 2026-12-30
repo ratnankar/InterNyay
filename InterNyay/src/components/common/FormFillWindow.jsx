@@ -8,6 +8,8 @@ import { buildFillValues, fillWindowUrl, getFormFields } from '../../utils/legal
 import Icon from './Icon'
 import PdfFormViewer from './PdfFormViewer'
 import { getErrorMessage } from '../../utils/errorMessages'
+import { printPages } from '../../utils/printPages'
+import { canEmbedPdf } from '../../utils/pdfSupport'
 // Text shown for a case in the picker, "Title - Case No"
 const caseLabel = c => (c.title || c.name || 'Case') + (c.caseNo ? ` - ${c.caseNo}` : '')
 
@@ -235,6 +237,15 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
       const blob = bytes ? new Blob([bytes], { type: 'application/pdf' }) : null
       const href = blob ? URL.createObjectURL(blob) : viewUrl
       if (!href) return
+
+      if (!canEmbedPdf()) {
+        try {
+          await printPages(href)
+        } finally {
+          if (blob) URL.revokeObjectURL(href)
+        }
+        return
+      }
 
       const frame = document.createElement('iframe')
       frame.setAttribute('aria-hidden', 'true')

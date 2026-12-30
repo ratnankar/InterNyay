@@ -1,14 +1,17 @@
 import { canEmbedPdf } from './pdfSupport'
+import { printPages } from './printPages'
 
 // Opens the print dialog for a PDF (or image) that is already loaded as a blob URL.
 // The file is loaded into a hidden frame and printed from there. The blob URL is left alone: the viewer that owns it releases it.
-// Phones and tablets cannot print from a hidden frame, so the file is opened in the device's own viewer, which has a print option.
+// Phones and tablets cannot print from a hidden frame, so the pages are drawn into the page itself and printed from there.
 export function printPdfUrl(url) {
   if (!url) return
 
   if (!canEmbedPdf()) {
-    window.open(url, '_blank')
-    return
+    return printPages(url).catch(e => {
+      console.warn('Printing the pages failed', e)
+      window.open(url, '_blank')
+    })
   }
 
   const frame = document.createElement('iframe')
