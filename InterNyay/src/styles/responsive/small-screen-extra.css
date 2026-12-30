@@ -95,6 +95,7 @@
   .calendar__upcoming-label--toggle { display: inline-flex; align-items: center; min-height: 2.5rem; }
   .qa-link { padding-block: 0.375rem; }
   /* Links inside dense cards keep their look: padding makes the tap area 40px, negative margin keeps the card the same height */
+  .client-detail__info-grid .qa-link,
   .judge-card .qa-link,
   .qa-chip .qa-link { min-height: 0; display: inline-block; padding: 0.6875rem 0; margin: -0.6875rem 0; line-height: 1.2; }
 

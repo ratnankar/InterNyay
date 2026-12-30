@@ -53,3 +53,38 @@ export function partySubText(p) {
     (p.phone || '').trim(),
   ].filter(Boolean).join(' · ')
 }
+
+// Our side changes: everyone stays on their own side (Complainant or Accused) under the name already saved for them,
+// only who counts as our client changes. Clients can only be on our side, so they stay listed as opposite parties,
+// keeping what is needed to make them clients again (asClient, never sent to the server). subTypeFor gives the role
+// on the new side, keeping one the advocate typed
+export function swapOurSide(form, clients, clientSubTypes, subTypeFor) {
+  const leaving = clients.map(client => {
+    const marked = form.markedParties?.[client.id]
+    const caseName = form.clientCaseNames?.[client.id]
+    return {
+      ...toFormParty({ ...marked, name: caseName || client.name, subType: null }),
+      asClient: { client, caseName, marked, subType: clientSubTypes[client.id] || '' },
+    }
+  })
+  const returning = form.opponents.filter(o => o.asClient)
+  const clientCaseNames = {}
+  const markedParties = {}
+  returning.forEach(({ name, asClient: { client, caseName, marked } }) => {
+    if (caseName || name !== client.name) clientCaseNames[client.id] = name
+    if (marked) markedParties[client.id] = marked
+  })
+
+  return {
+    form: {
+      clientCaseNames,
+      markedParties,
+      opponents: [...leaving, ...form.nonClients.map(({ subType, ...p }) => ({ ...p, ownSubType: subType }))],
+      nonClients: form.opponents.filter(o => !o.asClient)
+        .map(({ ownSubType, ...p }) => ({ ...p, subType: subTypeFor(ownSubType) })),
+    },
+    clients: returning.map(o => o.asClient.client),
+    clientSubTypes: Object.fromEntries(returning.map(({ asClient: { client, subType } }) => [client.id, subTypeFor(subType)])),
+    leftNames: leaving.map(o => o.name),
+  }
+}

@@ -26,8 +26,8 @@ import {
 } from '../constants/caseCatalog'
 import { caseFeeSummary, cleanHearingFees, cleanStageFees } from '../utils/feeUtils'
 import { hasCorporatePanelClient, caseClientNames, caseHasClient, clientNameInCase } from '../utils/caseClients'
-import { toFormParty, toRequestParty, nonClientsOf } from '../utils/caseParties'
-import { cnrCaseTitle, cnrOpponents, cnrOurSide, detectSide, sameName, courtNameOf } from '../utils/cnrPrefill'
+import { toFormParty, toRequestParty, nonClientsOf, swapOurSide } from '../utils/caseParties'
+import { cnrCaseTitle, detectSide, sameName, courtNameOf } from '../utils/cnrPrefill'
 import { isMaskedName, unmaskTitle } from '../utils/maskedNames'
 import {
   auth as authApi,
@@ -2096,56 +2096,20 @@ export function AppProvider({ children }) {
     }))
   }
 
-  // Switch our side of the case (complainant / accused) and refresh the client roles
+  // Switch our side of the case (complainant / accused). Saved parties stay on their own side, see swapOurSide
   function changeClientSide(side) {
     if (side === newCaseForm.clientSide) return
+    const subTypeFor = own => (!own || AUTO_SUBTYPES.includes(own) ? sideSubType(side, newCaseForm.caseNature) : own)
+    const swap = form => swapOurSide(form, caseClients, caseClientSubTypes, subTypeFor)
+    const { clients, clientSubTypes, leftNames } = swap(newCaseForm)
 
-    // A case read from eCourts: someone marked as a client from the names on the side we just left is on the other
-    // side now, so they stop being a client and go back with the names that move over
-    const marked = newCaseForm.addMode === 'CNR' && newCaseForm.cnrDetail ? newCaseForm.markedParties || {} : {}
-    const unmarkIds = Object.keys(marked).filter(id => caseClients.some(c => String(c.id) === id))
-    if (unmarkIds.length > 0) {
-      setCaseClients(prev => prev.filter(c => !unmarkIds.includes(String(c.id))))
-      setCaseClientSubTypes(prev => {
-        const next = { ...prev }
-        unmarkIds.forEach(id => delete next[id])
-        return next
-      })
-      const names = unmarkIds.map(id => caseClients.find(c => String(c.id) === id)?.name).filter(Boolean)
-      addToast(`${names.join(', ')} ${names.length > 1 ? 'are' : 'is'} on the other side now, so they are no longer marked as ${names.length > 1 ? 'clients' : 'a client'}`)
+    setCaseClients(clients)
+    setCaseClientSubTypes(clientSubTypes)
+    setNewCaseForm(f => ({ ...f, ...swap(f).form, clientSide: side }))
+
+    if (leftNames.length > 0) {
+      addToast(`${leftNames.join(', ')} stayed on the same side, now as ${leftNames.length > 1 ? 'opposite parties' : 'an opposite party'}`)
     }
-
-    setNewCaseForm(f => {
-      // A case read from eCourts: names still as eCourts listed them move to the other side with our client,
-      // so both sides stay visible. Opposite parties that were edited, and non-clients that were edited,
-      // stay where they are
-      const plain = p => !p.fatherName && !p.address && !p.phone
-      const sameNames = (list, from) => JSON.stringify(list.map(p => p.name)) === JSON.stringify(from.map(p => p.name))
-      const byCnr = f.addMode === 'CNR' && f.cnrDetail
-
-      // The people just unmarked rejoin our old side's list in the order eCourts gave the names
-      let ours = f.nonClients
-      if (byCnr && unmarkIds.length > 0) {
-        const order = cnrOurSide(f.cnrDetail, f.clientSide).map(p => p.name)
-        const back = unmarkIds.map(id => f.markedParties[id]).filter(Boolean).map(({ fromSide: _s, ...p }) => p)
-        const rank = p => { const i = order.indexOf(p.name); return i < 0 ? order.length : i }
-        ours = [...ours, ...back].sort((a, b) => rank(a) - rank(b))
-      }
-      const keptMarks = Object.fromEntries(Object.entries(f.markedParties || {}).filter(([id]) => !unmarkIds.includes(id)))
-
-      const opponentsUntouched = byCnr && f.opponents.every(plain) && sameNames(f.opponents, cnrOpponents(f.cnrDetail, f.clientSide))
-      const nonClientsUntouched = byCnr && ours.every(plain) && sameNames(ours, cnrOurSide(f.cnrDetail, f.clientSide))
-
-      return {
-        ...f,
-        clientSide: side,
-        nonClients: ours,
-        markedParties: keptMarks,
-        ...(opponentsUntouched ? { opponents: cnrOpponents(f.cnrDetail, side) } : {}),
-        ...(nonClientsUntouched ? { nonClients: cnrOurSide(f.cnrDetail, side, f.caseNature) } : {}),
-      }
-    })
-    remapClientSubTypes(side, newCaseForm.caseNature, unmarkIds)
   }
 
   // Clear the add/edit case form and everything attached to it

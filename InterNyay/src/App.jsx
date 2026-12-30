@@ -7,6 +7,7 @@ import { AppProvider, useApp } from './context/AppContext'
 import ToastContainer from './components/common/ToastContainer'
 import ConfirmHost from './components/common/ConfirmHost'
 import CaptchaHost from './components/common/CaptchaHost'
+import CameraCaptureHost from './components/common/CameraCaptureHost'
 import { HomeClass, RouteTitle, ScrollToTop } from './routes/RouteEffects'
 import { useDisableAutofill } from './utils/noAutofill'
 import { useFullTextOnHover } from './utils/fullTextOnHover'
@@ -60,6 +61,8 @@ export default function App() {
       <ConfirmHost />
       {/* The CAPTCHA window of the buttons that read eCourts */}
       <CaptchaHost />
+      {/* Take photo for every picture upload */}
+      <CameraCaptureHost />
     </AppProvider>
   )
 }

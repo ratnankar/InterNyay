@@ -2,7 +2,7 @@ import { reducedMotion, running } from './spring'
 
 const MODAL = '.modal, .pdf-modal, .imp-notif__card, .crop-modal'
 const DRAWER = '.drawer'
-const MENU = '.dropdown__list, .case-filter-menu__panel, .upload-menu'
+const MENU = '.dropdown__list, .case-filter-menu__panel, .upload-menu__list'
 const ALL = `${MODAL}, ${DRAWER}, ${MENU}`
 const TRIGGER = 'button, [role="button"], a, summary, input, [tabindex]'
 

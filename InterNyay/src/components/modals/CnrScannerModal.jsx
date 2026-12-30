@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ModalPortal from '../common/ModalPortal'
 import Icon from '../common/Icon'
+import { SwitchIcon } from '../common/CameraCaptureHost'
+import { isDesktop } from '../../utils/isDesktop'
 import { extractCnr } from '../../utils/cnrScan'
 
 // Camera frames are checked this often (ms); a QR does not need every frame
@@ -34,6 +36,8 @@ export default function CnrScannerModal({ onScan, onClose }) {
   const doneRef = useRef(false)
   const [status, setStatus] = useState('starting') // starting | scanning | unavailable
   const [problem, setProblem] = useState('')
+  const [desktop] = useState(isDesktop)
+  const [facing, setFacing] = useState(desktop ? 'user' : 'environment')
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach(t => t.stop())
@@ -67,7 +71,7 @@ export default function CnrScannerModal({ onScan, onClose }) {
         return
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } }, audio: false })
         if (stopped) { stream.getTracks().forEach(t => t.stop()); return }
         streamRef.current = stream
         const video = videoRef.current
@@ -109,7 +113,7 @@ export default function CnrScannerModal({ onScan, onClose }) {
       window.clearTimeout(timer)
       stopCamera()
     }
-  }, [handleText, stopCamera])
+  }, [handleText, stopCamera, facing])
 
   // Escape closes this window only
   useEffect(() => {
@@ -156,8 +160,15 @@ export default function CnrScannerModal({ onScan, onClose }) {
           </div>
 
           <div className={`qr-scan__view${status === 'scanning' ? ' is-live' : ''}`}>
-            <video ref={videoRef} className="qr-scan__video" muted playsInline />
+            <video ref={videoRef} className={`qr-scan__video${facing === 'user' ? ' qr-scan__video--mirrored' : ''}`} muted playsInline />
             {status === 'scanning' && <span className="qr-scan__frame" aria-hidden="true" />}
+            {status === 'scanning' && !desktop && (
+              <button type="button" className="camera-host__round camera-host__round--over"
+                aria-label="Switch camera" title="Switch camera"
+                onClick={() => { setStatus('starting'); setFacing(f => (f === 'user' ? 'environment' : 'user')) }}>
+                <SwitchIcon />
+              </button>
+            )}
             {status === 'starting' && <p className="qr-scan__msg">Starting camera…</p>}
             {status === 'unavailable' && <p className="qr-scan__msg"><Icon name="camera" /> Camera not available</p>}
           </div>

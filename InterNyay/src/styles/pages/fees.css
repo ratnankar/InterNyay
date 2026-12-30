@@ -304,6 +304,8 @@
   padding: 0 0.25rem;
 }
 .client-detail__info-grid .profile-view-item__value { overflow-wrap: anywhere; }
+.client-detail__info-grid .qa-link { font-size: inherit; font-weight: inherit; }
+.client-detail__header .badge + .badge { margin-left: 0.375rem; }
 
 .client-detail__cases {
   border-top: 1px solid var(--color-bg);

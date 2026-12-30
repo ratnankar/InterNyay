@@ -1206,7 +1206,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
   return (
     <div style={windowOnly ? { display: 'none' } : undefined}>
       {/* Page title and the Add Case button */}
-      <div className="page-header">
+      <div className="page-header cases-header">
         <div>
           <h1 className="page-title">Case Management</h1>
           <p className="page-subtitle">Track your cases, hearings and case details in one place</p>

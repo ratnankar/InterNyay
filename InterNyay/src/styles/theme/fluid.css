@@ -77,7 +77,7 @@ body { font-optical-sizing: auto; }
 .overlay { animation: fluid-fade 0.2s ease both; }
 .case-filter-menu__panel, .crop-modal { animation: fluid-menu 0.25s var(--spring) both; }
 .case-filter-menu__panel { transform-origin: top center; }
-.upload-menu, .image-viewer, .qa-calendar-viewer { animation: fluid-fade 0.2s ease both; }
+.upload-menu__list, .image-viewer, .qa-calendar-viewer { animation: fluid-fade 0.2s ease both; }
 
 .hearing-row[role="button"]:active, .client-result:active, .hearing-history:active { opacity: 0.75; }
 
@@ -128,7 +128,7 @@ a:is(.nav-item, .client-result, .dash-bell):active { opacity: 0.75; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-spring] :is(.modal, .drawer, .pdf-modal, .imp-notif__card, .crop-modal, .dropdown__list, .case-filter-menu__panel, .upload-menu),
+  html[data-spring] :is(.modal, .drawer, .pdf-modal, .imp-notif__card, .crop-modal, .dropdown__list, .case-filter-menu__panel, .upload-menu__list),
   html[data-spring] .modal-portal--closing :is(.modal, .drawer) { animation: none !important; }
 }
 
@@ -173,7 +173,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 }
 
 .drawer, .pdf-modal { box-shadow: 0 1.75rem 4rem -1.25rem rgb(10 22 40 / 38%), 0 0.375rem 1rem rgb(10 22 40 / 12%); }
-.dropdown__list, .case-filter-menu__panel, .upload-menu { box-shadow: 0 0.75rem 1.75rem -0.75rem rgb(10 22 40 / 30%), 0 0.125rem 0.375rem rgb(10 22 40 / 10%); }
+.dropdown__list, .case-filter-menu__panel, .upload-menu__list { box-shadow: 0 0.75rem 1.75rem -0.75rem rgb(10 22 40 / 30%), 0 0.125rem 0.375rem rgb(10 22 40 / 10%); }
 
 .stat-card__label, .badge { letter-spacing: 0.01em; }
 .stat-card__value { letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }

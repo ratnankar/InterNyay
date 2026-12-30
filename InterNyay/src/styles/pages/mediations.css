@@ -28,10 +28,10 @@
 .mediation-chip--disposed { --chip-accent: #C62828; }
 .mediation-chip--failed { --chip-accent: #E67E22; }
 
-.case-card.mediation-card--pending { --case-accent: #0B7A75; }
-.case-card.mediation-card--settled { --case-accent: #2E7D32; }
-.case-card.mediation-card--failed { --case-accent: #E67E22; }
-.case-card.mediation-card--disposed { --case-accent: #6b7385; }
+.card.case-card.mediation-card--pending { --case-accent: #0B7A75; }
+.card.case-card.mediation-card--settled { --case-accent: #2E7D32; }
+.card.case-card.mediation-card--failed { --case-accent: #E67E22; }
+.card.case-card.mediation-card--disposed { --case-accent: #6b7385; }
 
 .case-card__hearing-time { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
 

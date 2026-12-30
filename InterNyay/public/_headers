@@ -4,7 +4,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   # Content-Security-Policy in REPORT-ONLY mode: nothing is blocked, the browser console lists what would be.
   # Open the live site, use sign-in with Google, a PDF preview and the form-fill window, fix anything reported,

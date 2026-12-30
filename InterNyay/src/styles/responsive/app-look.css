@@ -77,6 +77,9 @@
   html body .court-pref__chip.is-selected, html body .court-pref__chip[aria-pressed="true"] {
     background: var(--chip-active-bg); color: var(--chip-active-ink);
   }
+  /* The chip rule above also matches these chosen states, so they are restated: gold as on the desktop, and the year chip */
+  html body :is(.admin, .app-main, .modal, .drawer) :is(button, a).fee-type-btn.fee-type-btn--active:not([data-compact] > *) { background: var(--color-gold); color: #0a1628; }
+  html body :is(.admin, .app-main, .modal, .drawer) :is(button, a).txn-year-select.txn-year-select--active:not([data-compact] > *) { background: var(--chip-active-bg); color: var(--chip-active-ink); }
 
   /* ---- Fields ---- */
   html body :is(.form-input, .form-select, input[type="search"], input[type="date"], select, textarea) { border-radius: 0.875rem; }

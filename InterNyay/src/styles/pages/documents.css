@@ -277,6 +277,8 @@
   flex-shrink: 0;
 }
 
+.doc-row__body { flex: 1 1 0; min-width: 0; }
+.doc-row__name { overflow-wrap: anywhere; }
 .doc-row__name { font-weight: 600; font-size: var(--fs-base); color: var(--color-navy); }
 .doc-row__meta { font-size: var(--fs-xs); color: var(--color-text-muted); margin-top: 0.125rem; }
 

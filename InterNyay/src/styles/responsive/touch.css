@@ -66,7 +66,7 @@
   /* Client details: a long name was squeezed next to the Edit and Delete buttons and broke in the middle of a word.
      The name takes the row beside the photo and the buttons share the row below */
   .client-detail__header { flex-wrap: wrap; align-items: flex-start; }
-  .client-detail__header > div { flex: 1 1 10rem; min-width: 10rem; }
+  .client-detail__header > div:not(.avatar-upload) { flex: 1 1 10rem; min-width: 10rem; }
   .client-detail__header > .btn-outline { flex: 1 1 calc(50% - 0.3125rem); margin-left: 0 !important; }
   .client-detail__name { overflow-wrap: break-word; }
 }
