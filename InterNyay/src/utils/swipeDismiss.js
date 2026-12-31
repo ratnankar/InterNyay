@@ -2,8 +2,8 @@ import { animate } from 'motion'
 import { FLICK, SMOOTH, reducedMotion, running, stopSpring } from './spring'
 import { haptic } from './haptics'
 
-const HEADER = '.modal__header, .drawer__header'
-const CLOSE = '[aria-label="Close"], [aria-label="Cancel"]'
+const HEADER = '.modal__header, .drawer__header, .chat__header'
+const CLOSE = '[aria-label="Close"], [aria-label="Cancel"], [aria-label="Minimize assistant"]'
 const CONTROL = 'button, a, input, select, textarea, label, [role="button"]'
 const SLOP = 10
 
@@ -36,7 +36,7 @@ export function swipeDismiss() {
     if (event.pointerType === 'mouse' || !event.isPrimary) return
     const header = event.target.closest?.(HEADER)
     if (!header || event.target.closest(CONTROL)) return
-    const el = header.closest('.modal, .drawer')
+    const el = header.closest('.modal, .drawer, .chat__panel')
     const close = header.querySelector(CLOSE)
     if (!el || !close || close.disabled) return
     const axis = el.classList.contains('drawer') ? 'x' : 'y'

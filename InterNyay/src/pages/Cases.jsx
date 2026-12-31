@@ -761,7 +761,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
             onChange={next => changeStatus(c, next)}
           />
 
-          <div className="case-detail__actions-right">
+          <div className="case-detail__actions-right" data-no-compact>
             <button type="button"
               className="btn-outline"
               onClick={e => {
@@ -782,19 +782,19 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         </div>
 
         {!c.clientId && !(c.additionalClients?.length) && !isClosedCase(c) && (
-          <p className="case-detail__note">
+          <p className="case-detail__note"><Icon name="warning" />
             No client is linked to this case, so hearing reminders cannot be sent. Use Edit Case to add one.
           </p>
         )}
 
         {caseWarnings(c).map(n => (
-          <p key={n.key} className="case-detail__note">{n.text}</p>
+          <p key={n.key} className="case-detail__note"><Icon name="warning" />{n.text}</p>
         ))}
 
         <CaseFields caseItem={c} clients={clients} showParties={false} withLastHearing />
         <CaseParties caseItem={c} clients={clients} />
 
-        <div className={`exp-card${openSections.hearings ? ' exp-card--open' : ''} u-mt-8`} >
+        <div className={`exp-card${openSections.hearings ? ' exp-card--open' : ''}`}>
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'hearings')}>
             <div className="exp-card__avatar"><Icon name="calendar" /></div>
             <div className="exp-card__titles">
@@ -815,7 +815,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           )}
         </div>
 
-        <div className={`exp-card${openSections.documents ? ' exp-card--open' : ''} u-mt-8`} >
+        <div className={`exp-card${openSections.documents ? ' exp-card--open' : ''}`}>
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'documents')}>
             <div className="exp-card__avatar"><Icon name="file" /></div>
             <div className="exp-card__titles">
@@ -860,7 +860,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           )}
         </div>
 
-        <div className={`exp-card${openSections.evidence ? ' exp-card--open' : ''} u-mt-8`} >
+        <div className={`exp-card${openSections.evidence ? ' exp-card--open' : ''}`}>
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'evidence')}>
             <div className="exp-card__avatar"><Icon name="film" /></div>
             <div className="exp-card__titles">
@@ -953,7 +953,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         </div>
 
         {caseTodos.length > 0 && (
-        <div className={`exp-card${openSections.todos ? ' exp-card--open' : ''} u-mt-8`} >
+        <div className={`exp-card${openSections.todos ? ' exp-card--open' : ''}`}>
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'todos')}>
             <div className="exp-card__avatar"><Icon name="clipboard" /></div>
             <div className="exp-card__titles">
@@ -1085,7 +1085,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               }}
             >
               <span><Icon name="money" /> Transaction Details</span>
-              <span className="case-detail__transactions-meta">View <Chevron dir="right" /></span>
+              <span className="case-detail__transactions-meta"><Chevron dir="right" /></span>
             </button>
           </div>
         )}
@@ -1150,7 +1150,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               </div>
               <div className="case-window__body">
                 <CaseSummaryFields caseItem={windowCase} />
-                <div className="case-detail">{renderCaseDetail(windowCase)}</div>
+                <div className="case-detail case-sheet">{renderCaseDetail(windowCase)}</div>
               </div>
             </div>
           </div>
@@ -1557,7 +1557,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               </div>
 
               {expanded && (
-                <div className="case-detail">
+                <div className="case-detail case-sheet">
                   {renderCaseDetail(c)}
                 </div>
               )}

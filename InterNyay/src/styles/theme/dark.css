@@ -69,3 +69,5 @@ html[data-theme="dark"] .case-status__option--pending   { --option-color: #45d3c
 html[data-theme="dark"] .case-status__option--on-hold   { --option-color: #73aef0; --option-bg: rgba(115, 174, 240, 0.15); }
 html[data-theme="dark"] .case-status__option--decided   { --option-color: #f58a8a; --option-bg: rgba(245, 138, 138, 0.15); }
 html[data-theme="dark"] .case-status__option--withdrawn { --option-color: #bc9fe3; --option-bg: rgba(188, 159, 227, 0.16); }
+html[data-theme="dark"] .cal-day--holiday-both { color: #eef2f9; }
+html[data-theme="dark"] .cal-day:not(.cal-day--selected) .cal-day__cross { stroke: #eef2f9; }

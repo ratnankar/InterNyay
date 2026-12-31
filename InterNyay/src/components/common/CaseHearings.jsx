@@ -213,10 +213,8 @@ export default function CaseHearings({ caseItem, dashboard = false }) {
   return (
     <div className="hearing-history" onClick={e => e.stopPropagation()}>
 
-      {!dashboard && <MiscHearingsSection caseId={caseId} apps={miscApps} onChange={replaceMiscApp} />}
-
       <div className="hearing-history__header">
-        {dashboard ? (
+        {dashboard && (
           <button
             type="button"
             className="hearing-history__toggle"
@@ -226,11 +224,9 @@ export default function CaseHearings({ caseItem, dashboard = false }) {
             <span className={`hearing-history__caret${expanded ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
             Hearing History{!loading && historyCount > 0 ? ` (${historyCount})` : ''}
           </button>
-        ) : (
-          <p className="case-detail__docs-label">Hearing History</p>
         )}
 
-        <div className={`hearing-history__next${closed ? ' hearing-history__next--actions' : ''}`}>
+        <div className={`hearing-history__next${closed ? ' hearing-history__next--actions' : ''}`} data-no-compact={dashboard ? undefined : ''}>
           {!closed && (
             <>
               <span className="hearing-history__next-label">Next Hearing</span>
@@ -249,17 +245,19 @@ export default function CaseHearings({ caseItem, dashboard = false }) {
           >
             {dashboard
               ? <Icon name="refresh" className={`hearing-history__refresh-icon${busyId === 'refresh' || refreshRunning ? ' hearing-history__refresh-icon--spin' : ''}`} />
-              : (busyId === 'refresh' || refreshRunning ? 'Refreshing…' : 'Refresh')}
+              : <><Icon name="refresh" /> {busyId === 'refresh' || refreshRunning ? 'Refreshing…' : 'Refresh'}</>}
           </button>
 
           <button type="button"
-            className="btn-outline btn-outline--sm"
+            className={dashboard ? 'btn-outline btn-outline--sm' : 'btn-gold btn-outline--sm'}
             onClick={() => openNextHearing(caseItem)}
           >
             <Icon name="edit" /> Update
           </button>
         </div>
       </div>
+
+      {!dashboard && <MiscHearingsSection caseId={caseId} apps={miscApps} onChange={replaceMiscApp} />}
 
       {expanded && (
         <>
@@ -342,26 +340,28 @@ export default function CaseHearings({ caseItem, dashboard = false }) {
                 )}
 
                 {h.orderDocId ? (
-                  <div className="hearing-entry__order">
+                  <div className="hearing-entry__order" data-no-compact={dashboard ? undefined : ''}>
                     <span className="hearing-entry__order-icon"><Icon name="file" /></span>
                     <span className="hearing-entry__order-name">
-                      {h.date ? `Order - ${formatDisplayDate(h.date)}` : 'Order'}
+                      {dashboard ? (h.date ? `Order - ${formatDisplayDate(h.date)}` : 'Order') : <>Order{h.date && <small>{formatDisplayDate(h.date)}</small>}</>}
                     </span>
                     <button type="button"
                       className="btn-outline btn-outline--sm"
                       title="Open in this tab"
                       onClick={() => handleViewDocument({ id: h.orderDocId, name: h.orderDocName })}
                     >
-                      <Icon name="eye" /> Open
+                      {dashboard && <Icon name="eye" />} Open
                     </button>
                     {canManageOrders && (
                       <>
                         <button type="button"
-                          className="btn-outline btn-outline--sm"
+                          className="btn-icon"
+                          title="Replace the order"
+                          aria-label="Replace the order"
                           disabled={busy}
                           onClick={() => pickOrderFile(h.id)}
                         >
-                          <Icon name="upload" /> Replace
+                          <Icon name="upload" />
                         </button>
                         <button type="button"
                           className="btn-icon btn-icon--danger"
@@ -401,11 +401,12 @@ export default function CaseHearings({ caseItem, dashboard = false }) {
               {!editing && !dashboard && (
                 <div className="hearing-entry__actions">
                   <button type="button"
-                    className="btn-outline btn-outline--sm"
+                    className="btn-icon"
                     title="Edit this hearing's date and note"
+                    aria-label="Edit"
                     onClick={() => startEdit(h)}
                   >
-                    <Icon name="edit" /> Edit
+                    <Icon name="edit" />
                   </button>
                   <button type="button"
                     className="btn-icon btn-icon--danger"

@@ -616,16 +616,12 @@
 @media (max-width: 640px) {
   .modal--import .modal__toolbar { position: static; }
 }
-.case-detail .case-parties { margin: 0.875rem 0 0.5rem !important; gap: 0.5rem; }
 .case-detail .exp-card,
 .case-detail .case-parties .exp-card {
   margin-top: 0;
   margin-bottom: 0;
   box-shadow: 0 1px 0.125rem rgba(10, 22, 40, 0.06);
 }
-.case-detail .exp-card + .exp-card { margin-top: 0.5rem !important; }
-.case-detail > .exp-card { margin-top: 0.5rem !important; }
-.case-detail .case-parties .exp-card + .exp-card { margin-top: 0 !important; }
 .case-detail .exp-card:hover,
 .case-detail .exp-card.exp-card--open { box-shadow: var(--shadow-sm); }
 .client-relation { display: flex; gap: 0.5rem; }

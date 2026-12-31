@@ -183,6 +183,8 @@ export default function ChatWidget() {
         </button>
       )}
 
+      {open && <div className="chat__scrim" onClick={() => setOpen(false)} />}
+
       {open && (
         <section ref={panelRef} className="chat__panel" role="dialog" aria-label="InterNyay Assistant" onKeyDown={trapTab}>
           <header className="chat__header">

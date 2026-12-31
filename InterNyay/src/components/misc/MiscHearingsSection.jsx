@@ -3,6 +3,7 @@ import useSessionState from '../../hooks/useSessionState'
 import { isDisposed, statusSlug } from './miscUtils'
 import MiscHearingPanel from './MiscHearingPanel'
 import Chevron from '../common/Chevron'
+import Icon from '../common/Icon'
 
 export default function MiscHearingsSection({ caseId, apps, onChange }) {
   const [open, setOpen] = useSessionState(`misc_hearings_open_${caseId}`, false)
@@ -10,14 +11,18 @@ export default function MiscHearingsSection({ caseId, apps, onChange }) {
   if (!apps.length) return null
 
   return (
-    <div className="misc-hearings">
-      <button type="button" className="hearing-history__toggle" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-        <span className={`hearing-history__caret${open ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
-        {MISC_APP_NAME.short} Hearings ({apps.length})
+    <div className={`exp-card misc-hearings${open ? ' exp-card--open' : ''}`}>
+      <button type="button" className="exp-card__head" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+        <div className="exp-card__avatar"><Icon name="folders" /></div>
+        <div className="exp-card__titles">
+          <p className="exp-card__primary">{MISC_APP_NAME.short} Hearings</p>
+          <p className="exp-card__secondary">{apps.length} application{apps.length === 1 ? '' : 's'}</p>
+        </div>
+        <span className="exp-card__arrow"><Chevron open={open} /></span>
       </button>
 
       {open && (
-        <div className="misc-hearings__list">
+        <div className="exp-card__body misc-hearings__list">
           {apps.map(a => (
             <div key={a.id} className="misc-hearings__app">
               <div className="misc-hearings__head">

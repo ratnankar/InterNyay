@@ -188,9 +188,9 @@ export default function MiscHearingPanel({ app, onChange }) {
 
                 {!editing && !portal && (
                   <div className="hearing-entry__actions">
-                    <button type="button" className="btn-outline btn-outline--sm" title="Edit this hearing's date and note" disabled={busy}
+                    <button type="button" className="btn-icon" title="Edit this hearing's date and note" aria-label="Edit" disabled={busy}
                       onClick={() => { setDraft(h.date); setDraftNote(h.note || ''); setEditingId(h.id) }}>
-                      <Icon name="edit" /> Edit
+                      <Icon name="edit" />
                     </button>
                     <button type="button" className="btn-icon btn-icon--danger" title="Delete this hearing entry" aria-label="Delete this hearing entry"
                       disabled={busy} onClick={() => remove(h)}>

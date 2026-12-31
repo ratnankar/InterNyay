@@ -101,6 +101,8 @@
 @import './styles/refine/contrast.css';
 @import './styles/refine/screens.css';
 @import './styles/refine/case-cards.css';
+@import './styles/refine/case-open.css';
+@import './styles/refine/chat.css';
 :root .exp-card,
 :root .exp-card:hover,
 :root .exp-card.exp-card--open,
