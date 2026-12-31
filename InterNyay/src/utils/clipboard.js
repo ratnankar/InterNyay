@@ -1,19 +1,15 @@
-// Copies text to the clipboard and returns true if it worked
 export async function copyText(text) {
   const value = String(text ?? '')
   if (!value) return false
 
   try {
-    // Modern API, only available on https or localhost
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(value)
       return true
     }
-  } catch {
-  }
+  } catch {}
 
   try {
-    // Fallback for older browsers / http: copy through a temporary hidden textarea
     const area = document.createElement('textarea')
     area.value = value
     area.setAttribute('readonly', '')

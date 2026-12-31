@@ -14,19 +14,16 @@ import { BrandName, BrandLogo } from '../common/BrandMark'
 import Icon from '../common/Icon'
 import { enterKey } from '../../utils/enterKey'
 import { PASSWORD_HINT } from '../../utils/passwordPolicy'
-// Account types offered on the register / forgot-password forms
 const ACCOUNT_TYPES = [
   { value: 'ADVOCATE',  label: 'Advocate'  },
   { value: 'ASSOCIATE', label: 'Associate' },
 ]
 
-// Login inputs as [label, field name, input type, placeholder]
 const LOGIN_FIELDS = [
   ['EMAIL',    'email',    'email',    'you@email.com'],
   ['PASSWORD', 'password', 'password', '••••••••'],
 ]
 
-// Registration inputs per account type; associates need the advocate code (no specialization) and can add their own bar number
 const REGISTER_FIELDS = {
   ADVOCATE: [
     ['FULL NAME *',     'name',           'text',     'Advocate Full Name'],
@@ -46,7 +43,6 @@ const REGISTER_FIELDS = {
     ['PASSWORD *',      'password',       'password', PASSWORD_HINT],
     ['CONFIRM PASSWORD *', 'confirmPassword', 'password', 'Re-enter password'],
   ],
-  // A corporate account: the corporate account's name and contact details, no specialization
   CORPORATE: [
     ['CORPORATE NAME *',     'name',           'text',     'Corporate name'],
     ['EMAIL *',         'email',          'email',    'corporate@email.com'],
@@ -56,7 +52,6 @@ const REGISTER_FIELDS = {
   ],
 }
 
-// "or" line between the email form and the Google button
 function OrDivider({ children = 'or' }) {
   return (
     <div className="auth-divider" role="separator">
@@ -65,11 +60,10 @@ function OrDivider({ children = 'or' }) {
   )
 }
 
-// Advocate / Associate switch
-function AccountTypeToggle({ value, onChange, types = ACCOUNT_TYPES }) {
+function AccountTypeToggle({ value, onChange }) {
   return (
     <div className="auth-account-type" role="tablist" aria-label="Account type">
-      {types.map(t => (
+      {ACCOUNT_TYPES.map(t => (
         <button
           key={t.value}
           type="button"
@@ -85,13 +79,11 @@ function AccountTypeToggle({ value, onChange, types = ACCOUNT_TYPES }) {
   )
 }
 
-// Login inputs used on the admin sign-in page
 const ADMIN_FIELDS = [
   ['ADMIN EMAIL', 'email',    'email',    'admin@email.com'],
   ['PASSWORD',     'password', 'password', '••••••••'],
 ]
 
-// Login, register, forgot-password and admin sign-in screens in one component (authPage decides which form shows)
 export default function AuthPage({ onBack }) {
   const {
     authPage, setAuthPage,
@@ -111,25 +103,19 @@ export default function AuthPage({ onBack }) {
     switchAccount,
   } = useApp()
 
-  // On the corporate pages the register form is always the corporate one
   const regType = isCorporateRoute ? 'CORPORATE' : regForm.accountType
 
-  // Accounts still signed in on this browser: offered on the sign-in tab so the user can go back to one without a password
   const savedAccounts = !isAdminRoute && authPage === 'login' ? getAccounts() : []
 
-  // Page layout: back link, logo/heading, auth card (tabs, forms) and footer note
   return (
     <div className={`auth-page${isAdminRoute ? ' auth-page--admin' : ''}`}>
-      {/* Photo backdrop (the admin sign-in keeps its plain red theme) */}
       {!isAdminRoute && <AuthBackdrop />}
       <div className="auth-container">
 
-        {/* "Back to home" link (not on the admin route) */}
         {onBack && (
           <button type="button" className="auth-back-link" onClick={onBack}>← Back to home</button>
         )}
 
-        {/* Logo and heading */}
         <div className="auth-logo">
           <div className="auth-logo__row">
             {isAdminRoute ? (
@@ -156,10 +142,8 @@ export default function AuthPage({ onBack }) {
           )}
         </div>
 
-        {/* Auth card */}
         <div className={`auth-card${isAdminRoute ? ' auth-card--admin' : ''}`}>
 
-          {/* Login / Register tabs */}
           {!isAdminRoute && authPage !== 'forgot' && (
             <div className="auth-tabs">
               {['login', 'register'].map(tab => (
@@ -174,7 +158,6 @@ export default function AuthPage({ onBack }) {
             </div>
           )}
 
-          {/* Heading for the forgot password screen */}
           {!isAdminRoute && authPage === 'forgot' && (
             <div className="auth-admin-heading auth-admin-heading--gold">
               <span className="auth-admin-heading__icon"><Icon name="key" /></span>
@@ -182,7 +165,6 @@ export default function AuthPage({ onBack }) {
             </div>
           )}
 
-          {/* Heading for the admin sign-in page */}
           {isAdminRoute && (
             <div className="auth-admin-heading">
               <span className="auth-admin-heading__icon"><Icon name="lock" /></span>
@@ -190,7 +172,6 @@ export default function AuthPage({ onBack }) {
             </div>
           )}
 
-          {/* Accounts that are already signed in: tap one to switch to it */}
           {savedAccounts.length > 0 && (
             <div className="auth-saved">
               <p className="auth-saved__label">Signed in on this device</p>
@@ -217,10 +198,8 @@ export default function AuthPage({ onBack }) {
             </div>
           )}
 
-          {/* Error message from the last sign in, Google, register, OTP or password reset action */}
           <ErrorMessage message={authError} />
 
-          {/* Admin sign-in form, or the login, forgot password and register forms for everyone else */}
           {isAdminRoute ? (
             <div className="auth-form">
               {ADMIN_FIELDS.map(([label, key, type, ph]) => (
@@ -259,10 +238,8 @@ export default function AuthPage({ onBack }) {
             </div>
           ) : (
             <>
-              {/* Login form (email + password, forgot password link and Google button) */}
               {authPage === 'login' && (
                 <div className="auth-form">
-                  {/* One email can have both an advocate and an associate account, so ask which one to open */}
                   {!isCorporateRoute && (
                     <div>
                       <label className="auth-field-label">SIGN IN AS</label>
@@ -318,7 +295,6 @@ export default function AuthPage({ onBack }) {
                 </div>
               )}
 
-              {/* Forgot password: enter email, receive a code, then set a new password */}
               {authPage === 'forgot' && (
                 <div className="auth-form">
                   {!isCorporateRoute && (
@@ -431,7 +407,6 @@ export default function AuthPage({ onBack }) {
                 </div>
               )}
 
-              {/* Registration form: account type, details, email OTP verification and Google sign-up */}
               {authPage === 'register' && (
                 <div className="auth-form auth-form--register">
                   {!isCorporateRoute && (
@@ -443,7 +418,6 @@ export default function AuthPage({ onBack }) {
                       }}
                     />
                   )}
-                  {/* Associates enter the advocate code shown on their advocate's profile */}
                   {regType === 'ASSOCIATE' && (
                     <p className="auth-hint">
                       Ask your advocate for the code shown on their Profile page. It links your
@@ -451,7 +425,6 @@ export default function AuthPage({ onBack }) {
                       documents, but not see fees or transactions.
                     </p>
                   )}
-                  {/* A corporate account registers here, then asks for the Corporate plan; its advocates get their accounts from it */}
                   {regType === 'CORPORATE' && (
                     <p className="auth-hint">
                       For companies and organisations that hire advocates. You create the advocate accounts and allot cases to them.
@@ -500,7 +473,6 @@ export default function AuthPage({ onBack }) {
                         )}
                       </div>
 
-                      {/* Enter the 6-digit code that was emailed */}
                       {otpSent && !otpVerified && (
                         <>
                           <div className="auth-otp-row auth-otp-row--follow">
@@ -579,7 +551,6 @@ export default function AuthPage({ onBack }) {
                   >
                     {{ ASSOCIATE: 'Create Associate Account', CORPORATE: 'Create Corporate Account' }[regType] || 'Create Practice Account'}
                   </button>
-                  {/* Reminder that the email must be verified first */}
                   {!otpVerified && (
                     <p className="auth-hint auth-otp-hint auth-otp-hint--center">
                       Verify your email above to create your account.
@@ -605,8 +576,6 @@ export default function AuthPage({ onBack }) {
           )}
         </div>
 
-        {/* Footer */}
-        {/* Corporate accounts have their own pages: a link each way */}
         {!isAdminRoute && (
           <p className="auth-footer-note">
             {isCorporateRoute
@@ -622,7 +591,6 @@ export default function AuthPage({ onBack }) {
         </p>
       </div>
 
-      {/* Asks a new Google sign-up for the details Google does not give (mobile number, plus the advocate code for associates) in its own window */}
       {googlePending && <GoogleSignupModal />}
     </div>
   )

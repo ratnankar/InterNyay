@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getTheme, saveTheme } from '../utils/theme'
 
-// Current theme ('light' or 'dark') and a toggle. Several components can use it at once and stay in step,
-// also across browser tabs.
 const listeners = new Set()
 
 export function useTheme() {

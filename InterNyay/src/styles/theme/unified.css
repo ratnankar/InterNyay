@@ -1,76 +1,45 @@
-/* ===== merged from hierarchy.css ===== */
-/* ==========================================================================
-   THE size scale for bars, fields and buttons (keep last: it settles the sizes of everything above)
-   Admin bars and buttons on wide screens:
-     Level 1  main tab bar         2.75rem  0.9375rem text
-     Level 2  sub tab bar          2.375rem  0.875rem text
-     Level 3  toolbar (search, dropdown, + Add)   2.125rem  0.8125rem text, all the same height
-     Level 4  buttons on a table row / card       1.75rem  0.75rem text
-   ========================================================================== */
 .admin__tabs.admin__tabs .admin__tab { min-height: 2.75rem; font-size: 0.9375rem; }
-.admin__subtabs.admin__subtabs .admin__subtab { min-height: 2.375rem; font-size: 0.875rem; }
-
-/* Wide touch screens (tablets). Desktop sizes live in desktop-sizes.css; phones have their own sizes further down */
+.admin__subtabs.admin__subtabs .admin__subtab { min-height: 2.375rem; font-size: var(--fs-base); }
 @media (min-width: 861px) and (hover: none), (min-width: 861px) and (pointer: coarse) {
   .admin .admin__toolbar { align-items: center; gap: 0.625rem; }
   .admin .admin__toolbar .form-input,
   .admin .admin__toolbar .dropdown__input,
   .admin .admin__toolbar input.form-input {
-    box-sizing: border-box; height: 2.125rem; min-height: 2.125rem; padding-top: 0; padding-bottom: 0; font-size: 0.8125rem; line-height: 1.2;
+    box-sizing: border-box; height: 2.125rem; min-height: 2.125rem; padding-top: 0; padding-bottom: 0; font-size: var(--fs-sm); line-height: 1.2;
   }
   .admin .admin__toolbar .dropdown { display: flex; align-items: center; }
   .admin .admin__toolbar button.btn-gold,
   .admin .admin__toolbar button.btn-outline:not(.btn-outline--sm),
   .admin .admin__toolbar button.btn-danger {
-    box-sizing: border-box; height: 2.125rem; min-height: 2.125rem; padding: 0 1rem; font-size: 0.8125rem; line-height: 1.2; border-radius: 0.625rem;
+    box-sizing: border-box; height: 2.125rem; min-height: 2.125rem; padding: 0 1rem; font-size: var(--fs-sm); line-height: 1.2; border-radius: 0.625rem;
   }
-  .admin .admin__count { font-size: 0.75rem; }
+  .admin .admin__count { font-size: var(--fs-xs); }
   .admin table button.btn-outline,
   .admin table button.btn-danger,
   .admin table button.btn-gold,
   .admin .admin__actions button {
-    min-height: 1.75rem; padding: 0 0.625rem; font-size: 0.75rem; line-height: 1.2;
+    min-height: 1.75rem; padding: 0 0.625rem; font-size: var(--fs-xs); line-height: 1.2;
   }
 }
-
-/* Image preview: the popup is only as big as the picture (never bigger than the window) */
 .modal.pdf-modal.pdf-modal--image { width: auto; min-width: min(35rem, 94vw); max-width: 94vw; }
 .pdf-modal__image-box { display: flex; justify-content: center; align-items: center; background: var(--color-bg); border-radius: var(--border-radius-md); overflow: hidden; }
 .pdf-modal__image { display: block; max-width: 100%; max-height: 75vh; max-height: 75dvh; width: auto; height: auto; object-fit: contain; }
-
-/* Profile row in the sidebar: the arrow sits right after the name */
 .sidebar__user-name-row { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
 .sidebar__user-name-row .sidebar__user-name { flex: 0 1 auto; min-width: 0; }
 .sidebar__user-name-row .sidebar__user-caret { margin: 0 0 0 0.125rem; }
-
-/* Rename pencil: right beside the document name, lifted a little */
 .doc-row__name, .case-detail__doc-name { justify-content: flex-start; }
 .doc-rename-btn { margin-left: 0.3em; transform: translateY(-0.125rem); }
-
-/* Preview window header: a little more room between Print, Open in new tab, Download and Close */
 .pdf-modal__actions { gap: 0.75rem; }
 .pdf-modal__actions .btn-icon { margin-left: 0.125rem; }
-
-/* ==========================================================================
-   Sort / filter dropdowns: the closed box is compact on phones and tablets only (desktop keeps the normal size from polish.css; the list that opens is never shrunk)
-   ========================================================================== */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
   .sort-control .dropdown__input.dropdown__input,
   .doc-filter-group .dropdown__input.dropdown__input,
   .doc-filter-group .doc-filter-select.doc-filter-select,
   .todo-filters .dropdown__input.dropdown__input,
-  .txn-timeline-filter .dropdown__input.dropdown__input {
-    height: 2.125rem; min-height: 2.125rem; padding: 0 1.75rem 0 0.75rem; font-size: 0.8125rem; line-height: 1.2; border-radius: 0.625rem;
+  .txn-timeline-filter .dropdown__input.dropdown__input { padding: 0 1.75rem 0 0.75rem; line-height: 1.2; border-radius: 0.625rem;
   }
-  .sort-control .dropdown__chevron, .doc-filter-group .dropdown__chevron, .todo-filters .dropdown__chevron { font-size: 0.75rem; right: 0.625rem; }
-  .sort-control label, .doc-filter-label { font-size: 0.8125rem; }
+  .sort-control .dropdown__chevron, .doc-filter-group .dropdown__chevron, .todo-filters .dropdown__chevron { font-size: var(--fs-xs); right: 0.625rem; }
 }
-
-/* ==========================================================================
-   Icon-only buttons: a row of buttons that runs out of room (see utils/compactButtons.js) shows icons without words
-   ========================================================================== */
-/* Step 2 (data-compact="icon"): buttons with an icon show the icon only. The size rules are !important so no later, more
-   specific button rule can bring the words back into the narrow box (that made the text overlap the icon). */
 [data-compact="icon"] > :is(.btn-gold, .btn-outline, .btn-danger, .btn-gold-secondary):has(> svg.icon) {
   font-size: 0 !important; gap: 0 !important; padding-left: 0 !important; padding-right: 0 !important;
   min-width: 2.25rem !important; width: 2.25rem !important; flex: 0 0 auto !important;
@@ -79,9 +48,6 @@
 [data-compact="icon"] > :is(.btn-gold, .btn-outline, .btn-danger, .btn-gold-secondary):has(> svg.icon) > svg.icon {
   width: 1.125rem !important; height: 1.125rem !important; margin: 0 !important;
 }
-
-/* Step 1 (data-compact="short"): a button with a data-short label shows that label instead of its full words (its icon stays).
-   A short-label button without an icon keeps the short label in step 2 as well, since it has no icon to fall back to. */
 [data-compact="short"] > :is(.btn-gold, .btn-outline, .btn-danger, .btn-gold-secondary)[data-short],
 [data-compact="icon"] > :is(.btn-gold, .btn-outline, .btn-danger, .btn-gold-secondary)[data-short]:not(:has(> svg.icon)) {
   font-size: 0 !important;
@@ -90,39 +56,27 @@
 [data-compact="icon"] > :is(.btn-gold, .btn-outline, .btn-danger, .btn-gold-secondary)[data-short]:not(:has(> svg.icon))::after {
   content: attr(data-short); font-size: var(--fs-xs, 0.8125rem); font-weight: 600; line-height: 1.2;
 }
-
-/* ==========================================================================
-   Phones and tablets: one size for every field and button
-     Fields (typing boxes and dropdowns)            2.375rem, 0.875rem text (no iOS zoom: viewport has maximum-scale=1)
-     Page and dialog buttons                        2.375rem, 0.875rem text
-     Other buttons                                  2.125rem, 0.8125rem text
-     Toolbar, search and filter controls            2.25rem, 0.875rem text
-     Buttons on a row or card                       2.125rem, 0.8125rem text
-   ========================================================================== */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
   input.form-input, .form-input.dropdown__input, .dropdown__input.dropdown__input,
   select.form-input {
     box-sizing: border-box; height: 2.375rem; min-height: 2.375rem; padding-top: 0; padding-bottom: 0; line-height: 1.25;
-    font-size: 0.875rem; border-radius: 0.625rem;
+    font-size: var(--fs-base); border-radius: 0.625rem;
   }
   input.form-input { padding-left: 0.75rem; padding-right: 0.75rem; }
   .dropdown__input.dropdown__input { padding-right: 2rem; }
-  textarea.form-input { padding: 0.625rem 0.75rem; font-size: 0.875rem; line-height: 1.4; border-radius: 0.625rem; }
-  .form-label, .form-group > label { font-size: 0.8125rem; }
+  textarea.form-input { padding: 0.625rem 0.75rem; font-size: var(--fs-base); line-height: 1.4; border-radius: 0.625rem; }
+  .form-label, .form-group > label { font-size: var(--fs-sm); }
   .form-grid-2 { align-items: end; }
 
   .modal .form-actions button.btn-gold,
   .modal .form-actions button.btn-outline,
   .modal .form-actions button.btn-danger,
   .page-header > button.btn-gold, .page-header > button.btn-outline {
-    box-sizing: border-box; height: 2.375rem; min-height: 2.375rem; padding: 0 1rem; font-size: 0.875rem; line-height: 1.2;
+    box-sizing: border-box; height: 2.375rem; min-height: 2.375rem; padding: 0 1rem; font-size: var(--fs-base); line-height: 1.2;
   }
-
-  /* Every other button in the app, dialogs and drawers: 34px, 13px text. Low specificity on purpose, so the toolbar,
-     small, icon-only and header buttons above and below keep their own sizes. */
   :where(.app-main, .modal, .drawer) :is(button, a):is(.btn-gold, .btn-outline, .btn-danger):not(.btn-outline--sm) {
     box-sizing: border-box; min-height: 2.125rem; padding-top: 0; padding-bottom: 0; padding-left: 0.875rem; padding-right: 0.875rem;
-    font-size: 0.8125rem; line-height: 1.2; border-radius: 0.5625rem;
+    font-size: var(--fs-sm); line-height: 1.2; border-radius: 0.5625rem;
   }
 
   .list-toolbar .doc-search-input,
@@ -137,61 +91,38 @@
 .todo-filters .dropdown__input.dropdown__input,
 .txn-timeline-filter .dropdown__input.dropdown__input,
 .txn-timeline-filter .form-input {
-    height: 2.25rem; min-height: 2.25rem; font-size: 0.875rem;
+    height: 2.25rem; min-height: 2.25rem; font-size: var(--fs-base);
   }
 
   button.btn-outline.btn-outline--sm, .modal button.btn-outline.btn-outline--sm, .admin table button.btn-outline,
   .judge-card__actions button, .doc-row__actions button, .doc-row__actions a {
-    box-sizing: border-box; min-height: 2.125rem; padding: 0 0.75rem; font-size: 0.8125rem; line-height: 1.2;
+    box-sizing: border-box; min-height: 2.125rem; padding: 0 0.75rem; font-size: var(--fs-sm); line-height: 1.2;
   }
 }
-
-/* ==========================================================================
-   Phone keyboard: the chat button stays out of the way while you type
-   ========================================================================== */
 html.kb-open .chat__launcher { display: none; }
-
-/* Dashboard greeting stays on one line (when the name cannot fit, the page shows "Counsel" instead) */
 .page-header__main { min-width: 0; flex: 1 1 auto; }
 .page-title--one-line { white-space: nowrap; overflow: hidden; }
 .page-header--hero .page-title--one-line { overflow-wrap: normal; }
-
-/* Preview and form windows: the title never runs into the buttons. It takes the room that is left and is cut with "…";
-   when even that is too little the buttons drop under it (and show icons only, see compactButtons.js) */
 .pdf-modal .modal__header { flex-wrap: wrap; gap: 0.75rem 1.5rem; }
 .pdf-modal .modal__title { flex: 1 1 13.75rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xl); }
 .pdf-modal .pdf-modal__actions { flex: 0 0 auto; margin-left: auto; }
-
-/* Fillable form: zoom bar under the pages */
-.pdf-form__bar { display: flex; align-items: center; justify-content: center; gap: 0.625rem; padding: 0.5rem 0 0; font-size: 0.8125rem; color: var(--color-text-muted); }
+.pdf-form__bar { display: flex; align-items: center; justify-content: center; gap: 0.625rem; padding: 0.5rem 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .pdf-form__bar button { width: 2rem; height: 2rem; border: 1px solid var(--sk-line, #dde4ee); border-radius: 0.625rem; background: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
 .pdf-form__bar button:disabled { opacity: 0.4; cursor: default; }
 .pdf-form__bar span { min-width: 3.2em; text-align: center; }
 .pdf-form .pdf-canvas__msg { padding: 2rem 1rem; }
-
-/* ==========================================================================
-   Phones: document rows, case buttons and case details line up
-   Buttons on a card or row   2.25rem high, 0.8125rem text (Edit Case, Delete Case, Upload Document, Open)
-   Icon buttons on a row      2.25rem square
-   ========================================================================== */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-
-  /* Edit Case / Delete Case and Upload Document: same height and text as the other card buttons */
   .case-detail__actions-right > button,
   .case-detail__actions > button {
     box-sizing: border-box; height: 2.25rem; min-height: 2.25rem; padding: 0 0.875rem;
-    font-size: 0.8125rem; line-height: 1.2; border-radius: 0.625rem;
+    font-size: var(--fs-sm); line-height: 1.2; border-radius: 0.625rem;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; white-space: nowrap;
   }
   .case-detail__actions-right { gap: 0.5rem; }
-  /* Edit and Delete on a client's details: same size as Edit Case / Delete Case */
   .client-detail__header > .btn-outline {
-    box-sizing: border-box; height: 2.25rem; min-height: 2.25rem; padding: 0 0.875rem; font-size: 0.8125rem;
+    box-sizing: border-box; height: 2.25rem; min-height: 2.25rem; padding: 0 0.875rem; font-size: var(--fs-sm);
     display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; border-radius: 0.625rem;
   }
-
-  /* A document or evidence row: icon and name on top, the buttons on their own line underneath,
-     so every row has the same shape whatever the length of the file name */
   .case-detail__doc-row,
   .exp-card__body .case-detail__doc-row {
     display: grid;
@@ -207,27 +138,17 @@ html.kb-open .chat__launcher { display: none; }
     display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; width: 100%;
   }
   .case-detail__doc-name { overflow-wrap: anywhere; line-height: 1.35; }
-
-  /* Open takes the free width, the delete icon stays a square at the end */
   .case-detail__doc-actions button.btn-outline.btn-outline--sm {
     flex: 1 1 auto; box-sizing: border-box; height: 2.125rem; min-height: 2.125rem; padding: 0 0.75rem;
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; font-size: 0.8125rem !important;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; font-size: var(--fs-sm) !important;
   }
   .case-detail__doc-actions .btn-icon {
     flex: 0 0 auto; box-sizing: border-box; width: 2.25rem; height: 2.125rem; min-width: 2.25rem; min-height: 2.125rem; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
   }
-
-  /* The rename pencil keeps a small look but a finger can still hit it */
   .case-detail__doc-name .doc-rename-btn { width: 1.75rem; height: 1.75rem; min-width: 1.75rem; min-height: 1.75rem; margin-left: 0.25rem; transform: none; }
 }
-
-/* ==========================================================================
-   Phones: Quick Access panel header and case details a little smaller
-   ========================================================================== */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-
-  /* Panel (Find Jurisdiction, Judges List ...): rounded corners clip the header, smaller title and close button */
   .qa-panel { overflow: hidden; border-radius: 1.25rem; border-width: 1px; }
   .qa-panel__header { border-radius: 1.188rem 1.188rem 0 0; }
   .qa-panel__header { gap: 0.625rem; padding: 0.75rem 0.875rem; align-items: center; }
@@ -244,28 +165,6 @@ html.kb-open .chat__launcher { display: none; }
   }
   .qa-panel__body { padding: 0.75rem; }
 }
-
-/* Opened case details (Case Nature, Case No ...): two even columns, the same size as before, lined up at the top */
-@media (max-width: 480px) {
-  .case-fields tr { align-items: start; column-gap: 1rem; padding: 0.625rem 0.75rem; }
-  .case-fields th, .case-fields td { min-width: 0; text-align: left; }
-  .case-fields__label { line-height: 1.3; padding-bottom: 0.1875rem; }
-  .case-fields__value, .case-fields__value--mono { line-height: 1.35; overflow-wrap: anywhere; word-break: normal; }
-}
-
-/* Case card before it is opened (Case Nature, File No, CNR No ...): smaller text and tighter rows on phones */
-@media (max-width: 640px) {
-  .case-list > .case-card:not(.case-card--open) .case-summary-fields { column-gap: 1rem; row-gap: 0.5rem; }
-  .case-list > .case-card .case-summary-fields__row { gap: 1px; line-height: 1.3; }
-  .case-list > .case-card .case-summary-fields__label { font-size: 0.75rem; line-height: 1.3; }
-  .case-list > .case-card .case-summary-fields__value { font-size: 0.8125rem; font-weight: 500; line-height: 1.3; }
-  .case-list > .case-card .case-summary-fields__value--mono { font-size: 0.75rem; letter-spacing: 0; }
-}
-
-/* ==========================================================================
-   Phones: less empty space at the sides, WhatsApp reminders fit the card
-   Side space (page + card + panel) was about 2.375rem each side, now about 1.75rem when a case is opened, 1.375rem otherwise
-   ========================================================================== */
 @media (max-width: 860px) {
   .app-main {
     padding-left: max(0.625rem, env(safe-area-inset-left, 0px));
@@ -275,50 +174,39 @@ html.kb-open .chat__launcher { display: none; }
 
 @media (max-width: 768px) {
   .card.case-card { padding: 0.75rem; }
-  /* An opened case: its panel gets nearly the whole card width */
   .card.case-card:has(> .case-detail) { padding: 0.75rem 0.5rem; }
   .card.case-card:has(> .case-detail) > .case-card__header { padding-left: 0.25rem; padding-right: 0.25rem; }
   .card.case-card .case-detail,
   .case-card .case-detail { margin-top: 0.625rem; padding: 0.625rem; }
-
-  /* WhatsApp reminders: the switch, the Send reminder now button and the 1 / 2 days choice stack inside the card width */
   .case-detail__whatsapp { margin-top: 0.75rem; padding-top: 0.75rem; min-width: 0; }
   .case-detail__whatsapp-row { flex-direction: column; align-items: stretch; gap: 0.625rem; }
   .case-detail__whatsapp-row > button.btn-outline {
     width: 100%; box-sizing: border-box; height: 2.25rem; min-height: 2.25rem; padding: 0 0.875rem;
     display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; white-space: nowrap;
-    font-size: 0.8125rem !important;
+    font-size: var(--fs-sm) !important;
   }
   .case-detail__whatsapp-timing { flex-wrap: wrap; gap: 0.5rem 0.625rem; min-width: 0; }
   .case-detail__whatsapp-timing .wa-days-toggle { flex: 1 1 100%; max-width: 100%; min-width: 0; }
   .case-detail__whatsapp-timing .wa-days-toggle__btn {
-    flex: 1 1 0; min-width: 0; min-height: 2.25rem; padding: 0 0.5rem; font-size: 0.8125rem; white-space: nowrap;
+    flex: 1 1 0; min-width: 0; min-height: 2.25rem; padding: 0 0.5rem; font-size: var(--fs-sm); white-space: nowrap;
   }
 }
-
-/* Dashboard greeting (phones): the title and date sit on the left edge (appskin.css centred them), the bell on the right */
 @media (max-width: 560px) {
   .page-header.page-header--hero { align-items: center; }
   .page-header.page-header--hero > .page-header__main { align-self: center; text-align: left; }
 }
-
-/* Option chips (court and district filters, case filters, court preferences, contact and fee filters), phones and tablets:
-   2rem high with 0.75rem text instead of 2.5rem / 0.8125rem. Filter-bar buttons beside the search box keep their 2.25rem. */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
   .qa-filter-btn,
   .case-filter-btn,
   .contact-filters button,
   .court-pref__chip,
   .txn-period__chips .case-filter-btn {
-    box-sizing: border-box; min-height: 2rem; height: auto; padding: 0 0.75rem; font-size: 0.75rem; line-height: 1.2;
+    box-sizing: border-box; min-height: 2rem; height: auto; padding: 0 0.75rem; font-size: var(--fs-xs); line-height: 1.2;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .qa-filter-row, .case-filters, .contact-filters, .court-pref__chips { gap: 0.375rem; }
   .qa-filter-btn--sub { min-height: 1.875rem; }
 }
-
-/* ===== merged from unified.css ===== */
-/* Phone and tablet sizes for fields, buttons, filters and search. Desktop has its own file: desktop-sizes.css */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
   :is(.admin, .app-main, .modal, .drawer) :is(input.form-input, select.form-input, .dropdown__input.dropdown__input, .form-input.dropdown__input) {
     box-sizing: border-box;
@@ -326,7 +214,7 @@ html.kb-open .chat__launcher { display: none; }
     min-height: 2.375rem;
     padding-top: 0;
     padding-bottom: 0;
-    font-size: 0.875rem;
+    font-size: var(--fs-base);
     line-height: 1.25;
     border-radius: 0.625rem;
   }
@@ -335,7 +223,7 @@ html.kb-open .chat__launcher { display: none; }
     height: auto;
     min-height: 4.75rem;
     padding: 0.625rem 0.75rem;
-    font-size: 0.875rem;
+    font-size: var(--fs-base);
     line-height: 1.4;
     border-radius: 0.625rem;
   }
@@ -345,7 +233,7 @@ html.kb-open .chat__launcher { display: none; }
     height: 2.375rem;
     min-height: 2.375rem;
     padding: 0 1rem;
-    font-size: 0.875rem;
+    font-size: var(--fs-base);
     line-height: 1.2;
     border-radius: 0.625rem;
   }
@@ -355,16 +243,9 @@ html.kb-open .chat__launcher { display: none; }
     height: 2.125rem;
     min-height: 2.125rem;
     padding: 0 0.75rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.2;
     border-radius: 0.5625rem;
-  }
-
-  .admin .plans-layout__side .plans-layout__add {
-    height: 2.375rem;
-    min-height: 2.375rem;
-    padding: 0 1rem;
-    font-size: 0.875rem;
   }
 
   .admin .admin__toolbar {
@@ -381,7 +262,6 @@ html.kb-open .chat__launcher { display: none; }
 }
 
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-
   input.form-input::placeholder,
   input.doc-search-input::placeholder {
     text-overflow: ellipsis;
@@ -395,7 +275,7 @@ html.kb-open .chat__launcher { display: none; }
     padding-bottom: 0;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
-    font-size: 0.875rem;
+    font-size: var(--fs-base);
     gap: 0.5rem;
   }
 
@@ -405,13 +285,13 @@ html.kb-open .chat__launcher { display: none; }
     padding-bottom: 0;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
   }
 
   .admin :is(input.form-input, select.form-input, .dropdown__input.dropdown__input, .form-input.dropdown__input) {
     height: 2.125rem;
     min-height: 2.125rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
   }
 
   .admin :is(button, a):is(.btn-gold, .btn-outline, .btn-danger):not(.btn-outline--sm, .btn-icon, [data-compact] > *, table *),
@@ -419,14 +299,14 @@ html.kb-open .chat__launcher { display: none; }
     height: 2.125rem;
     min-height: 2.125rem;
     padding: 0 0.875rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
   }
 
   .admin :is(.btn-outline--sm, .qa-filter-btn):not([data-compact] > *) {
     height: 1.875rem;
     min-height: 1.875rem;
     padding: 0 0.625rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
   }
 }
 
@@ -437,11 +317,9 @@ html.kb-open .chat__launcher { display: none; }
     height: 2.125rem;
     min-height: 2.125rem;
     padding: 0 0.875rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
   }
 }
-
-/* Phones and tablets only: field, button and search sizes (desktop sizes live in desktop-sizes.css) */
 @media not all and (min-width: 769px) and (hover: hover) and (pointer: fine) {
   .app-main .profile-card .court-pref__actions > button.btn-gold,
   .app-main .profile-card .court-pref__actions > button.btn-outline {
@@ -450,7 +328,7 @@ html.kb-open .chat__launcher { display: none; }
     height: 2.125rem;
     min-height: 2.125rem;
     padding: 0 1rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
   }
 
   :is(.admin, .app-main, .modal, .drawer) :is(input.form-input, select.form-input, .dropdown__input.dropdown__input, .form-input.dropdown__input):not(textarea) {
@@ -459,13 +337,13 @@ html.kb-open .chat__launcher { display: none; }
     min-height: 2.125rem;
     padding-top: 0;
     padding-bottom: 0;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.2;
     border-radius: 0.625rem;
   }
 
   :is(.admin, .app-main, .modal, .drawer) textarea.form-input {
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.4;
   }
 
@@ -479,7 +357,7 @@ html.kb-open .chat__launcher { display: none; }
     height: 2.125rem;
     min-height: 2.125rem;
     padding: 0 1rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.2;
     border-radius: 0.625rem;
   }
@@ -489,7 +367,7 @@ html.kb-open .chat__launcher { display: none; }
     height: 1.875rem;
     min-height: 1.875rem;
     padding: 0 0.75rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     line-height: 1.2;
     border-radius: 0.5625rem;
   }
@@ -498,6 +376,6 @@ html.kb-open .chat__launcher { display: none; }
     height: 2rem;
     min-height: 2rem;
     padding: 0 0.875rem;
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
   }
 }

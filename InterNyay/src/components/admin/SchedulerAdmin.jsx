@@ -5,28 +5,18 @@ import { getErrorMessage } from '../../utils/errorMessages'
 import ErrorMessage from '../common/ErrorMessage'
 import Dropdown from '../common/Dropdown'
 import ToggleSwitch from '../common/ToggleSwitch'
+import { pad2 } from '../../utils/text'
+import { hourLabel } from '../../utils/dateUtils'
 
-// All times are Indian Standard Time, like the server
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 
-// 17 -> "5 PM"
-function hourLabel(h) {
-  const twelve = h % 12 === 0 ? 12 : h % 12
-  return `${twelve} ${h < 12 ? 'AM' : 'PM'}`
-}
-
-// 17, 5 -> "5:05 PM"
 function clock(h, m) {
   const twelve = h % 12 === 0 ? 12 : h % 12
-  return `${twelve}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+  return `${twelve}:${pad2(m)} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-const pad = n => String(n).padStart(2, '0')
-
-// Text typed in a minute box -> number; an empty box is NaN, which validate() refuses
 const toMinute = text => (text === '' ? NaN : Number(text))
 
-// Same label the server stores for a manual run
 const RUN_NOW = 'Run now'
 
 const DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
@@ -34,7 +24,6 @@ const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 const INTERVALS = [5, 10, 15, 20, 30]
 
-// Which hearing date(s) a job looks up
 const TARGET_LABELS = {
   YESTERDAY: 'Previous day',
   TODAY: 'Same day',
@@ -45,19 +34,17 @@ const TARGET_LABELS = {
   NEXT_7_DAYS: 'Next 7 days (same day + 6)',
 }
 
-// The hearing dates a choice means, counted from today in IST (same rule as the server)
 const TARGET_OFFSETS = {
   YESTERDAY: [-1], TODAY: [0], TOMORROW: [1], DAY_AFTER: [2], TODAY_TOMORROW: [0, 1], NEXT_3_DAYS: [0, 1, 2], NEXT_7_DAYS: [0, 1, 2, 3, 4, 5, 6],
 }
 
 function targetDates(target) {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) // yyyy-mm-dd
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const [y, m, d] = today.split('-').map(Number)
   return (TARGET_OFFSETS[target] || []).map(off =>
     new Date(Date.UTC(y, m - 1, d + off)).toLocaleDateString('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }))
 }
 
-// "MON" / "1" / "7" -> 0 (Monday) .. 6 (Sunday)
 function dayIndex(token) {
   const byName = DAY_NAMES.indexOf(token)
   if (byName >= 0) return byName
@@ -67,7 +54,6 @@ function dayIndex(token) {
   return n >= 1 && n <= 6 ? n - 1 : null
 }
 
-// The weekday field of a cron as a list of days (0 = Monday), or null when it is more than the picker can show
 function parseDays(field) {
   if (field === '*' || field === '?') return ALL_DAYS
   const days = new Set()
@@ -82,8 +68,6 @@ function parseDays(field) {
   return [...days].sort((x, y) => x - y)
 }
 
-// Reads a saved cron ("second minute hour day month weekday") into the simple form the admin edits.
-// Anything that is not a plain daily time, an hourly window or an every-few-minutes window is kept as Custom, so nothing is lost
 function parseCron(cron) {
   const base = { hour: 9, minute: 0, from: 0, to: 23, every: 15, days: ALL_DAYS, custom: cron || '' }
   const p = String(cron || '').trim().split(/\s+/)
@@ -112,7 +96,6 @@ function parseCron(cron) {
   return { ...base, mode: 'CUSTOM' }
 }
 
-// The cron for what the admin picked
 function buildCron(f) {
   if (f.mode === 'CUSTOM') return f.custom.trim().replace(/\s+/g, ' ')
   const days = f.days.length === 7 ? '*' : [...f.days].sort((a, b) => a - b).map(d => DAY_NAMES[d]).join(',')
@@ -122,7 +105,6 @@ function buildCron(f) {
   return `0 ${f.minute} ${hours} * * ${days}`
 }
 
-// "Monday to Friday", "Mon, Wed, Fri", or '' for every day
 function daysText(days) {
   if (days.length === 7) return ''
   const sorted = [...days].sort((a, b) => a - b)
@@ -131,7 +113,6 @@ function daysText(days) {
   return sorted.map(d => DAY_SHORT[d]).join(', ')
 }
 
-// One line in plain words for the picked time
 function describe(f) {
   if (f.mode === 'CUSTOM') return 'Custom time'
   const on = daysText(f.days)
@@ -141,7 +122,7 @@ function describe(f) {
   else if (f.mode === 'INTERVAL') {
     when = allDay ? `Every ${f.every} minutes` : `Every ${f.every} minutes from ${clock(f.from, 0)} to ${clock(f.to, 60 - f.every)}`
   } else {
-    when = allDay ? `Every hour, at ${pad(f.minute)} minutes past` : `Every hour from ${clock(f.from, f.minute)} to ${clock(f.to, f.minute)}`
+    when = allDay ? `Every hour, at ${pad2(f.minute)} minutes past` : `Every hour from ${clock(f.from, f.minute)} to ${clock(f.to, f.minute)}`
   }
   return on ? `${when}, ${on}` : `${when}, every day`
 }
@@ -164,16 +145,13 @@ function validate(f) {
   return ''
 }
 
-// Most times one job can have (same limit as the server)
 const MAX_TIMES = 6
 
-// The fields of one run time: how it repeats, the hour and minute boxes, and the days of the week
 function TimeFields({ time, onChange, disabled }) {
   const set = patch => onChange({ ...time, ...patch })
   const toggleDay = d => set({ days: time.days.includes(d) ? time.days.filter(x => x !== d) : [...time.days, d] })
 
   const hourOptions = HOURS.map(h => <option key={h} value={h}>{hourLabel(h)}</option>)
-  // An hour picker for one field of the time (hour, from or to)
   const hourField = (label, name) => (
     <div className="sched-field">
       <label className="form-label">{label}</label>
@@ -258,12 +236,10 @@ function TimeFields({ time, onChange, disabled }) {
   )
 }
 
-// One job: switch, what it looks up, one or more run times, and Save / Run now buttons
 function JobRow({ job, onSaved, onRan }) {
   const { addToast } = useApp()
   const hasTargets = Array.isArray(job.targets) && job.targets.length > 0
   const savedCrons = j => [j.cron, ...(j.extraCrons || [])]
-  // Each time carries its own hearing date choice: the first uses the job's, the others their own (or the job's when none)
   const jobTarget = j => j.target || j.defaultTarget || ''
   const fromJob = j => ({
     enabled: j.enabled,
@@ -273,7 +249,6 @@ function JobRow({ job, onSaved, onRan }) {
   const [saving, setSaving] = useState(false)
   const [starting, setStarting] = useState(false)
 
-  // A new version from the server (after a save or a reload) replaces what is being edited
   const savedKey = `${savedCrons(job).join('|')}#${[job.target, ...(job.extraTargets || [])].join('|')}`
   useEffect(() => { setForm(fromJob(job)) }, [savedKey, job.enabled])
 
@@ -281,7 +256,6 @@ function JobRow({ job, onSaved, onRan }) {
   const setTime = (i, time) => set({ times: form.times.map((t, n) => (n === i ? time : t)) })
   const addTime = () => {
     const last = form.times[form.times.length - 1]
-    // A new time starts as a once-a-day time on the same days and for the same hearing date as the last one
     set({ times: [...form.times, { ...parseCron('0 0 9 * * *'), days: last?.days?.length ? last.days : ALL_DAYS, target: last?.target || '' }] })
   }
   const removeTime = i => set({ times: form.times.filter((_, n) => n !== i) })
@@ -292,7 +266,6 @@ function JobRow({ job, onSaved, onRan }) {
   const savedBuilt = saved.times.map(buildCron)
   const dirty = crons.join('|') !== savedBuilt.join('|') || form.enabled !== job.enabled
     || (hasTargets && targets.join('|') !== saved.times.map(t => t.target || '').join('|'))
-  // The first time that is not acceptable, named by its number when the job has several
   const problem = (() => {
     for (let i = 0; i < form.times.length; i++) {
       const p = validate(form.times[i])
@@ -331,7 +304,6 @@ function JobRow({ job, onSaved, onRan }) {
     }
   }
 
-  // "Run now" uses the hearing date of the first time
   const runFor = targets[0]
   const last = job.lastRun
   const busy = job.running || starting
@@ -410,8 +382,6 @@ function JobRow({ job, onSaved, onRan }) {
   )
 }
 
-// Admin screen to set when each background job runs and which hearing dates it looks up, run it now, or switch it off.
-// Changes apply straight away, no restart needed
 export default function SchedulerAdmin() {
   const [jobs, setJobs] = useState(null)
   const [error, setError] = useState('')
@@ -427,7 +397,6 @@ export default function SchedulerAdmin() {
 
   useEffect(() => { load() }, [load])
 
-  // While a job is running, check back every few seconds so its result appears by itself
   const anyRunning = !!jobs && jobs.some(j => j.running)
   useEffect(() => {
     if (!anyRunning) return undefined

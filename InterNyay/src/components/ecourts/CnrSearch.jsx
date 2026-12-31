@@ -8,12 +8,14 @@ import usePdfViewer from '../../hooks/usePdfViewer'
 import Icon from '../common/Icon'
 import CopyButton from '../common/CopyButton'
 import PdfViewerModal from '../common/PdfViewerModal'
+import Chevron from '../common/Chevron'
 import CaptchaBox from './CaptchaBox'
 import { isFresh, restartIfExpired } from './freshness'
-import { savedResult, saveResult } from '../../utils/ecourtSaved'
+import { recentCases, savedResult, saveResult } from '../../utils/ecourtSaved'
 import { Fetching, SavedNote } from './Fetching'
-
-const cleanCnr = text => String(text || '').toUpperCase().replace(/[\s-]/g, '')
+import { cleanCnr } from '../../utils/text'
+import { isMiscCaseNo } from '../misc/miscUtils'
+import AddMiscApplicationModal from '../modals/AddMiscApplicationModal'
 
 const LOOKUP_LIFE_MS = 25 * 60 * 1000
 
@@ -26,6 +28,10 @@ const dash = v => (v === null || v === undefined || String(v).trim() === '' ? '�
 const orderName = o => `${o.kind === 'FINAL' ? 'judgment' : 'order'}-${o.number}.pdf`
 const orderTitle = o => `${o.kind === 'FINAL' ? 'Judgment' : 'Order'} ${o.number}${o.date ? ` · ${day(o.date)}` : ''}`
 
+const caseName = ({ petitioners, respondents, caseNo, cnr }) => (petitioners?.[0] || respondents?.[0]
+  ? `${petitioners?.[0] || '…'} v. ${respondents?.[0] || '…'}`
+  : caseNo || cnr)
+
 export default function CnrSearch({ picked, onBack }) {
   const { currentUser, cases, openCase, openCaseWindow, openAddFetchedCase, addToast } = useApp()
   const navigate = useNavigate()
@@ -35,10 +41,10 @@ export default function CnrSearch({ picked, onBack }) {
   const [problem, setProblem] = useState('')
   const [captcha, setCaptcha] = useState(null)
   const [result, setResult] = useSessionState('ecs.cnr.result', null)
-  // Where this case was opened from (cause list or another case status search), so a Back button can return there
   const [origin, setOrigin] = useSessionState('ecs.cnr.origin', null)
   const [fetching, setFetching] = useState(null)
   const [fileName, setFileName] = useState('')
+  const [adding, setAdding] = useState(null)
   const latest = useRef(0)
   const restart = useRef(null)
 
@@ -46,7 +52,6 @@ export default function CnrSearch({ picked, onBack }) {
     if (answer.status === 'DONE') {
       setResult({ ...answer, at: Date.now() }); setCaptcha(null); setProblem('')
       if (answer.detail?.cnr) {
-        // Whether it is already one of "my cases" can change, so that is not remembered
         const view = answer.view && { ...answer.view, existingCaseId: null, existingMisc: false }
         saveResult(currentUser?.id, `cnr.${cleanCnr(answer.detail.cnr)}`, { detail: answer.detail, view })
       }
@@ -80,7 +85,6 @@ export default function CnrSearch({ picked, onBack }) {
     run(restart.current)
   }
 
-  // A remembered result whose eCourts session has expired is dropped, the typed CNR stays
   useEffect(() => {
     if (result && !isFresh(result)) { setResult(null); setOrigin(null) }
   }, [])
@@ -93,7 +97,6 @@ export default function CnrSearch({ picked, onBack }) {
   }, [picked])
 
   const detail = result?.detail
-  // A saved copy has no live eCourts session: orders and Add wait for the fresh answer
   const stale = !!result?.stale
   const view = result?.view
   const mine = detail && (cases || []).find(c => cleanCnr(c.cnrNo) === cleanCnr(detail.cnr))
@@ -104,13 +107,23 @@ export default function CnrSearch({ picked, onBack }) {
     return byDate || b.number - a.number
   }), [view])
 
-  function add() {
+  const misc = isMiscCaseNo(detail?.caseNo)
+  const recent = useMemo(() => (detail ? [] : recentCases(currentUser?.id)), [detail, currentUser?.id])
+
+  function add(asApplication) {
     if (Date.now() - result.at > LOOKUP_LIFE_MS) {
       addToast('This result is old. Searching again so the hearing history is saved with the case.', 'error')
       search(detail.cnr)
       return
     }
-    openAddFetchedCase(detail, result.sessionId)
+    if (asApplication) setAdding({ detail, token: result.sessionId })
+    else openAddFetchedCase(detail, result.sessionId)
+  }
+
+  function applicationAdded(app) {
+    setAdding(null)
+    setResult(r => r && ({ ...r, view: { ...r.view, existingCaseId: app.caseId, existingMisc: true } }))
+    navigate('/misc-applications', { state: { openId: app.id } })
   }
 
   async function openOrder(o) {
@@ -178,6 +191,8 @@ export default function CnrSearch({ picked, onBack }) {
 
   return (
     <>
+      {adding && <AddMiscApplicationModal initial={adding} onClose={() => setAdding(null)} onCreated={applicationAdded} />}
+
       <div className="card ecs-card ecs-hero">
         <form className="ecs-row" onSubmit={e => { e.preventDefault(); if (busy) return; setOrigin(null); search(cnr) }}>
           <div className="ecs-cnr">
@@ -199,6 +214,23 @@ export default function CnrSearch({ picked, onBack }) {
         )}
       </div>
 
+      {recent.length > 0 && !busy && !captcha && (
+        <section className="ecs-recent">
+          <h2 className="ecs-recent__title">Recent searches</h2>
+          <ul className="ecs-recent__list">
+            {recent.map(item => (
+              <li key={item.cnr}>
+                <button type="button" className="ecs-recent__item" onClick={() => { setOrigin(null); setCnr(item.cnr); search(item.cnr) }}>
+                  <Icon name="folder" />
+                  <span className="ecs-recent__text"><strong>{caseName(item)}</strong><span>{item.cnr}{item.nextHearing ? ` • Next hearing ${day(item.nextHearing)}` : ''}</span></span>
+                  <Chevron dir="right" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {detail && (
         <>
           <SavedNote item={result} working={busy} captcha={!!captcha} />
@@ -215,9 +247,7 @@ export default function CnrSearch({ picked, onBack }) {
                   <span className={`ecs-status ${disposed ? 'ecs-status--closed' : 'ecs-status--live'}`}>{detail.status || (disposed ? 'Disposed' : 'Pending')}</span>
                   {detail.caseStage && <span className="ecs-chip">{detail.caseStage}</span>}
                 </div>
-                <h2 className="ecs-title">{detail.petitioners[0] || detail.respondents[0]
-                  ? `${detail.petitioners[0] || '…'} v. ${detail.respondents[0] || '…'}`
-                  : detail.caseNo || detail.cnr}</h2>
+                <h2 className="ecs-title">{caseName(detail)}</h2>
                 <p className="ecs-cnrline">
                   <span>CNR {detail.cnr}</span>
                   <CopyButton text={detail.cnr} label="Copy" title="Copy CNR" />
@@ -225,10 +255,15 @@ export default function CnrSearch({ picked, onBack }) {
               </div>
               <div className="ecs-head__action">
                 {existingId
-                  ? (view?.existingMisc || mine?.miscPortal
+                  ? (view?.existingMisc || mine?.miscApplication
                     ? <button type="button" className="btn-outline" onClick={() => navigate('/misc-applications')}>Already in Misc. Applications</button>
                     : <button type="button" className="btn-outline" onClick={() => (mine ? openCase(mine) : openCaseWindow({ id: existingId }))}>Open my case</button>)
-                  : <button type="button" className="btn-gold" disabled={stale} onClick={add}>+ Add this case</button>}
+                  : (
+                    <>
+                      {!misc && <button type="button" className="btn-gold" disabled={stale} onClick={() => add(false)}>+ Add this case</button>}
+                      <button type="button" className={misc ? 'btn-gold' : 'btn-outline'} disabled={stale} onClick={() => add(true)}>+ Add as application</button>
+                    </>
+                  )}
               </div>
             </div>
 

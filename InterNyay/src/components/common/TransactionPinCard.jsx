@@ -7,19 +7,14 @@ import GoogleButton, { googleEnabled } from '../auth/GoogleButton'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { enterKey } from '../../utils/enterKey'
 
-// Profile card for the 4-digit Transactions PIN: create it (no password needed), change it with the old PIN, or reset it with the password.
-// Google sign-ups have no password: they reset a forgotten PIN by confirming with Google
 export default function TransactionPinCard() {
   const { currentUser, updateCurrentUser, addToast } = useApp()
 
   const pinSet = currentUser?.txnPinSet === true
-  // Google sign-ups have no password, so they confirm a forgotten PIN with Google instead
   const noPassword = currentUser?.passwordSet === false
 
-  // Which form is open: 'change' (old PIN), 'reset' (forgotten PIN; also used to create the first PIN) or none
   const [mode, setMode] = useState(null)
 
-  // Form state
   const [currentPin, setCurrentPin] = useState('')
   const [password, setPassword] = useState('')
   const [newPin, setNewPin] = useState('')
@@ -27,7 +22,6 @@ export default function TransactionPinCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Open a form with clean fields
   function open(next) {
     setMode(next)
     setCurrentPin('')
@@ -37,7 +31,6 @@ export default function TransactionPinCard() {
     setError('')
   }
 
-  // Validate, then save through the change or reset endpoint (googleIdToken is only used to reset a Google account's PIN)
   async function save(googleIdToken) {
     if (busy) return
 
@@ -66,7 +59,6 @@ export default function TransactionPinCard() {
 
   const creating = mode === 'reset' && !pinSet
 
-  // Only a forgotten PIN is confirmed (the first PIN needs nothing): with the password, or with Google for accounts that have no password
   const needsPassword = mode === 'reset' && pinSet && !noPassword
   const needsGoogleConfirm = mode === 'reset' && pinSet && noPassword
 

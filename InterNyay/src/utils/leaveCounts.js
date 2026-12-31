@@ -2,12 +2,8 @@ import { formatDate, parseIsoDate } from './dateUtils'
 import { holidayCourtOf } from '../constants/holidays'
 import { isHighCourt } from '../constants/courts'
 
-// Longest leave expanded day by day, so one bad date range can't flood the calendar
 const MAX_LEAVE_DAYS = 366
 
-// Whether a judge's leave counts on a date.
-// Sundays never count. A District Court holiday removes District Court judges, a High Court holiday removes
-// High Court judges, a holiday for Both removes everyone; judges of the other court still count.
 function leaveCountsOn(dateStr, judgeIsHighCourt, holiday) {
   if (parseIsoDate(dateStr).getDay() === 0) return false
   if (!holiday) return true
@@ -17,7 +13,6 @@ function leaveCountsOn(dateStr, judgeIsHighCourt, holiday) {
   return applies === 'HIGH' ? !judgeIsHighCourt : judgeIsHighCourt
 }
 
-// Every date a leave covers, as 'YYYY-MM-DD' strings
 function leaveDates(j) {
   const from = parseIsoDate(String(j.leaveFrom).slice(0, 10))
   const to   = parseIsoDate(String(j.leaveTo).slice(0, 10))
@@ -30,7 +25,6 @@ function leaveDates(j) {
   return dates
 }
 
-// Leaves that count on each date, after the Sunday and holiday rules: Map of date -> [{ j, status }]
 export function leavesByDate(leaves, holidays) {
   const holidayByDate = new Map((holidays || []).map(h => [h.date, h]))
   const map = new Map()

@@ -1,14 +1,8 @@
 import { useCourts, getBuildings, getFloors, getCourtNos } from '../../constants/courts'
 import Dropdown from '../common/Dropdown'
+import { withCurrent } from '../../utils/text'
 
-// Adds the stored value to a list when it is no longer in the court table, so it stays visible until it is changed
-const withCurrent = (list, value) => (value && !list.includes(value) ? [...list, value] : list)
-
-// Building and court no. dropdowns, filled from the court table for the chosen court and district.
-// The court no. list follows the building. New buildings and court numbers are added under Admin > Courts.
-// Only the chosen district's own buildings and court numbers are listed: ones that have no district yet are not offered here;
-// they are moved into a district under Admin > Courts.
-export default function CourtPlaceFields({ court, district, building, floor = '', courtNo, onChange, error }) {
+export default function CourtPlaceFields({ court, district, building, floor = '', courtNo, onChange }) {
   useCourts()
 
   const buildings = withCurrent(getBuildings(court, district), building)
@@ -46,7 +40,7 @@ export default function CourtPlaceFields({ court, district, building, floor = ''
       <div className="form-group">
         <label className="form-label">Court number</label>
         <Dropdown aria-label="Court number"
-          className={`form-input${error ? ' form-input--error' : ''}`}
+          className="form-input"
           value={courtNo}
           onChange={e => onChange({ courtRoomNo: e.target.value })}
         >

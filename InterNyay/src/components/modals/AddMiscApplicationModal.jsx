@@ -6,7 +6,7 @@ import { useCourts, useDefaultCourt, getDistricts, getCourtNosByBuilding, buildi
 import { judgesForRoom } from '../../utils/courtMatch'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { formatDate } from '../../utils/dateUtils'
-import { APPLICATION_CHOICES, isValidCnr, resolveApplicationType } from '../misc/miscUtils'
+import { APPLICATION_CHOICES, isValidCnr, isMiscCaseNo, resolveApplicationType, splitApplicationType } from '../misc/miscUtils'
 import useUnsavedGuard from '../../hooks/useUnsavedGuard'
 import Dropdown from '../common/Dropdown'
 import HearingDateInput from '../common/HearingDateInput'
@@ -17,16 +17,14 @@ import SearchPick from '../misc/SearchPick'
 import { CaseAddModePrompt } from './NewCasePrompts'
 import { cnrCaseTitle, cnrDetailToForm } from '../../utils/cnrPrefill'
 import ClearableDateInput from '../common/ClearableDateInput'
+import { cleanCnr } from '../../utils/text'
+import { hasCorporatePanelClient } from '../../utils/caseClients'
+import { KEY_SEP, roomKey } from '../../utils/roomKey'
 
-// A court no. in the dropdown is identified by building, floor and number, because the same number can be used in several buildings
-const KEY_SEP = '\u0001'
-const roomKey = (building, floor, courtNo) => [building || '', floor || '', courtNo || ''].join(KEY_SEP)
-
-// Form values when the popup opens
 const emptyForm = () => ({
-  mode: 'EXISTING',          // EXISTING: a case the advocate already has. NEW: the case is created with the application
+  mode: 'EXISTING',
   caseId: null,
-  linkedCaseId: null,  // New case only, optional: an existing case to link the application to
+  linkedCaseId: null,
   clientId: null,
   caseTitle: '',
   caseNo: '',
@@ -38,26 +36,69 @@ const emptyForm = () => ({
   floor: '',
   applicationChoice: '',
   applicationCustom: '',
+  fileNo: null,
   filingDate: formatDate(new Date()),
   hearingDate: '',
 })
 
-// Popup to add a misc. application, either in a case the advocate already has or in a new case
-export default function AddMiscApplicationModal({ onClose, onCreated }) {
+function fetchedFields(detail, cnr, token) {
+  const filled = cnrDetailToForm(detail)
+  const at = key => (filled.court ? filled[key] || '' : '')
+  return {
+    cnr: cleanCnr(cnr),
+    token: detail.decisionDate || /dispos/i.test(detail.status || '') ? '' : token || '',
+    caseTitle: cnrCaseTitle(detail) || '',
+    caseNo: detail.caseNo || '',
+    court: filled.court || '',
+    district: at('district'),
+    courtNo: at('courtNo'),
+    building: at('building'),
+    floor: at('floor'),
+    filingDate: detail.filingDate || '',
+    hearingDate: detail.nextHearing || '',
+  }
+}
+
+function formFields(next, f) {
+  const { court, district, courtNo, building, floor } = next
+  return {
+    caseTitle: next.caseTitle || f.caseTitle,
+    caseNo: next.caseNo || f.caseNo,
+    filingDate: next.filingDate || f.filingDate,
+    hearingDate: next.hearingDate || f.hearingDate,
+    ...(court ? { court, district, courtNo, building, floor } : {}),
+  }
+}
+
+function openingForm(initial) {
+  const form = emptyForm()
+  if (!initial) return form
+  const { detail } = initial
+  const type = isMiscCaseNo(detail.caseNo) ? String(detail.caseType || '').trim() : ''
+  const { choice, custom } = type ? splitApplicationType(type) : { choice: '', custom: '' }
+  return {
+    ...form,
+    ...formFields(fetchedFields(detail, detail.cnr, ''), form),
+    mode: 'NEW',
+    cnrNo: detail.cnr,
+    applicationChoice: choice,
+    applicationCustom: custom,
+  }
+}
+
+export default function AddMiscApplicationModal({ initial, onClose, onCreated }) {
   const { cases, clients, setCases, bumpHearings, addToast, setShowAddClient } = useApp()
   const { courtNames, highCourts } = useCourts()
   const preferred = useDefaultCourt()
 
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() => openingForm(initial))
   const [applicationFile, setApplicationFile] = useState(null)
   const [saving, setSaving] = useState(false)
   const [reading, setReading] = useState(false)
 
-  const startSignature = useRef(JSON.stringify(emptyForm()))
+  const startSignature = useRef(JSON.stringify(form))
   const set = patch => setForm(f => ({ ...f, ...patch }))
 
-  // Court rooms (with the judge sitting in each) of the chosen court and district, for the Court No. / Judge field.
-  // The cause list is looked up by court room, so an application with a CNR needs it
   const [courtNumbers, setCourtNumbers] = useState([])
   const [judgesLoading, setJudgesLoading] = useState(false)
   const roomCourt = form.court
@@ -79,7 +120,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
 
   const courtNoGroups = useMemo(() => getCourtNosByBuilding(roomCourt, roomDistrict), [roomCourt, roomDistrict, courtNumbers])
 
-  // "Court No." and the number, then the judge(s) sitting in that room
   function roomLabel(g, r) {
     const names = [...new Set(
       judgesForRoom(courtNumbers, { courtNo: r.courtNo, building: g.building, floor: r.floor })
@@ -89,21 +129,28 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
     return names.length ? `Court No. ${r.courtNo} — ${names.join(' / ')}` : `Court No. ${r.courtNo}`
   }
 
-  // CNR typed in the New case form: once it is complete, eCourts is asked for the case and its details fill the form.
-  // looking: the CNR being read now. fetched: what the last read of eCourts filled in, so a changed CNR can take it back
   const [looking, setLooking] = useState('')
-  const [fetched, setFetched] = useState(null)
-  const askedFor = useRef('')
-  const cleanCnr = text => String(text || '').toUpperCase().replace(/[\s-]/g, '')
+  const [fetched, setFetched] = useState(() => (initial ? fetchedFields(initial.detail, initial.detail.cnr, initial.token) : null))
+  const askedFor = useRef(initial ? cleanCnr(initial.detail.cnr) : '')
+
+  const [nextFileNo, setNextFileNo] = useState('')
+  useEffect(() => {
+    let alive = true
+    api.cases.fileNumbers().then(res => { if (alive && res?.nextNumber) setNextFileNo(String(res.nextNumber)) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+  const panelClient = hasCorporatePanelClient(clients.filter(c => Number(c.id) === Number(form.clientId)))
+  const fileNo = form.fileNo ?? (panelClient ? '' : nextFileNo)
 
   function changeCnr(value) {
     const next = cleanCnr(value)
     setForm(f => {
       const patch = { cnrNo: value }
-      // The CNR no longer is the one that was read: what it filled in goes again (what was edited since stays)
       if (fetched && next !== fetched.cnr) {
         if (f.caseTitle === fetched.caseTitle) patch.caseTitle = ''
         if (f.caseNo === fetched.caseNo) patch.caseNo = ''
+        if (fetched.filingDate && f.filingDate === fetched.filingDate) patch.filingDate = formatDate(new Date())
+        if (f.hearingDate === fetched.hearingDate) patch.hearingDate = ''
         if (fetched.court && f.court === fetched.court && f.district === fetched.district) {
           patch.court = preferred.court || ''
           patch.district = preferred.court ? preferred.district : ''
@@ -115,7 +162,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
       return { ...f, ...patch }
     })
     if (fetched && next !== fetched.cnr) setFetched(null)
-    // A CNR that is being read and is changed is not wanted any more
     if (looking && next !== looking) setLooking('')
     if (next !== askedFor.current) askedFor.current = ''
     if (isValidCnr(next) && next !== askedFor.current && next !== fetched?.cnr) {
@@ -124,35 +170,18 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
     }
   }
 
-  // eCourts gave the case: its title, number and court fill the form
-  function onCnrFetched(detail) {
-    const filled = cnrDetailToForm(detail)
-    const next = {
-      caseTitle: cnrCaseTitle(detail) || '',
-      caseNo: detail.caseNo || '',
-      court: filled.court || '',
-      district: filled.court ? (filled.district || '') : '',
-      courtNo: filled.court ? (filled.courtNo || '') : '',
-      building: filled.court ? (filled.building || '') : '',
-      floor: filled.court ? (filled.floor || '') : '',
-    }
-    setForm(f => ({
-      ...f,
-      caseTitle: next.caseTitle || f.caseTitle,
-      caseNo: next.caseNo || f.caseNo,
-      ...(next.court ? { court: next.court, district: next.district, courtNo: next.courtNo, building: next.building, floor: next.floor } : {}),
-    }))
-    setFetched({ cnr: cleanCnr(looking), ...next })
+  function onCnrFetched(detail, token) {
+    const next = fetchedFields(detail, looking, token)
+    setForm(f => ({ ...f, ...formFields(next, f) }))
+    setFetched(next)
     setLooking('')
   }
 
-  // eCourts could not give the case: the form stays as it is, to be filled by hand
   function onCnrFailed(cnr, message) {
     addToast(`${message || 'Could not fetch the case from eCourts'}. Fill in the case details manually.`, 'error')
     setLooking('')
   }
 
-  // A new case starts on the court the advocate usually works at
   const prefilled = useRef(false)
   useEffect(() => {
     if (prefilled.current || !preferred.ready || !preferred.court) return
@@ -163,7 +192,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
     setForm(filled)
   }, [preferred.ready, preferred.court, preferred.district])
 
-  // A client added from here (the Add Client window sits on top) is picked automatically
   const waitingForClient = useRef(false)
   const clientIdsBefore = useRef(new Set())
   useEffect(() => {
@@ -181,7 +209,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
     setShowAddClient('fromMisc')
   }
 
-  // Cases to choose from: the open ones first, then the others
   const caseChoices = useMemo(() => {
     const isOpen = c => !['Decided', 'Withdrawn'].includes(c.status)
     return [...cases].sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)))
@@ -193,13 +220,11 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
 
   const dirty = JSON.stringify(form) !== startSignature.current || !!applicationFile
 
-  // First thing that is missing or wrong, in the order the form is read
   function problem() {
     if (!isNew && !form.caseId) return 'Choose the case the application is filed in'
     if (isNew) {
       if (!form.clientId) return 'Choose the client or add a new one'
       if (!form.caseTitle.trim()) return 'Enter the case title'
-      // Case number and CNR are optional; a CNR that is typed must be the full 16 characters
       if (form.cnrNo.trim() && !isValidCnr(form.cnrNo)) return 'The CNR number must be 16 characters'
       if (!form.court) return 'Choose the court'
       if (hasNamedDistricts(form.court) && !form.district) return 'Choose the district'
@@ -214,6 +239,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
     if (msg) { addToast(msg, 'error'); return }
 
     setSaving(true)
+    const lookupToken = isNew && fetched?.cnr === cleanCnr(form.cnrNo) ? fetched.token : ''
     let app
     try {
       app = await api.miscApplications.create({
@@ -223,6 +249,8 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
         caseTitle: isNew ? form.caseTitle.trim() : null,
         caseNo: isNew ? (form.caseNo.trim() || null) : null,
         cnrNo: isNew ? (form.cnrNo.trim() || null) : null,
+        fileNo: isNew ? (fileNo.trim() || null) : null,
+        lookupToken: lookupToken || null,
         court: isNew ? form.court : null,
         district: isNew ? form.district : null,
         courtNo: isNew ? (form.courtNo || null) : null,
@@ -239,7 +267,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
       return
     }
 
-    // The application is saved; the files are sent one by one, and a file that fails does not undo it
     let failed = 0
     if (applicationFile) {
       try {
@@ -249,14 +276,11 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
       }
     }
 
-    // A case created together with the application joins the case list; a hearing date adds to the hearing history
     if (isNew) await addNewCaseToList(app)
-    if (form.hearingDate) bumpHearings(app.caseId)
+    if (form.hearingDate || lookupToken) bumpHearings(app.caseId)
 
-    // Added with a CNR: the hearing history and the orders are read from eCourts right away (also when the application is
-    // linked to a case). If eCourts cannot be read now, the Refresh button in the hearing history does it later
     let readNote = ''
-    if (isNew && app.portalSynced) {
+    if (isNew && app.portalSynced && !(lookupToken && app.hearings?.length)) {
       setReading(true)
       try {
         await api.cases.refreshHearing(app.caseId)
@@ -276,7 +300,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
       : readNote || 'Application added', failed || readNote ? 'error' : undefined)
   }
 
-  // Loads the case that was just created, with the same fee rules as every other case screen
   async function addNewCaseToList(app) {
     try {
       const res = await api.cases.list({ search: form.caseNo.trim() || form.caseTitle.trim(), size: 10 })
@@ -284,7 +307,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
       if (found) {
         setCases(prev => (prev.some(c => Number(c.id) === Number(found.id)) ? prev : [...prev, { ...found, documents: found.documents || [] }]))
       }
-    } catch { /* the case shows up the next time the app loads its data */ }
+    } catch {}
   }
 
   const { requestClose, dialog } = useUnsavedGuard({ dirty, onSave: save, onDiscard: onClose })
@@ -302,7 +325,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
               <button type="button" aria-label="Close" title="Close" className="btn-icon" onClick={requestClose}><Icon name="close" /></button>
             </div>
 
-            {/* Existing case or new case */}
             <div className="misc-modes" role="tablist" aria-label="Case">
               <button type="button" role="tab" aria-selected={!isNew}
                 className={!isNew ? 'btn-gold' : 'btn-outline'} onClick={() => set({ mode: 'EXISTING' })}>
@@ -310,7 +332,7 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
               </button>
               <button type="button" role="tab" aria-selected={isNew}
                 className={isNew ? 'btn-gold' : 'btn-outline'} onClick={() => set({ mode: 'NEW' })}>
-                New case
+                New application
               </button>
             </div>
 
@@ -326,14 +348,16 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
                   matches={(c, q) => (c.title || '').toLowerCase().includes(q) || (c.caseNo || '').toLowerCase().includes(q)}
                   renderMain={c => c.title}
                   renderMeta={c => [c.caseNo, c.clientName].filter(Boolean).join(' • ')}
-                  emptyText="You have no cases yet. Use New case to add the application with its case."
+                  emptyText="You have no cases yet. Use New application to add the application with its case."
                 />
 
-                {/* The title is read from the case, it cannot be changed here */}
                 {chosenCase && (
                   <div className="u-mt-12">
                     <label className="form-label">Case title</label>
                     <input aria-label="Case title" className="form-input" value={chosenCase.title || ''} readOnly />
+                    <label className="form-label u-mt-12">File number</label>
+                    <input aria-label="File number" className="form-input" value={chosenCase.fileNo || '—'} readOnly />
+                    <p className="form-hint">The application stays in the file of this case.</p>
                   </div>
                 )}
               </>
@@ -374,6 +398,13 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
                     <label className="form-label">Case number</label>
                     <input aria-label="Case number" className="form-input" maxLength={255} placeholder="e.g. CC 1234/2026"
                       value={form.caseNo} onChange={e => set({ caseNo: e.target.value })} />
+                  </div>
+
+                  <div>
+                    <label className="form-label">File number</label>
+                    <input aria-label="File number" className="form-input" maxLength={255} placeholder="No file number" autoComplete="off"
+                      value={fileNo} onChange={e => set({ fileNo: e.target.value })} />
+                    <p className="form-hint">{panelClient ? 'Type the file number of this client.' : 'Next free number. Change it, or leave it empty for none.'}</p>
                   </div>
 
                   <div className="misc-grid__wide">
@@ -429,7 +460,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
 
                   <div className="misc-grid__wide">
                     <label className="form-label">Court No. / Judge</label>
-                    {/* Court rooms come from the court table for the chosen court and district; each shows the judge sitting there */}
                     <Dropdown className="form-input"
                       value={roomKey(form.building, form.floor, form.courtNo)}
                       disabled={!form.court}
@@ -444,7 +474,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
                             {roomLabel(g, r)}
                           </option>
                         )
-                        // No building: plain options. With a building: one group per floor, "Building (Floor)"
                         if (!g.building) return g.rooms.map(opt)
                         const floors = [...new Set(g.rooms.map(r => r.floor))]
                         return floors.map(f => (
@@ -459,7 +488,6 @@ export default function AddMiscApplicationModal({ onClose, onCreated }) {
               </>
             )}
 
-            {/* The application itself */}
             <div className="misc-section">
               <div>
                 <label className="form-label">Application<Req /></label>

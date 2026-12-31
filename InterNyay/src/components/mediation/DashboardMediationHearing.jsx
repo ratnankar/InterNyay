@@ -1,10 +1,12 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { navToPath } from '../../routes/paths'
 import { formatDisplayDate } from '../../utils/dateUtils'
+import Facts from '../common/Facts'
 import Icon from '../common/Icon'
 import { statusSlug } from '../misc/miscUtils'
 import { formatTime, isMediationDisposed, mediationStatusText } from './mediationUtils'
+import Chevron from '../common/Chevron'
 
 export default function DashboardMediationHearing({ mediation: m, dateKey }) {
   const navigate = useNavigate()
@@ -15,12 +17,17 @@ export default function DashboardMediationHearing({ mediation: m, dateKey }) {
   const mediator = hearing?.mediatorName || m.mediatorName
   const heard = isMediationDisposed(m) || m.hearingDate !== dateKey
   const caseLine = [m.caseTitle, m.caseNo].filter(Boolean).join(' • ')
-  const pairs = [
-    [['Title', m.title], ['Status', mediationStatusText(m)]],
-    [['Date', formatDisplayDate(dateKey)], ['Time', time]],
-    [['Mediator', mediator], ['Client', m.clientName]],
-    [['Case', m.caseTitle], ['Case No', m.caseNo]],
-    [['Court', m.court], ['District', m.district]],
+  const fields = [
+    { label: 'Title', value: m.title },
+    { label: 'Status', value: mediationStatusText(m) },
+    { label: 'Date', value: formatDisplayDate(dateKey) },
+    { label: 'Time', value: time },
+    { label: 'Mediator', value: mediator },
+    { label: 'Client', value: m.clientName },
+    { label: 'Case', value: m.caseTitle },
+    { label: 'Case No', value: m.caseNo },
+    { label: 'Court', value: m.court },
+    { label: 'District', value: m.district },
   ]
 
   return (
@@ -37,7 +44,7 @@ export default function DashboardMediationHearing({ mediation: m, dateKey }) {
                   setOpen(v => !v)
                 }
               }}>
-              <span className="hearing-row__caret">{open ? '▾' : '▸'}</span>
+              <span className="hearing-row__caret"><Chevron open={open} dir="right" /></span>
               {m.title}
             </p>
             <span className={`misc-status misc-status--${statusSlug(m.status)}`}>{m.status}</span>
@@ -59,20 +66,7 @@ export default function DashboardMediationHearing({ mediation: m, dateKey }) {
 
       {open && (
         <div className="hearing-card__detail">
-          <table className="case-fields">
-            <tbody>
-              {pairs.map(pair => (
-                <tr key={pair[0][0]}>
-                  {pair.map(([label, value]) => (
-                    <Fragment key={label}>
-                      <th scope="row" className="case-fields__label">{label}</th>
-                      <td className="case-fields__value">{value || '—'}</td>
-                    </Fragment>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Facts detail items={fields} />
 
           {hearing?.note && <p className="mediation-hearing__note">{hearing.note}</p>}
 

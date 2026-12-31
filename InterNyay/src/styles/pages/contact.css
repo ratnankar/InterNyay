@@ -1,13 +1,9 @@
-
-/* Contact page layout */
 .contact-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--space-xl);
   align-items: start;
 }
-
-/* Message form: card, text area, error, details and character counter */
 .contact-card {
   padding: var(--space-xl);
   display: flex;
@@ -43,8 +39,6 @@
   font-size: var(--fs-sm);
   margin: 0;
 }
-
-/* Past messages list and status */
 .contact-history__list {
   list-style: none;
   margin: 0;
@@ -100,8 +94,6 @@
   margin-top: 0.125rem;
 }
 .contact-history__head .contact-history__meta { margin-top: 0; }
-
-/* Message status */
 .contact-status {
   display: inline-block;
   padding: 0.125rem 0.625rem;
@@ -117,8 +109,6 @@
 .contact-status--read     { background: var(--color-surface-2);  color: var(--color-closed); }
 .contact-status--resolved { background: #e3f2ed;                 color: var(--color-active); }
 .contact-status--reply    { background: var(--color-navy);       color: var(--color-gold); }
-
-/* Conversation thread and message bubbles */
 .contact-thread {
   display: flex;
   flex-direction: column;
@@ -145,8 +135,6 @@
 .contact-bubble--them { align-self: flex-start; background: var(--color-surface-alt); }
 .contact-bubble--team { align-self: flex-start; background: var(--color-gold-light); border-color: var(--color-gold-border); }
 .contact-thread--admin .contact-bubble--team { align-self: flex-end; }
-
-/* Admin: filters, new message highlight, message details and reply box */
 .contact-filters { display: flex; flex-wrap: wrap; }
 .contact-row--new td { font-weight: 600; }
 
@@ -170,8 +158,6 @@
 .contact-channel { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .contact-channel__hint { margin-top: 0.375rem; }
 .contact-reply-box .contact-textarea { min-height: 6rem; }
-
-/* Unread count badge on the sidebar item */
 .nav-item__badge {
   margin-left: auto;
   min-width: 1.25rem;
@@ -180,7 +166,6 @@
   background: var(--color-gold);
   color: var(--color-navy);
   font-size: var(--fs-xs);
-  font-weight: 700;
   text-align: center;
 }
 .nav-item.active .nav-item__badge { background: var(--color-navy); color: var(--color-gold); }
@@ -194,8 +179,6 @@
   .contact-card .form-grid-2 { grid-template-columns: minmax(0, 1fr); }
   .contact-bubble { max-width: 100%; }
 }
-
-/* Attach photos, videos or a PDF to a message */
 .attach-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
 .attach-picker__hint { color: var(--color-text-muted); font-size: var(--fs-xs); }
 

@@ -16,8 +16,9 @@ import useSessionState from '../../hooks/useSessionState'
 import { beginOrderTask, endOrderTask, usePendingOrders } from '../../utils/pendingOrders'
 import { isActionBusyPath, useBusyPath, useBusyTick } from '../../utils/busyStore'
 import Linkify from './Linkify'
+import Chevron from './Chevron'
 
-export default function CaseHearings({ caseItem, dashboard = false, onCaseRefreshed }) {
+export default function CaseHearings({ caseItem, dashboard = false }) {
   const {
     addToast,
     hearingsVersion,
@@ -42,7 +43,6 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
   const [editingId, setEditingId] = useState(null)
   const [draftDate, setDraftDate] = useState('')
   const [draftNote, setDraftNote] = useState('')
-  // 'refresh' is used by the eCourts refresh button (row ids are numbers, so no clash)
   const [busyId, setBusyId] = useState(null)
   const pendingOrders = usePendingOrders()
 
@@ -55,13 +55,9 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
   const canManageOrders = !dashboard
 
   const caseId = caseItem?.id
-  // What the server is still doing for this case or one of its hearings (refresh from eCourts, saving, deleting, order
-  // download/upload). Kept across switching cases and page refreshes, so the buttons stay unavailable until it is done
   const refreshRunning = useBusyPath(`/cases/${caseId}/refresh-hearing`)
   useBusyTick()
 
-  // Case whose hearing list is already on screen: later reloads (after a download, getting an order, coming back to the
-  // tab) replace the rows in place instead of blanking the list with "Loading hearings…", which looked like a flash
   const shownFor = useRef(null)
   const load = useCallback((silent = false) => {
     if (!caseId) return
@@ -93,14 +89,12 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
   const replaceMiscApp = updated =>
     setMiscApps(prev => prev.map(a => (a.id === updated.id ? updated : a)))
 
-  // read the case again from eCourts right now
   async function refreshFromEcourts() {
     if (!caseId) return
     setBusyId('refresh')
     try {
       const res = await api.cases.refreshHearing(caseId)
 
-      // Sync only what really changed: the sync also clears the cause list number, which belongs to the old date
       const dateChanged = res && res.nextHearing !== undefined
         && (res.nextHearing || null) !== (caseItem?.nextHearing || null)
       const statusChanged = res && res.status && res.status !== caseItem?.status
@@ -110,11 +104,9 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
           res.nextHearing,
           statusChanged ? { status: res.status, decisionDate: res.decisionDate || null } : {}
         )
-        onCaseRefreshed?.(caseId, res)
       }
       syncCaseDisposal(caseId, res)
 
-      // Reload the hearing list so any auto-recorded hearing shows up
       bumpHearings(caseId)
       addToast(res?.message || 'Refreshed from eCourts')
     } catch (e) {
@@ -176,7 +168,6 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
     }
   }
 
-  // The "Get order" button: orders are only downloaded when asked for, never when a case is added, refreshed or auto updated
   async function getOrder(h) {
     if (!beginOrderTask(h.id)) return
     try {
@@ -232,7 +223,7 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
             onClick={() => setExpanded(v => !v)}
             aria-expanded={expanded}
           >
-            <span className={`hearing-history__caret${expanded ? ' hearing-history__caret--open' : ''}`}>▸</span>
+            <span className={`hearing-history__caret${expanded ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
             Hearing History{!loading && historyCount > 0 ? ` (${historyCount})` : ''}
           </button>
         ) : (
@@ -249,7 +240,6 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
             </>
           )}
 
-          {/* Refresh from eCourts: shown for every case, also a closed one (it then only fills in missing hearing dates and orders) */}
           <button type="button"
             className={`btn-outline btn-outline--sm${dashboard ? ' hearing-history__refresh-btn' : ''}`}
             title="Read the case from eCourts now: next hearing date, missing past hearing dates and their orders"
@@ -258,12 +248,10 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
             {...(dashboard ? { 'aria-label': busyId === 'refresh' || refreshRunning ? 'Refreshing…' : 'Refresh' } : {})}
           >
             {dashboard
-              // Dashboard: the refresh symbol alone (it spins while the case is being read from eCourts)
               ? <Icon name="refresh" className={`hearing-history__refresh-icon${busyId === 'refresh' || refreshRunning ? ' hearing-history__refresh-icon--spin' : ''}`} />
               : (busyId === 'refresh' || refreshRunning ? 'Refreshing…' : 'Refresh')}
           </button>
 
-          {/* Update is shown for every case (a closed one has no "Next Hearing" date, only the buttons) */}
           <button type="button"
             className="btn-outline btn-outline--sm"
             onClick={() => openNextHearing(caseItem)}
@@ -348,11 +336,9 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
                     </div>
                   </>
                 ) : (
-                  <>
-                    <p className={`hearing-entry__note${note ? '' : ' hearing-entry__note--empty'}`}>
-                      {note ? <Linkify text={note} /> : 'No note for this date'}
-                    </p>
-                  </>
+                  <p className={`hearing-entry__note${note ? '' : ' hearing-entry__note--empty'}`}>
+                    {note ? <Linkify text={note} /> : 'No note for this date'}
+                  </p>
                 )}
 
                 {h.orderDocId ? (
@@ -389,7 +375,6 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
                     )}
                   </div>
                 ) : h.orderOnEcourts && !h.ordersNotDeclared ? (
-                  // Only dates on which eCourts lists an order get the button
                   <div className="hearing-entry__order-actions">
                     <button type="button"
                       className="btn-outline btn-outline--sm"
@@ -405,7 +390,6 @@ export default function CaseHearings({ caseItem, dashboard = false, onCaseRefres
                     <span className="hearing-entry__order-note">No order for this date</span>
                   </div>
                 ) : h.ordersNotDeclared ? (
-                  // No manual "Attach Order PDF" button: orders come from eCourts. Only the note shows when they are not declared
                   <div className="hearing-entry__order-actions">
                     <span className="hearing-entry__order-note" title={h.ordersNotDeclaredReason || undefined}>
                       {h.ordersNotDeclaredReason || 'Orders are not declared'}

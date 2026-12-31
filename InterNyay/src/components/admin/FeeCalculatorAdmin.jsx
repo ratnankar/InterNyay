@@ -10,17 +10,18 @@ import {
 } from '../../utils/courtFeesAct'
 import ModalPortal from '../../components/common/ModalPortal'
 import useSessionState from '../../hooks/useSessionState'
+import { numberOrNull } from '../../utils/text'
 
-// Copy of a config so edits never touch the loaded one or the built-in defaults
 const clone = o => JSON.parse(JSON.stringify(o))
 
-// Rupee text for the case types table
+function makeKey(prefix, taken) {
+  let n = taken.size + 1
+  while (taken.has(`${prefix}${n}`)) n += 1
+  return `${prefix}${n}`
+}
+
 const rupees = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 
-// A blank number box is saved as "not set"; anything else must be a number
-const numOrNull = v => (v === '' || v === null || v === undefined ? null : Number(v))
-
-// Short description of what a case type charges
 function feeSummary(f) {
   if (f.kind === 'fixed') return Number(f.amount) === 0 ? 'Nil' : `Fixed ${rupees(f.amount)}`
   if (f.kind === 'adv')   return 'Ad valorem scale'
@@ -28,35 +29,28 @@ function feeSummary(f) {
   return SCALE_NAMES[f.scale] || 'Own fee scale'
 }
 
-// Admin screen for the court fee calculator: the fee of each case type, fee scales and notes
 export default function FeeCalculatorAdmin() {
   const { addToast } = useApp()
   const [cfg, setCfg] = useState(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
-  // True for a few seconds right after a successful save, so "Saved" shows once and then goes away
   const [justSaved, setJustSaved] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [section, setSection] = useSessionState('admin_fee_section', 'types')
-  // Case type rule in the editor (null when closed) and its error
   const [editing, setEditing] = useState(null)
   const [formError, setFormError] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
-  // Previewing the rules being edited
   const [previewValue, setPreviewValue] = useState('')
-  // The fee scale shown in the Fee scales tab (the State tables have hundreds of rows, so one is shown at a time)
   const [scaleName, setScaleName] = useState('adValoremDelhi')
   const quickRows = cfg?.quickRef || DEFAULT_CONFIG.quickRef
 
-  // Load the saved rules
   const load = useCallback(() => {
     setLoadError('')
     api.admin.feeCalculator.get()
       .then(r => {
         const c = clone(r?.config || DEFAULT_CONFIG)
         if (!Array.isArray(c.caseTypes)) c.caseTypes = clone(DEFAULT_CONFIG.caseTypes)
-        if (!Array.isArray(c.quickRef)) c.quickRef = clone(DEFAULT_CONFIG.quickRef)   // rules saved before Quick Reference was editable
-        // Rules saved before the State tables existed get the built-in States and State scales
+        if (!Array.isArray(c.quickRef)) c.quickRef = clone(DEFAULT_CONFIG.quickRef)
         if (!Array.isArray(c.jurisdictions) || !c.jurisdictions.length) c.jurisdictions = clone(DEFAULT_CONFIG.jurisdictions)
         c.scales = c.scales || {}
         Object.keys(DEFAULT_CONFIG.scales).forEach(k => { if (!c.scales[k]) c.scales[k] = clone(DEFAULT_CONFIG.scales[k]) })
@@ -70,7 +64,6 @@ export default function FeeCalculatorAdmin() {
   const closeEditor = useCallback(() => setEditing(null), [])
   const overlay = useOverlayClose(closeEditor, { backdrop: false })
 
-  // Applies a change to the working copy
   useEffect(() => {
     if (!justSaved) return
     const t = setTimeout(() => setJustSaved(false), 3000)
@@ -109,7 +102,6 @@ export default function FeeCalculatorAdmin() {
     setEditing(null)
   }
 
-  // Band and forum editing helpers
   const setBand = (scale, i, patch) => update(n => { Object.assign(n.scales[scale].slabs[i], patch) })
   const addBand = scale => update(n => {
     const s = n.scales[scale].slabs
@@ -117,13 +109,12 @@ export default function FeeCalculatorAdmin() {
   })
   const removeBand = (scale, i) => update(n => { n.scales[scale].slabs.splice(i, 1) })
 
-  // Checks the rules before sending them, returns an error text or ''
   function problem(c) {
     for (const [name, label] of Object.entries(SCALE_NAMES)) {
       const slabs = c.scales[name].slabs
       let prev = 0
       for (let i = 0; i < slabs.length - 1; i++) {
-        const up = numOrNull(slabs[i].upTo)
+        const up = numberOrNull(slabs[i].upTo)
         if (up === null || !(up > prev)) return `${label}: each band's upper limit must be a number above the previous band's`
         prev = up
       }
@@ -134,7 +125,7 @@ export default function FeeCalculatorAdmin() {
     if (c.jurisdictions.some(j => !c.scales[j.scale])) return 'Every State needs a fee scale'
     let prev = 0
     for (let i = 0; i < c.forums.length - 1; i++) {
-      const up = numOrNull(c.forums[i].upTo)
+      const up = numberOrNull(c.forums[i].upTo)
       if (up === null || !(up > prev)) return 'Consumer forums: each upper limit must be a number above the previous one'
       prev = up
     }
@@ -142,24 +133,23 @@ export default function FeeCalculatorAdmin() {
     return ''
   }
 
-  // Cleans blank number boxes into proper values and saves to the server
   async function save() {
     const c = clone(cfg)
     Object.values(c.scales).forEach(s => {
-      s.maxFee = numOrNull(s.maxFee)
+      s.maxFee = numberOrNull(s.maxFee)
       if (s.maxFee === null) delete s.maxFee
       s.slabs = s.slabs.map((b, i) => {
-        const o = { upTo: i === s.slabs.length - 1 ? null : numOrNull(b.upTo) }
-        ;['base', 'stepSize', 'stepFee', 'percent'].forEach(k => { const v = numOrNull(b[k]); if (v !== null) o[k] = v })
+        const o = { upTo: i === s.slabs.length - 1 ? null : numberOrNull(b.upTo) }
+        ;['base', 'stepSize', 'stepFee', 'percent'].forEach(k => { const v = numberOrNull(b[k]); if (v !== null) o[k] = v })
         return o
       })
     })
-    c.forums = c.forums.map((f, i) => ({ upTo: i === c.forums.length - 1 ? null : numOrNull(f.upTo), label: String(f.label).trim() }))
+    c.forums = c.forums.map((f, i) => ({ upTo: i === c.forums.length - 1 ? null : numberOrNull(f.upTo), label: String(f.label).trim() }))
     c.jurisdictions = c.jurisdictions.map(j => ({ key: j.key, label: String(j.label).trim(), scale: j.scale, notes: (j.notes || []).map(x => String(x).trim()).filter(Boolean) }))
     c.notes = c.notes.map(x => String(x).trim()).filter(Boolean)
     c.quickRef = (c.quickRef || []).map(r => {
       const o = { label: String(r.label || '').trim(), mode: r.mode === 'caseType' ? 'caseType' : 'adv' }
-      const v = numOrNull(r.value)
+      const v = numberOrNull(r.value)
       if (v !== null) o.value = v
       if (o.mode === 'caseType') o.caseType = r.caseType
       return o
@@ -176,7 +166,6 @@ export default function FeeCalculatorAdmin() {
     } finally { setSaving(false) }
   }
 
-  // Throws away the saved rules so the built-in Court Fees Act defaults apply
   async function reset() {
     setSaving(true)
     try {
@@ -193,10 +182,8 @@ export default function FeeCalculatorAdmin() {
   )
   if (!cfg) return <p className="admin__hint">Loading…</p>
 
-  // Rules as the calculator will use them, for the preview
   const preview = buildFeeRules(cfg)
   const pv = Number(previewValue) || 0
-  // Helpers for the States tab
   const setState = (i, patch) => update(n => { Object.assign(n.jurisdictions[i], patch) })
   const moveState = (i, dir) => update(n => { const j = n.jurisdictions; [j[i], j[i + dir]] = [j[i + dir], j[i]] })
 
@@ -255,7 +242,6 @@ export default function FeeCalculatorAdmin() {
         </>
       )}
 
-      {/* States: which ad valorem scale each State / Union Territory of the calculator charges */}
       {section === 'states' && (
         <>
           <div className="admin__toolbar">
@@ -301,7 +287,6 @@ export default function FeeCalculatorAdmin() {
         </>
       )}
 
-      {/* Fee scales: the value bands behind the ad valorem (one per State), consumer, probate and succession fees */}
       {section === 'scales' && (
         <>
           <div className="admin__toolbar">
@@ -375,7 +360,6 @@ export default function FeeCalculatorAdmin() {
             </table>
           </div>
 
-          {/* Quick check of the ad valorem scale as edited (before saving) */}
           <div className="admin__toolbar u-mt-24">
             <strong>Try this scale</strong>
             <input aria-label="Value (₹)" className="form-input u-w-160" type="number" min="0" placeholder="Value (₹)" value={previewValue} onChange={e => setPreviewValue(e.target.value)} />
@@ -384,7 +368,6 @@ export default function FeeCalculatorAdmin() {
         </>
       )}
 
-      {/* Quick Reference: example fees listed beside the calculator */}
       {section === 'quick' && (
         <>
           <div className="admin__toolbar">
@@ -430,7 +413,6 @@ export default function FeeCalculatorAdmin() {
         </>
       )}
 
-      {/* Notes shown beside the calculator result */}
       {section === 'notes' && (
         <>
           <div className="admin__toolbar">
@@ -451,7 +433,6 @@ export default function FeeCalculatorAdmin() {
         </>
       )}
 
-      {/* Case type fee editor */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...overlay}>

@@ -1,15 +1,9 @@
 import { useEffect } from 'react'
 
-// Gives every modal and drawer dialog semantics for screen readers and makes Escape close the top one, app-wide.
-// Escape presses the modal's own Close button, so it goes through the same unsaved-changes guard as clicking the cross.
-// Windows that handle Escape themselves (photo viewer, crop, notification popup, form fill, confirm dialog) are left alone
-
 const DIALOG_SELECTOR = '.modal, .drawer, .imp-notif__card'
-// Overlays that already listen for Escape on their own
 const SELF_HANDLED = '.crop-frame, .imp-notif__card, .pdf-modal--fill, .image-viewer, .confirm-dialog'
 let titleCounter = 0
 
-// Adds role="dialog", aria-modal and a title label to a dialog box that has none
 function describe(box) {
   if (box.getAttribute('role')) return
   box.setAttribute('role', 'dialog')
@@ -21,7 +15,6 @@ function describe(box) {
       box.setAttribute('aria-labelledby', title.id)
     }
   }
-  // Move keyboard focus into the dialog unless a field inside already took it (autoFocus runs first)
   setTimeout(() => {
     if (!box.isConnected || box.contains(document.activeElement)) return
     if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1')
@@ -29,19 +22,16 @@ function describe(box) {
   }, 0)
 }
 
-// Dialog boxes inside a newly added node (or the node itself)
 function scan(node) {
   if (node.nodeType !== 1) return
   if (node.matches(DIALOG_SELECTOR)) describe(node)
   node.querySelectorAll?.(DIALOG_SELECTOR).forEach(describe)
 }
 
-// The open overlay that is on top: highest z-index, and the latest in the page when tied
 function topOverlay() {
   let top = null
   let topZ = -Infinity
   document.querySelectorAll('.overlay').forEach(el => {
-    // A popup that is fading out is only a copy, it cannot take Escape
     if (el.closest('.modal-portal--closing')) return
     const z = parseInt(getComputedStyle(el).zIndex, 10)
     const value = Number.isNaN(z) ? 0 : z
@@ -58,7 +48,6 @@ export function useModalA11y() {
 
     function onKeyDown(e) {
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return
-      // Open dropdowns, suggestion lists and pickers use Escape to close themselves first
       if (e.target instanceof Element && e.target.closest('[aria-expanded="true"], [role="listbox"], .dropdown--open')) return
       const overlay = topOverlay()
       if (!overlay || overlay.querySelector(SELF_HANDLED)) return

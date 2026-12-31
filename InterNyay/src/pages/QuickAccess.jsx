@@ -52,29 +52,12 @@ import Icon from '../components/common/Icon'
 import { getErrorMessage } from '../utils/errorMessages'
 import Linkify from '../components/common/Linkify'
 import ImportantLinks from '../components/common/ImportantLinks'
+import Chevron from '../components/common/Chevron'
+import { natural } from '../utils/text'
+import { ErrorState, LoadingRows } from '../components/common/ListState'
 
 const rosterIssuedDate = row => row.issuedOn
 
-// Placeholder rows shown while data loads
-function LoadingRows() {
-  return (
-    <div className="qa-skeleton-wrap">
-      {[1,2,3].map(i => <div key={i} className="qa-skeleton-row" />)}
-    </div>
-  )
-}
-
-// Error message with a Retry button
-function ErrorState({ message, onRetry }) {
-  return (
-    <div className="qa-error-state">
-      <span><Icon name="warning" /> {message || 'Failed to load data.'}</span>
-      <button type="button" className="qa-retry-btn" onClick={onRetry}>Retry</button>
-    </div>
-  )
-}
-
-// Court buttons, plus a second row of district buttons when the selected court has named districts
 function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }) {
   const { courtNames, hierarchy } = useCourts()
   return (
@@ -94,7 +77,6 @@ function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }
             key={c}
             className={`qa-filter-btn${court === c ? ' active' : ''}`}
             onClick={() => {
-              // Picking a court resets the district to that court's first option
               setCourt(c)
               setDistrict(hierarchy[c][0])
             }}
@@ -117,11 +99,7 @@ function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }
   )
 }
 
-// Judges list order and grouping: building, then floor, then court number
-const natural = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-// Position of a court complex or district in the court table, so the groups follow the table order
 const rankIn = (list, v) => { const i = list.indexOf(v); return i < 0 ? 9999 : i }
-// Sort by court, district, building (no building last), floor, court number, then the judge's name
 function sortByPlace(list) {
   const courts = getCourtNames()
   return [...list].sort((a, b) => {
@@ -137,11 +115,9 @@ function sortByPlace(list) {
       || natural.compare(a.name || '', b.name || '')
   })
 }
-// Keys that tell a group's court, district and place apart
 const courtKey = j => j.court || ''
 const districtKey = j => `${courtKey(j)}|${j.district || ''}`
 const placeKey = j => `${districtKey(j)}|${(j.building || '').trim()}`
-// Cut a sorted list into court > district > building groups
 function buildTree(list) {
   const courts = []
   list.forEach(j => {
@@ -166,7 +142,7 @@ function GroupHeader({ level, open, onToggle, count, nested, children }) {
   return (
     <Tag className={nested ? `${className} place-group__building--nested` : className}>
       <button type="button" className="place-group__toggle" aria-expanded={open} onClick={onToggle}>
-        <span className="place-group__arrow" aria-hidden="true">{open ? '▲' : '▼'}</span>
+        <span className="place-group__arrow" aria-hidden="true"><Chevron open={open} /></span>
         <span>{children}</span>
         <span className="place-group__count">{count}</span>
       </button>
@@ -174,11 +150,9 @@ function GroupHeader({ level, open, onToggle, count, nested, children }) {
   )
 }
 
-// Quick Access: judges list for the selected court and district, with search
 function JudgesList({ initialQuery, jumpName }) {
   const { court, setCourt, district, setDistrict, ready } = useCourtSelection('qa_judges')
   const [query,     setQuery]     = useSessionState('qa_judges_query', initialQuery || '')
-  // Coming from "View in Judges List": look in every court, since the judge may sit in a court other than the preferred one
   useEffect(() => {
     if (!jumpName) return
     setCourt('All', false)
@@ -188,15 +162,11 @@ function JudgesList({ initialQuery, jumpName }) {
   const [judges,    setJudges]    = useState([])
   const [loading,   setLoading]   = useState(true)
   const [error,     setError]     = useState(null)
-  // Show only the courts that have no judge at present
   const [vacantOnly, setVacantOnly] = usePersistedState('qa_judges_vacant_only', false, v => typeof v === 'boolean')
-  // Keys of the groups the user has closed
   const [closedList, setClosedList] = useSessionState('quick_judges_closed', [])
   const closed = useMemo(() => new Set(closedList), [closedList])
   const toggleGroup = key => setClosedList(list => (list.includes(key) ? list.filter(k => k !== key) : [...list, key]))
 
-  // Load judges from the API for the selected court and district
-  // silent = a quiet background refresh: no spinner, and a failure keeps what is on screen
   const fetchData = useCallback(async (silent = false) => {
     if (!silent) { setLoading(true); setError(null) }
     try {
@@ -212,36 +182,30 @@ function JudgesList({ initialQuery, jumpName }) {
   useEffect(() => { if (ready) fetchData() }, [fetchData, ready])
   useEffect(() => onLiveRefresh(() => { if (ready) fetchData(true) }), [fetchData, ready])
 
-  // Filter loaded judges by the search text across name, designation, court room and other fields
   const vacantCount = useMemo(() => judges.filter(j => j.vacant).length, [judges])
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     const pool = sortByPlace(vacantOnly ? judges.filter(j => j.vacant) : judges)
     if (!q) return pool
-    // Untouched name from "View in Judges List": only that judge, by the same rules as the leave matching
     if (jumpName && query === jumpName) return pool.filter(j => !j.vacant && sameJudge(jumpName, j.name))
     return pool.filter(j =>
       [j.vacant ? 'vacant no judge' : j.name, j.designation, j.courtRoomNo, j.building, j.floor, j.jurisdiction, j.courtReaderName, j.courtEmail, j.vcMeetingId, j.courtCode]
         .filter(Boolean)
         .some(v => v.toLowerCase().includes(q))
-      // Names also match whatever the title, spelling of the dots or word order ("Ms. Kanika Handa", "handa kanika")
       || (!j.vacant && nameSearchMatches(query, j.name))
     )
   }, [judges, query, vacantOnly, jumpName])
 
-  // Number of judges per group over the whole list, not only the part shown so far
   const counts = useMemo(() => {
     const m = new Map()
     visible.forEach(j => [courtKey(j), districtKey(j), placeKey(j)].forEach(k => m.set(k, (m.get(k) || 0) + 1)))
     return m
   }, [visible])
-  // A search opens every group, so a match is never hidden in a closed one
   const searching = query.trim() !== ''
   const isOpen = key => searching || !closed.has(key)
   const groupKeys = useMemo(() => [...counts.keys()], [counts])
   const anyOpen = groupKeys.some(k => !closed.has(k))
   const toggleAll = () => setClosedList(anyOpen ? groupKeys : [])
-  // Court and district levels show only when the filter is "All"
   const showCourtLevel = court === 'All'
   const showDistrictLevel = district === 'All'
   const judgeClosed = j => {
@@ -259,13 +223,10 @@ function JudgesList({ initialQuery, jumpName }) {
 
   return (
     <div>
-      {/* Court and district filters */}
       <CourtFilter court={court} setCourt={setCourt} district={district} setDistrict={setDistrict} withAll />
 
-      {/* PDF of the judges list for this district */}
       <DistrictPdfBar section="JUDGES_LIST" district={district} />
 
-      {/* Search box */}
       <div className="card search-card">
         <SearchInput
           aria-label="Search directory"
@@ -275,7 +236,6 @@ function JudgesList({ initialQuery, jumpName }) {
         />
       </div>
 
-      {/* Vacant courts (no judge between two transfers), shown only when there are any */}
       {(vacantCount > 0 || vacantOnly) && (
         <div className="qa-filter-row">
           <button aria-pressed={!!(vacantOnly)} type="button" className={`qa-filter-btn${vacantOnly ? ' active' : ''}`} onClick={() => setVacantOnly(v => !v)}>
@@ -284,7 +244,6 @@ function JudgesList({ initialQuery, jumpName }) {
         </div>
       )}
 
-      {/* Open or close every group at once */}
       {!loading && !error && visible.length > 0 && !searching && (
         <div className="place-groups__bar">
           <button type="button" className="btn-outline btn-outline--sm" onClick={toggleAll}>
@@ -293,7 +252,6 @@ function JudgesList({ initialQuery, jumpName }) {
         </div>
       )}
 
-      {/* Show loading rows, an error with retry, an empty message or the judge cards */}
       {loading ? <LoadingRows /> : error ? <ErrorState message={error} onRetry={() => fetchData()} /> :
         visible.length === 0
           ? <p className="qa-empty">No judges found.</p>
@@ -353,7 +311,6 @@ function JudgesList({ initialQuery, jumpName }) {
   )
 }
 
-// Name and designation of a link judge, or a dash when there is none
 function LinkCell({ judge }) {
   if (!judge) return <span className="qa-muted">—</span>
 
@@ -365,15 +322,12 @@ function LinkCell({ judge }) {
   )
 }
 
-// Quick Access: bail roster table for the selected court and district
 function BailRoster() {
   const { court, setCourt, district, setDistrict, ready } = useCourtSelection('qa_bail')
   const [roster,    setRoster]    = useState([])
   const [loading,   setLoading]   = useState(true)
   const [error,     setError]     = useState(null)
 
-  // Load the bail roster from the API for the selected court and district
-  // silent = a quiet background refresh: no spinner, and a failure keeps what is on screen
   const fetchData = useCallback(async (silent = false) => {
     if (!silent) { setLoading(true); setError(null) }
     try {
@@ -391,13 +345,10 @@ function BailRoster() {
 
   return (
     <div>
-      {/* Court and district filters */}
       <CourtFilter court={court} setCourt={setCourt} district={district} setDistrict={setDistrict} />
 
-      {/* PDF of the bail roster for this district */}
       <DistrictPdfBar section="BAIL_ROSTER" district={district} />
 
-      {/* Show loading rows, an error with retry, an empty message or the roster by year and month */}
       {loading ? <LoadingRows /> : error ? <ErrorState message={error} onRetry={() => fetchData()} /> :
         roster.length === 0
           ? <p className="qa-empty">No bail roster entries found.</p>
@@ -452,15 +403,12 @@ function BailRoster() {
   )
 }
 
-// Quick Access: duty magistrate table for the selected court and district
 function DutyMagistrate() {
   const { court, setCourt, district, setDistrict, ready } = useCourtSelection('qa_duty')
   const [roster,    setRoster]    = useState([])
   const [loading,   setLoading]   = useState(true)
   const [error,     setError]     = useState(null)
 
-  // Load duty magistrates from the API for the selected court and district
-  // silent = a quiet background refresh: no spinner, and a failure keeps what is on screen
   const fetchData = useCallback(async (silent = false) => {
     if (!silent) { setLoading(true); setError(null) }
     try {
@@ -478,13 +426,10 @@ function DutyMagistrate() {
 
   return (
     <div>
-      {/* Court and district filters */}
       <CourtFilter court={court} setCourt={setCourt} district={district} setDistrict={setDistrict} />
 
-      {/* PDF of the duty magistrate list for this district */}
       <DistrictPdfBar section="DUTY_MAGISTRATE" district={district} />
 
-      {/* Show loading rows, an error with retry, an empty message or the roster by year and month */}
       {loading ? <LoadingRows /> : error ? <ErrorState message={error} onRetry={() => fetchData()} /> :
         roster.length === 0
           ? <p className="qa-empty">No duty magistrate entries found.</p>
@@ -528,19 +473,16 @@ function DutyMagistrate() {
   )
 }
 
-// Quick Access: pick a year to view the court calendar PDF
 function CourtCalendar() {
   const [years, setYears] = useState([])
   const [yearsLoading, setYearsLoading] = useState(true)
   const [yearsError, setYearsError] = useState('')
   const [year, setYear] = useState(null)
-  // The year opened last time, opened again on arrival while that calendar still exists
   const [savedYear, setSavedYear] = usePersistedState('qa_calendar_year', null, v => v === null || Number.isInteger(v))
   const [pdfUrl, setPdfUrl] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  // Load the years that have a calendar uploaded
   const loadYears = useCallback(async (silent = false) => {
     if (!silent) { setYearsLoading(true); setYearsError('') }
     try {
@@ -557,12 +499,10 @@ function CourtCalendar() {
   useEffect(() => { loadYears() }, [loadYears])
   useEffect(() => onLiveRefresh(() => loadYears(true)), [loadYears])
 
-  // Free the PDF blob URL when it changes or the page closes
   useEffect(() => {
     return () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl) }
   }, [pdfUrl])
 
-  // Download the PDF for the chosen year and show it, releasing the previous one
   const openYear = useCallback(async (y) => {
     setYear(y)
     setSavedYear(y)
@@ -582,7 +522,6 @@ function CourtCalendar() {
     }
   }, [setSavedYear])
 
-  // Open the remembered year once the list of years is known
   const restoredYear = useRef(false)
   useEffect(() => {
     if (restoredYear.current || yearsLoading || !years.length) return
@@ -592,7 +531,6 @@ function CourtCalendar() {
 
   return (
     <div>
-      {/* Years loading, years error, no calendar uploaded, or the list of year buttons */}
       {yearsLoading && <p className="qa-empty">Loading available years…</p>}
 
       {!yearsLoading && yearsError && (
@@ -625,11 +563,9 @@ function CourtCalendar() {
         </>
       )}
 
-      {/* Opening message and error while the PDF loads */}
       {loading && <p className="qa-empty">Opening {year} calendar…</p>}
       {error && <ErrorState message={error} onRetry={() => openYear(year)} />}
 
-      {/* PDF viewer with a toolbar */}
       {pdfUrl && !loading && !error && (
         <div className="qa-calendar-viewer">
           <div className="qa-calendar-viewer__toolbar">
@@ -653,7 +589,6 @@ function CourtCalendar() {
                   <Icon name="copy" /> New tab
                 </a>
               )}
-              {/* Download the PDF */}
               <a
                 className="btn-outline btn-outline--sm"
                 href={pdfUrl}
@@ -663,7 +598,6 @@ function CourtCalendar() {
               </a>
             </div>
           </div>
-          {/* Whole PDF shown at full length on the page (scrolls with the page on every device) */}
           <PdfFrame
             url={pdfUrl}
             title={`${year} Court Calendar`}
@@ -675,7 +609,6 @@ function CourtCalendar() {
   )
 }
 
-// Label and value line, with the value as a phone or email link when a type is given
 function ContactLine({ label, value, type }) {
   if (!value || value === '—') return null
   let inner = value
@@ -693,7 +626,6 @@ function ContactLine({ label, value, type }) {
   )
 }
 
-// Block with a badge, title and contact lines for one police officer or office
 function OfficerBlock({ tone, badge, title, office }) {
   if (!office) return null
   return (
@@ -709,9 +641,7 @@ function OfficerBlock({ tone, badge, title, office }) {
   )
 }
 
-// Collapsible card for one police station with the SHO and senior officer contacts
 function StationCard({ entry, cawHq, expanded, onToggle }) {
-  // Station address, with the PIN code added when present
   const addr = [entry.stationAddress, entry.stationPin && `Delhi – ${entry.stationPin}`]
     .filter(Boolean).join(', ')
 
@@ -725,13 +655,11 @@ function StationCard({ entry, cawHq, expanded, onToggle }) {
             {entry.district} District · {entry.subDivision} Sub-Division
           </p>
         </div>
-        <span className="qa-card__arrow">{expanded ? '▲' : '▼'}</span>
+        <span className="qa-card__arrow"><Chevron open={expanded} /></span>
       </button>
 
-      {/* Station details shown only when the card is open */}
       {expanded && (
         <div className="qa-pd-card__body">
-          {/* SHO contact details */}
           {(addr || entry.stationPhone || entry.stationEmail) && (
             <div className="qa-pd-officer qa-pd-officer--plain">
               <div className="qa-pd-officer__head">
@@ -744,7 +672,6 @@ function StationCard({ entry, cawHq, expanded, onToggle }) {
             </div>
           )}
 
-          {/* DCP, any additional DCPs, ACP and CAW officers */}
           <OfficerBlock tone="navy" badge="DCP"  title={entry.dcp.post} office={entry.dcp} />
 
           {entry.addlDcp.map(a => (
@@ -754,7 +681,6 @@ function StationCard({ entry, cawHq, expanded, onToggle }) {
           <OfficerBlock tone="gold" badge="ACP"  title={entry.acp.post} office={entry.acp} />
           <OfficerBlock tone="rose" badge="CAW"  title={entry.caw.post} office={entry.caw} />
 
-          {/* CAW headquarters, shown only when it has details */}
           {(cawHq?.post || cawHq?.address) && (
             <div className="qa-pd-officer qa-pd-officer--rose">
               <div className="qa-pd-officer__head">
@@ -766,7 +692,6 @@ function StationCard({ entry, cawHq, expanded, onToggle }) {
             </div>
           )}
 
-          {/* District, range and district headquarters */}
           <p className="qa-pd-foot">
             {entry.district} District · {entry.range} · District HQ: {entry.hq}
           </p>
@@ -776,7 +701,6 @@ function StationCard({ entry, cawHq, expanded, onToggle }) {
   )
 }
 
-// Quick Access: search police stations and see officer contact details
 function PoliceDirectory() {
   const { directory, loading, error, reload } = usePoliceDirectory()
 
@@ -786,15 +710,12 @@ function PoliceDirectory() {
 
   const chooseDistrict = id => { setDistrictId(id); setOpenKey(null) }
 
-  // Station index, district choices and search results
   const index   = useMemo(() => buildStationIndex(directory), [directory])
-  // District options and the stations matching the search
   const options = useMemo(() => districtOptions(directory), [directory])
   const results = useMemo(
     () => searchStations(index, query, districtId),
     [index, query, districtId]
   )
-  // A remembered district that is no longer in the directory goes back to All
   useEffect(() => {
     if (directory && districtId !== 'all' && !options.some(o => o.id === districtId)) setDistrictId('all')
   }, [directory, options, districtId, setDistrictId])
@@ -802,7 +723,6 @@ function PoliceDirectory() {
   const { visible: shown, remaining: stationsRemaining, showMore: showMoreStations,} =
     useSeeMore(results, `${query}|${districtId}`, stationsStep, openKey ? results.findIndex(r => r.key === openKey) + 1 : 0)
 
-  // Show an error with retry, a loading message or an empty message until the directory loads
   if (!directory) {
     return error
       ? (
@@ -814,7 +734,6 @@ function PoliceDirectory() {
       : <p className="qa-empty">{loading ? 'Loading police directory…' : 'No police directory available.'}</p>
   }
 
-  // Directory loaded but has no stations
   if (index.length === 0) {
     return (
       <p className="qa-empty">
@@ -826,7 +745,6 @@ function PoliceDirectory() {
 
   return (
     <div className="qa-pd">
-      {/* Search box */}
       <div className="card search-card">
         <SearchInput
           aria-label="Search police stations"
@@ -836,7 +754,6 @@ function PoliceDirectory() {
         />
       </div>
 
-      {/* District filter buttons */}
       <div className="qa-filter-row">
         {options.map(d => (
           <button aria-pressed={!!(districtId === d.id)}
@@ -847,7 +764,6 @@ function PoliceDirectory() {
         ))}
       </div>
 
-      {/* Result count */}
       <div className="qa-section-header">
         <span className="qa-dot qa-dot--navy" />
         <span>
@@ -856,7 +772,6 @@ function PoliceDirectory() {
         </span>
       </div>
 
-      {/* Station cards, one per result, only one open at a time */}
       {results.length === 0
         ? <p className="qa-empty">No police station matches that search.</p>
         : shown.map(e => (
@@ -869,16 +784,13 @@ function PoliceDirectory() {
             />
           ))}
 
-      {/* Load the next page of stations */}
       <SeeMore remaining={stationsRemaining} onClick={showMoreStations} />
 
-      {/* Note about where the data comes from */}
       <p className="qa-pd-note">{buildSourceNote(directory)}</p>
     </div>
   )
 }
 
-// Jurisdiction categories shown as buttons
 const JURISDICTION_CATEGORIES = [
   { id: 'consumer', icon: 'cart', label: 'Consumer Court Jurisdiction' },
   { id: 'drt',       icon: 'court', label: 'DRT Jurisdiction'            },
@@ -886,7 +798,6 @@ const JURISDICTION_CATEGORIES = [
   { id: 'criminal',  icon: 'lock', label: 'Criminal Jurisdiction'       },
 ]
 
-// Buttons to choose the jurisdiction category
 function JurisdictionCategoryPicker({ category, setCategory }) {
   return (
     <div className="qa-jur-cats">
@@ -904,7 +815,6 @@ function JurisdictionCategoryPicker({ category, setCategory }) {
   )
 }
 
-// Placeholder for categories that have no data yet
 function JurisdictionComingSoon({ label }) {
   return (
     <p className="qa-empty">
@@ -913,9 +823,7 @@ function JurisdictionComingSoon({ label }) {
   )
 }
 
-// Table of Debts Recovery Tribunals, with optional serial number and amount columns and a highlighted row
 function DrtTable({ rows, highlightId, showSno = true, showAmount = true }) {
-  // Show the rows a page at a time, keeping the highlighted tribunal visible
   const highlightAt = highlightId ? rows.findIndex(r => r.tribunal.id === highlightId) + 1 : 0
   const { visible, remaining, showMore } = useSeeMore(rows, rows.length, 25, highlightAt)
 
@@ -969,7 +877,6 @@ function DrtTable({ rows, highlightId, showSno = true, showAmount = true }) {
   )
 }
 
-// Show the error, loading or empty message for a jurisdiction directory, or nothing once data is ready
 function JurisdictionState({ directory, loading, error, reload, empty, emptyText }) {
   if (!directory) {
     return error
@@ -980,10 +887,8 @@ function JurisdictionState({ directory, loading, error, reload, empty, emptyText
   return null
 }
 
-// Quick Access: find the right Debts Recovery Tribunal by debt amount and police station
 function DrtJurisdiction() {
   const { directory, loading, error, reload } = useDrtJurisdiction()
-  // Benches and tribunals arranged for the DRT view
   const model = useMemo(() => buildDrtModel(directory), [directory])
   const [amountChoice, setAmountChoice] = useSessionState('qa_drt_amount', null)
   const [station,      setStation]      = useSessionState('qa_drt_station', '')
@@ -991,20 +896,17 @@ function DrtJurisdiction() {
 
   const found = result && result !== 'notfound'
 
-  // Choosing an amount clears the station, and for the high amount shows the high value tribunal straight away
   const chooseAmount = id => {
     setAmountChoice(id)
     setStation('')
     setResult(id === 'gte100' && model.highValue ? { tribunal: model.highValue, note: model.highValue.note } : null)
   }
 
-  // Typing in the station box clears the previous result
   const changeStation = value => {
     setStation(value)
     setResult(null)
   }
 
-  // Look up the tribunal for the entered police station
   const submitStation = () => {
     const match = findDrtTribunalByStation(model, station)
     setResult(match
@@ -1012,12 +914,10 @@ function DrtJurisdiction() {
       : 'notfound')
   }
 
-  // Clear the amount, station and result
   const reset = () => {
     setAmountChoice(null); setStation(''); setResult(null)
   }
 
-  // Show loading, error or empty state instead of the finder when there is no data
   const stateView = JurisdictionState({
     directory, loading, error, reload,
     empty: model.isEmpty,
@@ -1027,7 +927,6 @@ function DrtJurisdiction() {
 
   return (
     <div className="qa-jur-flow">
-      {/* Search by amount and jurisdiction */}
       <div className="qa-jur-search">
         <p className="qa-section-header">
           <span><Icon name="search" /> Search by Amount of Debt &amp; Jurisdiction</span>
@@ -1047,7 +946,6 @@ function DrtJurisdiction() {
           </div>
         </div>
 
-        {/* Lower amount: ask for the police station to find the tribunal */}
         {amountChoice === 'lt100' && (
           <div className="qa-jur-step">
             <label className="form-label">Jurisdiction</label>
@@ -1068,7 +966,6 @@ function DrtJurisdiction() {
                 Find Tribunal <Icon name="arrow-right" />
               </button>
             </div>
-            {/* Shown when the station isn't in either DRT list */}
             {result === 'notfound' && (
               <p className="qa-empty qa-mt-sm">
                 “{station.trim()}” doesn't match a police station in either DRT jurisdiction list.
@@ -1078,7 +975,6 @@ function DrtJurisdiction() {
           </div>
         )}
 
-        {/* Matching tribunal, with a button to start over */}
         {found && (
           <div className="qa-jur-result">
             <DrtTable
@@ -1094,13 +990,11 @@ function DrtJurisdiction() {
         )}
       </div>
 
-      {/* Full list of tribunals from the gazette notification */}
       <p className="qa-section-header">
         <span>Gazette Notification — Debts Recovery Tribunal Jurisdiction, Delhi</span>
       </p>
       <DrtTable rows={model.rows} />
 
-      {/* Appellate tribunal details */}
       {model.appellate && (
         <>
           <p className="qa-section-header qa-mt-lg">
@@ -1135,9 +1029,7 @@ function DrtJurisdiction() {
   )
 }
 
-// Table of District Consumer Commissions with a maps link for each address
 function ConsumerCommissionTable({ rows, highlightId, showSno = true }) {
-  // Show the rows a page at a time, keeping the highlighted commission visible
   const highlightAt = highlightId ? rows.findIndex(r => r.id === highlightId) + 1 : 0
   const { visible, remaining, showMore } = useSeeMore(rows, rows.length, 25, highlightAt)
 
@@ -1185,7 +1077,6 @@ function ConsumerCommissionTable({ rows, highlightId, showSno = true }) {
   )
 }
 
-// Card for a single commission (state or national) with a maps link
 function ConsumerCommissionCard({ commission }) {
   return (
     <div className="qa-drat-card">
@@ -1209,10 +1100,8 @@ function ConsumerCommissionCard({ commission }) {
   )
 }
 
-// Quick Access: find the right Consumer Commission by claim value and police station
 function ConsumerJurisdiction() {
   const { directory, loading, error, reload } = useConsumerJurisdiction()
-  // Consumer commissions arranged for the consumer view
   const model = useMemo(() => buildConsumerModel(directory), [directory])
   const [pecuniary, setPecuniary] = useSessionState('qa_consumer_pecuniary', null)
   const [station,   setStation]   = useSessionState('qa_consumer_station', '')
@@ -1220,7 +1109,6 @@ function ConsumerJurisdiction() {
 
   const found = result && result !== 'notfound'
 
-  // Up to 1 crore needs a police station. 1 to 10 crore goes to the State commission and above 10 crore to the National commission
   const choosePecuniary = id => {
     setPecuniary(id)
     setStation('')
@@ -1229,13 +1117,11 @@ function ConsumerJurisdiction() {
     else                                          setResult(null)
   }
 
-  // Typing in the station box clears the previous result
   const changeStation = value => {
     setStation(value)
     setResult(null)
   }
 
-  // Look up the district commission for the entered police station
   const submitStation = () => {
     const match = findConsumerCommissionByStation(model, station)
     setResult(match
@@ -1243,12 +1129,10 @@ function ConsumerJurisdiction() {
       : 'notfound')
   }
 
-  // Clear the choice, station and result
   const reset = () => {
     setPecuniary(null); setStation(''); setResult(null)
   }
 
-  // Show loading, error or empty state instead of the finder when there is no data
   const stateView = JurisdictionState({
     directory, loading, error, reload,
     empty: model.isEmpty,
@@ -1258,7 +1142,6 @@ function ConsumerJurisdiction() {
 
   return (
     <div className="qa-jur-flow">
-      {/* Search by claim value and jurisdiction */}
       <div className="qa-jur-search">
         <p className="qa-section-header">
           <span><Icon name="search" /> Search by Pecuniary Jurisdiction &amp; Jurisdiction</span>
@@ -1278,7 +1161,6 @@ function ConsumerJurisdiction() {
           </div>
         </div>
 
-        {/* Lowest limit: ask for the police station to find the district commission */}
         {pecuniary === 'upto1' && (
           <div className="qa-jur-step">
             <label className="form-label">Jurisdiction</label>
@@ -1299,7 +1181,6 @@ function ConsumerJurisdiction() {
                 Find Commission <Icon name="arrow-right" />
               </button>
             </div>
-            {/* Shown when the station isn't in any district commission's area */}
             {result === 'notfound' && (
               <p className="qa-empty qa-mt-sm">
                 “{station.trim()}” doesn't match a police station in any District Commission's jurisdiction.
@@ -1309,7 +1190,6 @@ function ConsumerJurisdiction() {
           </div>
         )}
 
-        {/* Matching commission, with a button to start over */}
         {found && (
           <div className="qa-jur-result">
             {result.commission.kind === 'DISTRICT'
@@ -1322,13 +1202,11 @@ function ConsumerJurisdiction() {
         )}
       </div>
 
-      {/* All district commissions */}
       <p className="qa-section-header">
         <span>District Consumer Disputes Redressal Commissions, Delhi</span>
       </p>
       <ConsumerCommissionTable rows={model.districts} />
 
-      {/* State commission */}
       {model.state && (
         <>
           <p className="qa-section-header qa-mt-lg">
@@ -1338,7 +1216,6 @@ function ConsumerJurisdiction() {
         </>
       )}
 
-      {/* National commission */}
       {model.national && (
         <>
           <p className="qa-section-header qa-mt-lg">
@@ -1351,7 +1228,6 @@ function ConsumerJurisdiction() {
   )
 }
 
-// Quick Access: pick a jurisdiction category. Civil and criminal have no data yet
 function FindJurisdiction() {
   const [category, setCategory] = usePersistedState('qa_jurisdiction_category', 'consumer')
 
@@ -1366,7 +1242,6 @@ function FindJurisdiction() {
   )
 }
 
-// Quick Access cards: id, icon, title and subtitle for each section
 const MENU_ITEMS = [
   { id: 'list',         icon: 'scale',  label: 'Judges List',            subtitle: 'Complete bench directory – all courts' },
   { id: 'successor',    icon: 'bank',   label: 'Successor Courts',       subtitle: 'Court history — court, district, building' },
@@ -1378,10 +1253,8 @@ const MENU_ITEMS = [
   { id: 'links',        icon: 'clip',  label: 'Important Links',        subtitle: 'Court fees, DLSA payments, challans & traffic notices' },
 ]
 
-// Quick Access page: a card for each section, the chosen one opens in a panel below
 export default function QuickAccess() {
   const { judgeLeaveJumpQuery, setJudgeLeaveJumpQuery } = useApp()
-  // The section left open is remembered for this user
   const [active, setActive] = usePersistedState('qa_active', null, v => v === null || MENU_ITEMS.some(m => m.id === v))
   const [judgeQuery, setJudgeQuery] = useState('')
   const selected = MENU_ITEMS.find(m => m.id === active)
@@ -1391,13 +1264,11 @@ export default function QuickAccess() {
     document.querySelector('.qa-panel')?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   }, [active])
 
-  // Open the judges list pre-filled with this judge's name
   const jumpToJudge = name => {
     setJudgeQuery(name)
     setActive('list')
   }
 
-  // When another page asks to jump to a judge, open the list for them and clear the request
   useEffect(() => {
     if (!judgeLeaveJumpQuery) return
     jumpToJudge(judgeLeaveJumpQuery)
@@ -1406,7 +1277,6 @@ export default function QuickAccess() {
 
   return (
     <div>
-      {/* Page title */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Quick Access</h1>
@@ -1414,7 +1284,6 @@ export default function QuickAccess() {
         </div>
       </div>
 
-      {/* Section cards, clicking the open one closes it */}
       <div className="qa-cards">
         {MENU_ITEMS.map(item => (
           <button aria-pressed={!!(active === item.id)} key={item.id}
@@ -1429,12 +1298,11 @@ export default function QuickAccess() {
               <p className="qa-card__label">{item.label}</p>
               <p className="qa-card__sub">{item.subtitle}</p>
             </div>
-            <span className="qa-card__arrow">{active === item.id ? '▲' : '▼'}</span>
+            <span className="qa-card__arrow"><Chevron open={active === item.id} /></span>
           </button>
         ))}
       </div>
 
-      {/* Panel for the open section, with its title and a close button */}
       {active && (
         <div className="qa-panel card">
           <div className="qa-panel__header">
@@ -1445,7 +1313,6 @@ export default function QuickAccess() {
             </div>
             <button type="button" className="qa-close" onClick={() => setActive(null)}><Icon name="close" /></button>
           </div>
-          {/* Content of the open section */}
           <div className="qa-panel__body">
             {active === 'list'       && <JudgesList initialQuery={judgeQuery} jumpName={judgeQuery} />}
             {active === 'successor'  && <SuccessorCourts />}

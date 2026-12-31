@@ -26,6 +26,7 @@ import FileNumbersModal from './FileNumbersModal'
 import PartyDetailsModal from './PartyDetailsModal'
 import { AddPartyTypePrompt, CaseAddModePrompt, ClientSearchPrompt } from './NewCasePrompts'
 import useUnsavedGuard from '../../hooks/useUnsavedGuard'
+import { getErrorMessage } from '../../utils/errorMessages'
 import HearingDateInput from '../common/HearingDateInput'
 import PoliceStationInput from '../common/PoliceStationInput'
 import SuggestInput from '../common/SuggestInput'
@@ -36,13 +37,10 @@ import Req from '../common/Req'
 import Icon from '../common/Icon'
 import ModalPortal from '../../components/common/ModalPortal'
 import ClearableDateInput from '../common/ClearableDateInput'
-// A court no. in the dropdown is identified by building, floor and number, because the same number can be used in several buildings
-const KEY_SEP = '\u0001'
-const roomKey = (building, floor, courtNo) => [building || '', floor || '', courtNo || ''].join(KEY_SEP)
+import { cleanCnr } from '../../utils/text'
+import { KEY_SEP, roomKey } from '../../utils/roomKey'
 
-// FIR number, section and police station inputs for police challan cases
 function ChallanDetails({ form, setForm }) {
-
   return (
     <div className="case-challan">
       <p className="case-challan__title">Police Challan Details</p>
@@ -65,7 +63,6 @@ function ChallanDetails({ form, setForm }) {
           placeholder="e.g. 303(2) BNS"
           maxLength={255}
           value={form.firSection}
-          // Section and Acts & Sections hold the same text in a police challan case: changing one changes the other
           onChange={e => setForm(f => ({ ...f, firSection: e.target.value, actsSections: e.target.value }))}
         />
       </div>
@@ -83,9 +80,7 @@ function ChallanDetails({ form, setForm }) {
   )
 }
 
-// Cheque bounce (NI Act 138) inputs: cheque number and date, memo date, bouncing reason, claim amount and notice date
 function ChequeDetails({ form, setForm }) {
-  // Returns an input handler that updates one field of the case form
   const set = key => e => setForm(f => ({ ...f, [key]: e.target.value }))
 
   return (
@@ -148,25 +143,17 @@ function ChequeDetails({ form, setForm }) {
   )
 }
 
-// Search for and attach one or more clients to the case, or jump to adding a new client.
-// People on our side who are not saved as clients can be added too, and marked as a client later
 function ClientPicker({ ourLabel, allowNonClient }) {
   const { showAddCase, caseClients, removeCaseClient, unmarkCaseClient, newCaseForm, setNewCaseForm, startMarkAsClient } = useApp()
 
-  // Whether the client search window is open
   const [searchOpen, setSearchOpen] = useState(false)
-  // Non-client popup: null when closed, 'new' when adding, or the key of the person being edited
   const [nonClientPopup, setNonClientPopup] = useState(null)
-  // Whether the window asking what to add (client or non-client) is open
   const [chooserOpen, setChooserOpen] = useState(false)
 
-  // Reset when the modal opens or closes
   useEffect(() => { setSearchOpen(false); setNonClientPopup(null); setChooserOpen(false) }, [showAddCase])
 
-  // People on our side who are not saved as clients
   const nonClients = newCaseForm.nonClients
 
-  // Add a new non-client, or save the changes to one. A new one gets the role that fits our side of the case
   function saveNonClient(d) {
     setNewCaseForm(f => ({
       ...f,
@@ -177,7 +164,6 @@ function ClientPicker({ ourLabel, allowNonClient }) {
     setNonClientPopup(null)
   }
 
-  // Take a non-client off the case
   function removeNonClient(key) {
     setNewCaseForm(f => ({
       ...f,
@@ -238,7 +224,6 @@ function ClientPicker({ ourLabel, allowNonClient }) {
         </div>
       )}
 
-      {/* The search bar shows only until the first client or non-client is added; more come through the Add button */}
       {caseClients.length === 0 && nonClients.length === 0 && (
         <button
           type="button"
@@ -249,8 +234,6 @@ function ClientPicker({ ourLabel, allowNonClient }) {
         </button>
       )}
 
-      {/* One Add option; it asks whether to add a client or a non-client. It stays available while the search bar is showing */}
-      {/* Non-clients can be added on either side: whichever side our client is on */}
       {(allowNonClient || caseClients.length > 0) && (
         <div className="client-add-row">
           <button
@@ -289,15 +272,12 @@ function ClientPicker({ ourLabel, allowNonClient }) {
   )
 }
 
-// The opposite parties of the case: one or more, each added and edited in a popup
 function OpponentList({ partyLabel }) {
   const { newCaseForm, setNewCaseForm } = useApp()
 
   const opponents = newCaseForm.opponents
-  // Popup: null when closed, 'new' when adding, or the key of the opponent being edited
   const [popup, setPopup] = useState(null)
 
-  // Add a new opponent, or save the changes to one
   function save(d) {
     setNewCaseForm(f => ({
       ...f,
@@ -308,7 +288,6 @@ function OpponentList({ partyLabel }) {
     setPopup(null)
   }
 
-  // Take an opponent off the case
   function remove(key) {
     setNewCaseForm(f => ({
       ...f,
@@ -364,26 +343,18 @@ function OpponentList({ partyLabel }) {
   )
 }
 
-// Lets long labels like Complainant/Petitioner/Plaintiff wrap after a slash instead of in the middle of a word
 const breakSlashes = text => String(text).replace(/\//g, '/\u200b')
 
-// Which side our client is on, the opposite parties, and the case title built from them
 function PartiesSection() {
   const { newCaseForm, setNewCaseForm, caseClients, changeClientSide, editingCaseId, cases } = useApp()
 
-  // Side our client is on (complainant or accused)
   const side = newCaseForm.clientSide
   const [complainantSide, accusedSide] = PARTY_SIDES
 
-  // A case added by CNR: the title starts as the one eCourts has; client is optional; the opposite parties are filled
-  // from eCourts and can be edited like in a case added by hand
   const byCnr = newCaseForm.addMode === 'CNR'
-  // Client and opposite parties are optional for a case added by CNR and for a case saved without a client
   const optional = (!editingCaseId && byCnr) || (!!editingCaseId && cases.find(c => c.id === editingCaseId)?.clientId == null)
   const courtTitle = byCnr ? cnrCaseTitle(newCaseForm.cnrDetail) : ''
 
-  // Case title: eCourts' title when added by CNR, otherwise composed from the side, our side's names
-  // (clients and non-clients) and the opposite parties
   const autoTitle = courtTitle || composeCaseTitle({
     clientSide: side,
     ourNames: [...caseClients.map(c => c.name), ...newCaseForm.nonClients.map(n => n.name)],
@@ -391,11 +362,9 @@ function PartiesSection() {
     withState: isPoliceChallan(newCaseForm.reliefSought),
   })
 
-  // The title shown in the box: the typed one once edited, otherwise the live composed one
   const edited = !!newCaseForm.titleEdited
   const title = edited ? newCaseForm.title : autoTitle
 
-  // Label of the side the opposite parties are on, and of our side
   const theirLabel = side === SIDE_COMPLAINANT ? accusedSide.label : complainantSide.label
   const ourLabel = side === SIDE_COMPLAINANT ? complainantSide.label : accusedSide.label
 
@@ -489,7 +458,6 @@ function PartiesSection() {
 function FileNumberField({ form, setForm }) {
   const { caseClients, editingCaseId, cases, setCases, addToast } = useApp()
   const [windowOpen, setWindowOpen] = useState(false)
-  // Open cases and the numbers they hold, to tell when a typed number is already taken
   const [holders, setHolders] = useState([])
   const [swapping, setSwapping] = useState(false)
 
@@ -552,11 +520,9 @@ function FileNumberField({ form, setForm }) {
 
   const editingCase = editingCaseId ? cases.find(c => c.id === editingCaseId) : null
   const isClosed = !!editingCase && /^(decided|withdrawn)$/i.test((editingCase.status || '').trim())
-  // A saved, numbered case swaps straight away; a new case (or one with no number yet) swaps when it is saved
   const hasOwnNumber = !!editingCase && editingCase.fileSeq != null
   const canExchange = !isClosed
 
-  // Another open case that holds the number now in the field
   const taken = typedNumber != null && selected === typedNumber
     ? holders.find(h => h.number === typedNumber && h.caseId !== editingCaseId)
     : undefined
@@ -584,7 +550,6 @@ function FileNumberField({ form, setForm }) {
     }
   }
 
-  // The number the held case will move to when this case is saved
   const handOver = hasOwnNumber ? editingCase.fileSeq : (holders.reduce((m, h) => Math.max(m, h.number), 0) + 1)
 
   return (
@@ -652,7 +617,6 @@ function FileNumberField({ form, setForm }) {
   )
 }
 
-// Popup with the full form to add a new case
 export default function AddCaseModal() {
   const { courtNames, highCourts, rows: courtRows } = useCourts()
   const {
@@ -662,13 +626,11 @@ export default function AddCaseModal() {
     remapClientSubTypes,
     handleSaveCase,
     editingCaseId, resetCaseModal,
-    isAssociate, caseClients, caseClientSubTypes,
+    isAssociate, caseClients,
     addToast, currentUser, cases,
   } = useApp()
 
-  // The user's preferred courts (Profile > Court preference), the one with the most cases first
   const preferred = useDefaultCourt()
-  // A new case starts on the preferred court, unless a court is already filled in (or an existing case is being edited)
   const prefilled = useRef(false)
   const autoFilled = useRef(false)
   useEffect(() => {
@@ -680,17 +642,11 @@ export default function AddCaseModal() {
     setNewCaseForm(f => (f.court ? f : { ...f, court: preferred.court, district: preferred.district }))
   }, [showAddCase, editingCaseId, preferred.ready, preferred.court, preferred.district, setNewCaseForm])
 
-  // Court numbers and their judges for the chosen court and district
   const [courtNumbers, setCourtNumbers] = useState([])
-  // True while those are being loaded
   const [judgesLoading, setJudgesLoading] = useState(false)
-  // The case itself keeps no judge, it is read from the court no. whenever it is shown, so a change of judge in
-  // that court room is followed automatically
 
-  // Court and district chosen on the form, used to look up court numbers
   const { court: formCourt, district: formDistrict } = newCaseForm
 
-  // Reload court numbers when the court or district changes; clear them when either is empty
   useEffect(() => {
     if (!showAddCase || !formCourt || !formDistrict) {
       setCourtNumbers([])
@@ -708,9 +664,6 @@ export default function AddCaseModal() {
     return () => { alive = false }
   }, [showAddCase, formCourt, formDistrict])
 
-  // The same court numbers grouped by building. A room the case already holds (an old case, or one the table no longer
-  // lists) stays in the list, under its own building, so the case can still be opened. An old case saved before
-  // buildings were kept gets its building from the table when the number is in only one building
   const caseCourtNoGroups = useMemo(() => {
     const groups = getCourtNosByBuilding(formCourt, formDistrict).map(g => ({ ...g, rooms: [...g.rooms] }))
     const no = (newCaseForm.courtNo || '').trim()
@@ -724,7 +677,6 @@ export default function AddCaseModal() {
     return groups
   }, [courtRows, formCourt, formDistrict, newCaseForm.courtNo, newCaseForm.building, newCaseForm.floor])
 
-  // Old case with a court no. but no building or floor yet: fill them in once the table is known
   useEffect(() => {
     const no = (newCaseForm.courtNo || '').trim()
     if (!no || !formCourt || (newCaseForm.building && newCaseForm.floor)) return
@@ -735,7 +687,6 @@ export default function AddCaseModal() {
     }
   }, [courtRows, formCourt, formDistrict, newCaseForm.courtNo, newCaseForm.building, newCaseForm.floor])
 
-  // Text shown for a court room in the Court No. / Judge field: "Court No." and the number, then the judge(s) sitting in that room
   function roomLabel(g, r) {
     const names = [...new Set(
       judgesForRoom(courtNumbers, { courtNo: r.courtNo, building: g.building, floor: r.floor })
@@ -745,16 +696,13 @@ export default function AddCaseModal() {
     return names.length ? `Court No. ${r.courtNo} — ${names.join(' / ')}` : `Court No. ${r.courtNo}`
   }
 
-  // Popup shown before a new case form: 0 = fresh/old question, 1 = the form itself
   const [stage, setStage] = useState(0)
 
-  // Start from the first question every time the modal is closed
   useEffect(() => { if (!showAddCase) { setStage(0); setScanCnr('') } }, [showAddCase])
 
-  // How the form looked when it was opened, to know whether anything was typed since
   const { fileSeq: _fileSeq, ...formWithoutAutoNumber } = newCaseForm
   const caseSignature = JSON.stringify({
-    form: formWithoutAutoNumber, clients: caseClients.map(c => c.id), subTypes: caseClientSubTypes,
+    form: formWithoutAutoNumber, clients: caseClients.map(c => c.id),
   })
   const caseBaseline = useRef(null)
   useEffect(() => { caseBaseline.current = showAddCase ? caseSignature : null }, [showAddCase, editingCaseId, stage])
@@ -764,41 +712,33 @@ export default function AddCaseModal() {
     if (showAddCase) caseBaseline.current = caseSignature
   }, [caseSignature])
 
-  // Clicking outside never closes the form; the cross asks to save or discard unsaved details
   const { requestClose, dialog, overlayHandlers } = useUnsavedGuard({
     dirty: showAddCase && caseBaseline.current !== null && caseSignature !== caseBaseline.current,
     onSave: handleSaveCase,
     onDiscard: closeModal,
   })
 
-  // Add by CNR: the case was read from eCourts (the advocate typed the CAPTCHA in the prompt) and its details fill the form.
-  // The token ties the form to that lookup, so its hearing history and orders are saved with the case
   function onCnrFetched(detail, token) {
     setNewCaseForm(f => ({ ...f, ...cnrDetailToForm(detail, { advocateName: currentUser?.name }), addMode: 'CNR', lookupToken: token }))
     setStage(1)
   }
 
-  // eCourts could not give the case: the form opens empty (with the CNR typed so far) to be filled by hand
   function onCnrFailed(cnr, message) {
     addToast(`${message || 'Could not fetch the case from eCourts'}. Fill in the case details manually.`, 'error')
     setNewCaseForm(f => ({ ...f, cnrNo: cnr, addMode: 'MANUAL', cnrDetail: null, lookupToken: '' }))
     setStage(1)
   }
 
-  // Opened from the eCourts Search page with the case already read: fill the form with it straight away
   useEffect(() => {
     if (!showAddCase || !fetchedCnr) return
     onCnrFetched(fetchedCnr.detail, fetchedCnr.token)
     setFetchedCnr(null)
   }, [showAddCase, fetchedCnr])
 
-  // A CNR the advocate already has a case for is not fetched again
-  const hasCnr = cnr => (cases || []).some(c => String(c.cnrNo || '').toUpperCase().replace(/[\s-]/g, '') === cnr)
+  const hasCnr = cnr => (cases || []).some(c => cleanCnr(c.cnrNo) === cnr)
 
-  // Nothing to show while the modal is closed
   if (!showAddCase || fetchedCnr) return null
 
-  // Adding a new case: ask how it is added (by CNR or manually) before the form opens
   if (!editingCaseId && stage === 0) {
     return (
       <CaseAddModePrompt
@@ -812,16 +752,11 @@ export default function AddCaseModal() {
     )
   }
 
-  // True when editing an existing case instead of adding one
   const isEditing = !!editingCaseId
-  // A Juvenile Justice Board has no CNR number: the field is not asked and nothing is fetched from eCourts
   const juvenileBoard = isJuvenileBoard(newCaseForm.court)
-  // Relief options depend on the case nature
   const reliefs = reliefOptions(newCaseForm.caseNature)
-  // Case type options depend on the nature and relief
   const caseTypes = caseTypeOptions(newCaseForm.caseNature, newCaseForm.reliefSought)
 
-  // Changing the nature clears the fields that depend on it and remaps client sub types
   function changeNature(caseNature) {
     if (caseNature === newCaseForm.caseNature) return
 
@@ -830,7 +765,6 @@ export default function AddCaseModal() {
     remapClientSubTypes(newCaseForm.clientSide, caseNature)
   }
 
-  // Changing the relief picks the case type if there is only one, and clears police challan fields if they no longer apply
   function changeRelief(reliefSought) {
     setNewCaseForm(f => {
       const types = caseTypeOptions(f.caseNature, reliefSought)
@@ -840,19 +774,16 @@ export default function AddCaseModal() {
         reliefSought,
         caseType: types.length === 1 ? types[0] : '',
         ...(isPoliceChallan(reliefSought)
-          // Section and Acts & Sections are the same text: whichever is empty takes the other's
           ? (f.firSection ? (f.actsSections ? {} : { actsSections: f.firSection }) : { firSection: (f.actsSections || '').slice(0, 1000) })
           : { firNo: '', firSection: '', policeStation: '' }),
       }
     })
   }
 
-  // Changing the court resets the district: the preferred one for that court when the user chose one, else the first
   function changeCourt(court) {
     setNewCaseForm(f => ({ ...f, court, district: preferred.districtOf(court) || getDistricts(court)[0] || '', courtNo: '', building: '', floor: '' }))
   }
 
-  // Close and reset the form
   function closeModal() {
     setShowAddCase(false)
     resetCaseModal()
@@ -1009,7 +940,6 @@ export default function AddCaseModal() {
             </div>
             <div>
               <label className="form-label">Court No. / Judge</label>
-              {/* Court rooms come from the court table for the chosen court and district; each shows the judge sitting there */}
               <Dropdown
                 className="form-input"
                 value={roomKey(newCaseForm.building, newCaseForm.floor, newCaseForm.courtNo)}
@@ -1026,7 +956,6 @@ export default function AddCaseModal() {
                       {roomLabel(g, r)}
                     </option>
                   )
-                  // No building: plain options, no floor. With a building: one group per floor, "Building (Floor)"
                   if (!g.building) return g.rooms.map(opt)
                   const floors = [...new Set(g.rooms.map(r => r.floor))]
                   return floors.map(f => (
@@ -1059,7 +988,7 @@ export default function AddCaseModal() {
             )}
             <div>
               <label className="form-label">Filing Date</label>
-              <ClearableDateInput aria-label="Filing Date" className="form-input" 
+              <ClearableDateInput aria-label="Filing Date" className="form-input"
                 value={newCaseForm.filingDate} onChange={e => setNewCaseForm(f => ({ ...f, filingDate: e.target.value }))} />
             </div>
             <div>
@@ -1079,7 +1008,6 @@ export default function AddCaseModal() {
             </div>
             <div className="form-grid-full">
               <label className="form-label">Acts &amp; Sections</label>
-              {/* In a police challan case this is the same text as the Section above (changing one changes the other), so it is limited to the Section's length */}
               <input className="form-input" placeholder="e.g. Negotiable Instruments Act - Section 138"
                 maxLength={isPoliceChallan(newCaseForm.reliefSought) ? 255 : 1000}
                 value={newCaseForm.actsSections}
@@ -1100,7 +1028,6 @@ export default function AddCaseModal() {
                   <label className="form-label">Nature of Disposal</label>
                   <input aria-label="Nature of Disposal" className="form-input" placeholder="As eCourts gives it" maxLength={255}
                     value={newCaseForm.disposalNature} onChange={e => setNewCaseForm(f => ({ ...f, disposalNature: e.target.value }))} />
-                  {/* One click for the common outcomes of a criminal case */}
                   <div className="outcome-picks" role="group" aria-label="Common outcomes">
                     {DISPOSAL_OUTCOMES.map(value => (
                       <button key={value} type="button"
@@ -1118,8 +1045,6 @@ export default function AddCaseModal() {
             <PartiesSection />
 
             <FileNumberField form={newCaseForm} setForm={setNewCaseForm} />
-            {/* Asked only when a case is added; afterwards it changes through the Next Hearing Update button.
-                When added by CNR the next date is the one eCourts gives */}
             {!isEditing && (
               <div>
                 <label className="form-label">Next Hearing</label>

@@ -4,21 +4,16 @@ import ChatBrief from './ChatBrief'
 import Icon from '../common/Icon'
 import Linkify from '../common/Linkify'
 
-// Patterns for lines that start a bullet or a numbered list item
 const BULLET = /^\s*[-*•]\s+(.*)$/
 const NUMBERED = /^\s*\d+[.)]\s+(.*)$/
 
-// Only web, mail and phone addresses are made clickable (never javascript: or data: addresses)
 const SAFE_HREF = /^(?:https?:\/\/|mailto:|tel:)/i
 
-// Pieces of the assistant's text with their own markup: [label](address) links and **bold**
 const MARKUP = /(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*)/g
 const MD_LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/
 
-// Plain text with every address turned into a link that opens in a new tab
 const links = text => <Linkify text={text} className="chat__link" bare />
 
-// Turns **bold**, [label](address) and plain addresses in the assistant's text into <strong> and links
 function inline(text) {
   return text.split(MARKUP).map((part, i) => {
     const md = part.match(MD_LINK)
@@ -35,12 +30,10 @@ function inline(text) {
   })
 }
 
-// Splits the reply into paragraphs and bullet / numbered lists so it can be rendered nicely
 function blocks(text) {
   const out = []
   let list = null
 
-  // Push the list being built (if any) into the output
   const flush = () => {
     if (list) out.push(list)
     list = null
@@ -49,7 +42,6 @@ function blocks(text) {
   String(text || '').split('\n').forEach(raw => {
     const line = raw.trimEnd()
 
-    // A blank line ends the current list
     if (!line.trim()) {
       flush()
       return
@@ -58,7 +50,6 @@ function blocks(text) {
     const bullet = line.match(BULLET)
     const numbered = line.match(NUMBERED)
 
-    // Start a new list when the type changes (bullets v. numbers), otherwise keep adding items
     if (bullet || numbered) {
       const ordered = !!numbered && !bullet
       if (!list || list.ordered !== ordered) {
@@ -77,7 +68,6 @@ function blocks(text) {
   return out
 }
 
-// Small round icon shown beside a message: a person for the user, a scales icon for the assistant
 function Avatar({ role }) {
   const isUser = role === 'user'
   return (
@@ -134,7 +124,7 @@ function Tools({ content, serverId, rating, onRate }) {
       await copyText(String(content || '').replace(/\*\*/g, ''))
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
-    } catch { /* copying is not available */ }
+    } catch {}
   }
 
   return (

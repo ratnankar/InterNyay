@@ -1,11 +1,3 @@
-// Ad valorem court fee tables of the States / Union Territories, from "Rates of Ad Valorem Fees Leviable on the Institution of Suits"
-// (Court Fees Act, 1870, with the State amendments). Each row is [value up to (₹), fee (₹)]: a claim value pays the fee of the first
-// row whose amount it does not exceed. Above the last row the fee grows by a fixed amount per block of the value (or part of one).
-//
-// Two rows are printed irregularly in the source and use the value the table's own series gives instead:
-//   Delhi & Chandigarh, ₹2,15,000: printed 4,442.60, used 4,442.40.   Uttar Pradesh & Uttarakhand, ₹23,500: printed 2,180.00, used 2,170.00.
-// Court fee rates are amended from time to time, so check the current rate before filing. The admin can edit every row in Admin -> Fee Calculator.
-
 const DELHI = [
   [5, 0.5], [10, 1], [15, 1.5], [20, 2], [25, 2.5], [30, 3], [35, 3.5], [40, 4],
   [45, 4.5], [50, 5], [55, 5.5], [60, 6], [65, 6.5], [70, 7], [75, 7.5], [80, 8],
@@ -106,8 +98,6 @@ const UTTAR_PRADESH = [
   [27000, 2432.5], [27500, 2470], [28000, 2507.5], [28500, 2545], [29000, 2582.5], [30000, 2657.5],
 ]
 
-// A fee scale from a table: one flat-fee band per row, then an open-ended last band that adds stepFee per stepSize (or part of one)
-// above the last row
 const tableScale = (rows, stepSize, stepFee) => ({
   slabs: [
     ...rows.map(([upTo, base]) => ({ upTo, base })),
@@ -115,6 +105,6 @@ const tableScale = (rows, stepSize, stepFee) => ({
   ],
 })
 
-export const DELHI_SCALE         = tableScale(DELHI, 5000, 48.8)      // Rs 48.80 per Rs 5,000 above Rs 4 lakh
-export const HARYANA_SCALE       = tableScale(HARYANA, 5000, 25)      // Rs 25 per Rs 5,000 above Rs 75 lakh
-export const UTTAR_PRADESH_SCALE = tableScale(UTTAR_PRADESH, 500, 37.5) // Rs 37.50 per Rs 500 above Rs 30,000
+export const DELHI_SCALE         = tableScale(DELHI, 5000, 48.8)
+export const HARYANA_SCALE       = tableScale(HARYANA, 5000, 25)
+export const UTTAR_PRADESH_SCALE = tableScale(UTTAR_PRADESH, 500, 37.5)

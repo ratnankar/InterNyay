@@ -5,10 +5,8 @@ import { confirmDialog } from '../../utils/confirmDialog'
 import Icon from '../common/Icon'
 import ModalPortal from '../common/ModalPortal'
 
-// Highest daily limit the server accepts
 const MAX_LIMIT = 200
 
-// '' → null (no limit), a whole number from `min` to MAX_LIMIT → that number, anything else → undefined (not valid)
 function parseLimit(text, min) {
   const t = String(text).trim()
   if (t === '') return null
@@ -17,13 +15,10 @@ function parseLimit(text, min) {
   return n >= min && n <= MAX_LIMIT ? n : undefined
 }
 
-// One number field with Save and Remove buttons. Save is enabled when the number changed and is valid.
-// Remove clears the saved limit and only shows while there is one
 function LimitEditor({ label, hint, value, min, placeholder, onSave, onRemove }) {
   const [text, setText] = useState(value == null ? '' : String(value))
   const [busy, setBusy] = useState(false)
 
-  // Follows the saved value, for example after the server answered
   useEffect(() => { setText(value == null ? '' : String(value)) }, [value])
 
   const parsed = parseLimit(text, min)
@@ -69,9 +64,6 @@ function LimitEditor({ label, hint, value, min, placeholder, onSave, onRemove })
   )
 }
 
-// Edit how many hearings can be listed on one date and on a usual day.
-// A limit never moves hearings that are already listed, it only stops new ones from being added to a full day.
-// 0 on a date makes it a no-hearing date (crossed out on the calendar), and a no-hearing date shows as 0
 export default function HearingLimitModal({ dateStr, onClose }) {
   const {
     cases, hearingLimits, hearingLimitFor, hearingCountsByDate, noHearingDates,
@@ -84,14 +76,12 @@ export default function HearingLimitModal({ dateStr, onClose }) {
   const ownLimit = crossed ? 0 : (hearingLimits.overrides[dateStr] ?? null)
   const usual = hearingLimits.defaultLimit
 
-  // Escape closes the window
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  // 0 crosses the date out; cases already listed on it stay, so confirm first
   async function saveDateLimit(n) {
     if (n === 0 && !crossed) {
       const listed = cases.filter(c => c.nextHearing === dateStr).length

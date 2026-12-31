@@ -6,17 +6,11 @@ import ModalPortal from '../common/ModalPortal'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { enterKey } from '../../utils/enterKey'
 
-// Asks the signed-in admin for their own password before a permanent action (deleting an account).
-//   title, message, confirmLabel  wording of the popup
-//   danger                        red confirm button
-//   onConfirm(password)           async: does the work; throw to show the problem under the field and keep the popup open
-//   onClose()                     close without doing anything (also called after a successful confirm)
 export default function AdminPasswordModal({ title, message, confirmLabel = 'Confirm', danger = true, onConfirm, onClose }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Block closing while the request is running
   function close() {
     if (!busy) onClose()
   }

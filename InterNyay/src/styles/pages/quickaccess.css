@@ -1,4 +1,3 @@
-/* Quick Access: section cards and the panel that opens below them */
 .qa-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.25rem), 1fr));
@@ -99,8 +98,6 @@
   padding: 1.5rem;
   background: var(--color-surface);
 }
-
-/* Rows, avatars, tags and section headers */
 .qa-row {
   display: flex;
   align-items: center;
@@ -169,7 +166,6 @@
   font-size: var(--fs-xs);
   padding: 0.125rem 0.5rem;
   border-radius: 6.188rem;
-  font-weight: 600;
   white-space: nowrap;
 }
 .qa-tag--leave { background: #fee2e2; color: #991b1b; font-size: var(--fs-xs);}
@@ -196,13 +192,7 @@
 }
 .qa-dot--red   { background: #dc2626; }
 .qa-dot--amber { background: #d97706; }
-
-/* Empty message */
 .qa-empty { color: var(--color-text-muted); font-size: var(--fs-sm); padding: 0.5rem 0; }
-
-/* Search box */
-
-/* Tables, links and map location icons */
 .qa-table-wrap { overflow-x: auto; }
 
 .qa-table {
@@ -228,17 +218,11 @@
   transition: opacity 0.15s, transform 0.15s;
 }
 .qa-loc-icon:hover { opacity: 1; transform: scale(1.1); }
-
-/* Court and district filter buttons */
 .qa-filter-row {
   display: flex;
   flex-wrap: wrap;
   margin-bottom: 1rem;
 }
-
-.qa-filter-btn.active     { font-weight: 700; }
-
-/* Court calendar: year buttons and PDF viewer */
 .qa-year-select {
   display: flex;
   flex-wrap: wrap;
@@ -271,7 +255,7 @@
   border: 0.09375rem solid var(--color-gold-border);
   border-radius: var(--border-radius-lg);
   overflow: hidden;
-  overflow: clip; /* clip keeps the rounded corners without breaking the sticky zoom buttons */
+  overflow: clip;
 }
 
 .qa-calendar-viewer__toolbar {
@@ -302,8 +286,6 @@
   border-color: var(--color-gold);
   color: var(--color-navy);
 }
-
-/* Loading skeleton and error state */
 .qa-skeleton-wrap { display: flex; flex-direction: column; gap: 0.5rem; }
 .qa-skeleton-row {
   height: 3.75rem;
@@ -331,13 +313,9 @@
   font-size: var(--fs-xs);
 }
 .qa-retry-btn:hover { color: #fff; }
-
-/* Navy colour variants */
 .qa-dot--navy { background: var(--color-navy); }
 
 .qa-avatar--navy { background: var(--color-navy); color: var(--color-gold); }
-
-/* Police directory: station cards, officer blocks, badges and notes */
 .qa-pd-card {
   margin-bottom: 0.5rem;
   overflow: hidden;
@@ -395,7 +373,6 @@
 
 .qa-pd-badge {
   font-size: var(--fs-sm);
-  font-weight: 700;
   padding: 0.1875rem 0.4375rem;
   border-radius: 0.25rem;
   white-space: nowrap;
@@ -422,7 +399,7 @@
 }
 .qa-pd-line__value { color: var(--color-text-mid); word-break: break-word; min-width: 0; }
 
-.qa-link { color: var(--color-navy); font-weight: 600; text-decoration: underline; text-underline-offset: 0.125rem; }
+.qa-link { color: var(--color-navy); text-decoration: underline; text-underline-offset: 0.125rem; }
 .qa-link:hover { color: var(--color-gold); text-decoration: underline; }
 
 .qa-pd-foot {
@@ -455,8 +432,6 @@
   font-style: italic;
   margin-top: 0.25rem;
 }
-
-/* Stacked and multi-line cell helpers and muted text */
 .qa-cell-stack {
   display: flex;
   flex-direction: column;
@@ -466,8 +441,6 @@
 .qa-cell-multiline { white-space: pre-line; }
 
 .qa-muted { color: var(--color-text-faint); }
-
-/* Judges list: grid and judge cards */
 .judge-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
@@ -559,8 +532,6 @@
   padding-top: var(--space-md);
   border-top: 1px dashed var(--color-gold-border);
 }
-
-/* Hearing links, copy button, chips and PDF bar */
 .qa-copy-btn {
   border: 1px solid var(--color-gold-border);
   background: var(--color-gold-light);
@@ -568,7 +539,6 @@
   border-radius: 62.44rem;
   padding: 0.125rem 0.625rem;
   font-size: var(--fs-xs);
-  font-weight: 600;
   font-family: var(--font-body);
   cursor: pointer;
   white-space: nowrap;
@@ -584,7 +554,6 @@
   display: inline-block;
   padding: 0.125rem 0.5625rem;
   font-size: var(--fs-xs);
-  font-weight: 500;
   background: rgba(10, 22, 40, 0.06);
   color: var(--color-navy);
   border: 1px solid transparent;
@@ -617,8 +586,6 @@
 }
 .qa-pdf-bar__label { font-weight: 600; color: var(--color-navy); margin-right: auto; }
 .qa-pdf-bar__meta  { font-weight: 400; color: var(--color-text-muted); font-size: var(--fs-xs); margin-left: 0.375rem; }
-
-/* Roster cells: link judge, validity and status */
 .qa-linkcell { display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; }
 .qa-linkcell__name { font-size: var(--fs-xs); font-weight: 600; color: var(--color-navy); }
 
@@ -641,8 +608,6 @@
   .judge-grid { grid-template-columns: minmax(0, 1fr); }
   .judge-card__photo { width: 5.25rem; height: 6.625rem; }
 }
-
-/* Judges on leave detail */
 
 .qa-leave-detail__head {
   display: flex;
@@ -683,8 +648,6 @@
   font-size: var(--fs-base);
   color: var(--color-navy);
 }
-
-/* Find Jurisdiction: category buttons, steps, search and results */
 .qa-jur-cats {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
@@ -744,8 +707,6 @@
   .qa-jur-search-row { flex-wrap: wrap; }
   .qa-jur-search-row__input { flex: 1 1 100%; }
 }
-
-/* Appellate tribunal card, highlighted row and spacing helpers */
 .qa-drat-card {
   padding: 0.9rem 1.1rem;
   max-width: 28.75rem;
@@ -761,15 +722,11 @@
 .qa-mt-sm { margin-top: 0.75rem; }
 .qa-mt-md { margin-top: 1rem; }
 .qa-mt-lg { margin-top: 1.5rem; }
-
-/* Quick Access > Police Directory: slightly larger circle around the shield icon */
 .qa-pd-card__head .qa-avatar {
   width: 2.875rem;
   height: 2.875rem;
   font-size: 1.4rem;
 }
-
-/* Judges on Leave: the judge's photo (or the scales icon) in a circle */
 .leave-avatar {
   width: 2.875rem;
   height: 2.875rem;
@@ -824,11 +781,7 @@
 
 .qa-dot--grey { background: var(--color-closed); }
 .qa-section-header--spaced { margin-top: 1.5rem; }
-
-/* Court history popup */
 .court-log__path { margin: 0.125rem 0 0; font-size: var(--fs-xs); font-weight: 400; color: var(--color-text-muted); }
-
-/* Successor courts list */
 .successor { display: flex; flex-direction: column; gap: var(--space-md); }
 .successor__nos { display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); }
 .successor__no {
@@ -847,8 +800,6 @@
 }
 .successor__no:hover { border-color: var(--color-gold); }
 .successor__judge { font-size: var(--fs-xs); color: var(--color-text-muted); }
-
-/* Successor courts: search card (same look as Find Jurisdiction) */
 .successor__filters {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

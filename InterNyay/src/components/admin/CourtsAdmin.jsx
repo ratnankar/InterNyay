@@ -6,7 +6,7 @@ import Dropdown from '../common/Dropdown'
 import CourtNoAdder from './CourtNoAdder'
 import CourtNoMover from './CourtNoMover'
 import CourtRenameModal from './CourtRenameModal'
-import { Head } from '../common/SuccessorCourts'
+import ArchiveHead from '../common/ArchiveHead'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { confirmDialog } from '../../utils/confirmDialog'
 import useSessionState from '../../hooks/useSessionState'
@@ -25,15 +25,10 @@ const NEW_FLOOR = '__new_floor__'
 
 const blank = { court: '', district: '', building: '', newBuilding: '', floor: '', newFloor: '', courtNo: '', highCourt: false }
 
-// Admin: the court table behind every court, district, building and court no. list in the app.
-// Anything can be added at its own level: a court, a district, a building or a court no. A building or a court no. can be
-// added without a district: it waits in the court's "No district" list and is moved into a district later (Move, or when a
-// judge is listed in it with a district chosen).
 export default function CourtsAdmin() {
   const { addToast } = useApp()
   const { rows, loaded, courtNames, highCourts, hierarchy } = useCourts()
   const [level, setLevel] = usePersistedState('admin_courts_level', 'court', LEVELS.map(l => l.id))
-  // The half-filled "Add" form is remembered while moving between admin tabs and pages
   const [form, setForm] = useSessionState('admin_courts_form', blank)
   const [busy, setBusy] = useState(false)
 
@@ -59,7 +54,6 @@ export default function CourtsAdmin() {
     ? (floors.find(f => f.toLowerCase() === typedFloor.toLowerCase()) || typedFloor)
     : form.floor
 
-  // What has to be filled for the chosen level
   function problem() {
     if (level === 'court') return form.court.trim() ? '' : 'Enter the court name'
     if (!form.court) return 'Choose a court'
@@ -107,7 +101,6 @@ export default function CourtsAdmin() {
 
   const existingCourts = courtNames.concat(highCourts)
 
-  // ---- Expandable tree: Court > District > Building (when there is one) > Floor (when there is one) > Court no. ----
   const [open, setOpen] = useSessionState('admin_courts_open', {})
   const toggle = key => setOpen(o => ({ ...o, [key]: !o[key] }))
 
@@ -137,7 +130,6 @@ export default function CourtsAdmin() {
         .map(d => {
           const named = [...d.buildings.values()].filter(b => b.building)
           const none = d.buildings.get('') || { building: '', rowIds: [], nos: [], floors: new Map() }
-          // "No building" is only listed when a court no. or a floor really has no building
           return { ...d, buildings: new Map([...(none.nos.length || none.floors.size ? [['', none]] : []), ...named.map(b => [b.building, b])]) }
         })
       const bucketCount = b => b.nos.length + [...b.floors.values()].reduce((n, f) => n + f.nos.length, 0)
@@ -146,7 +138,6 @@ export default function CourtsAdmin() {
     })
   }, [rows])
 
-  // Removes rows one by one (court numbers before their building), then reloads the table
   async function removeRows(ids, what) {
     if (!await confirmDialog(`Remove ${what}? It is refused if judges, cases, rosters or the police directory still use it.`)) return
     try {
@@ -159,7 +150,6 @@ export default function CourtsAdmin() {
     }
   }
 
-  // Marks or unmarks a court room as a Mahila court: orders are not declared there
   async function toggleMahila(n) {
     try {
       await api.courts.setMahila(n.id, !n.mahilaCourt)
@@ -170,7 +160,6 @@ export default function CourtsAdmin() {
     }
   }
 
-  // Marks or unmarks a whole court as a Juvenile Justice Board: its cases have no CNR and nothing is fetched from eCourts
   async function toggleJuvenile(c) {
     try {
       await api.courts.setJuvenileJusticeBoard(c.court, !c.jjb)
@@ -181,10 +170,8 @@ export default function CourtsAdmin() {
     }
   }
 
-  // Court no. being moved (its id), the mover opens under its chip
   const [moving, setMoving] = useState(null)
 
-  // The tree remembers which branches are open by their names: after a rename the branch (and everything inside it) stays open
   const keepOpenAfterRename = target => newName => {
     const at = { court: 0, district: 1, building: 2, floor: 3 }[target.level]
     const path = [target.court, target.district || '', target.building || '', target.floor || '']
@@ -196,7 +183,6 @@ export default function CourtsAdmin() {
     })))
   }
 
-  // Court, district, building or floor being renamed (see CourtRenameModal)
   const [renaming, setRenaming] = useState(null)
 
   const RenameBtn = ({ target, label }) => (
@@ -211,7 +197,6 @@ export default function CourtsAdmin() {
   function courtNoChips(nos, high) {
     return (
       <div className="courts-chips">
-        {/* Court numbers in sequence: 1, 2, 3 ... 10 (not 1, 10, 2), with letters such as 5A after 5 */}
         {[...nos].sort((a, b) => String(a.courtNo).localeCompare(String(b.courtNo), undefined, { numeric: true, sensitivity: 'base' })).flatMap(n => [
           <div key={n.id} className="courts-chip">
             <div className="courts-chip__main">
@@ -328,7 +313,7 @@ export default function CourtsAdmin() {
           return (
             <section key={cKey} className="archive__year">
               <div className="courts-row courts-row--year">
-                <Head level="year" open={!!open[cKey]} label={c.high ? `${c.court} · High court` : c.jjb ? `${c.court} · Juvenile Justice Board` : c.court}
+                <ArchiveHead level="year" open={!!open[cKey]} label={c.high ? `${c.court} · High court` : c.jjb ? `${c.court} · Juvenile Justice Board` : c.court}
                       count={c.count} onToggle={() => toggle(cKey)} />
                 {!c.high && (
                   <button type="button" className="courts-btn courts-btn--gold courts-row__action"
@@ -342,8 +327,6 @@ export default function CourtsAdmin() {
               {open[cKey] && (
                 <div className="archive__body">
                   {c.districts.length === 0 && <p className="courts-empty">No districts yet.</p>}
-                  {/* Court level: ask for the district (or assign it later) and the court no. It shows only while none of
-                      the districts is open (always for a high court, or a court that has no district yet). */}
                   {(c.high || c.districts.length === 0 || !c.districts.some(d => open[`${cKey}|${d.district}`])) && (
                     <CourtNoAdder court={c.court} askDistrict={!c.high} askBuilding />
                   )}
@@ -352,14 +335,13 @@ export default function CourtsAdmin() {
                     const buildings = [...d.buildings.values()]
                     const bucketList = buildings.map(b => {
                       const bKey = `${dKey}|${b.building}`
-                      // Floors in sequence: basement, ground, 1, 2, 3 ...
                       const floorList = [...b.floors.values()].sort((x, y) => floorRank(x.floor) - floorRank(y.floor) || String(x.floor).localeCompare(String(y.floor), undefined, { numeric: true }))
                       const floorNos = floorList.flatMap(f => f.nos)
                       const total = b.nos.length + floorNos.length
                       return (
                         <div key={bKey} className="archive__day">
                           <div className="courts-row courts-row--day">
-                            <Head level="day" open={!!open[bKey]} label={b.building ? b.building : 'No building'}
+                            <ArchiveHead level="day" open={!!open[bKey]} label={b.building ? b.building : 'No building'}
                                   count={total} onToggle={() => toggle(bKey)} />
                             {b.building && (
                               <RenameBtn label="Rename building" target={{ level: 'building', court: c.court, district: d.district, building: b.building }} />
@@ -377,7 +359,7 @@ export default function CourtsAdmin() {
                                 return (
                                   <div key={fKey} className="archive__day">
                                     <div className="courts-row courts-row--day">
-                                      <Head level="day" open={!!open[fKey]} label={`Floor ${f.floor}`}
+                                      <ArchiveHead level="day" open={!!open[fKey]} label={`Floor ${f.floor}`}
                                             count={f.nos.length} onToggle={() => toggle(fKey)} />
                                       <RenameBtn label="Rename floor" target={{ level: 'floor', court: c.court, district: d.district, building: b.building, floor: f.floor }} />
                                       <RemoveBtn label="Remove floor"
@@ -398,7 +380,6 @@ export default function CourtsAdmin() {
                       )
                     })
 
-                    // A district with no court numbers and no named building
                     const body = buildings.length ? bucketList : [(
                       <div key={`${dKey}|empty`} className="archive__day">
                         <p className="courts-empty">No court numbers yet.</p>
@@ -409,14 +390,13 @@ export default function CourtsAdmin() {
                     return (
                       <div key={dKey} className="archive__month">
                         <div className="courts-row courts-row--month">
-                          <Head level="month" open={!!open[dKey]} label={d.district || 'No district'} count={d.count} onToggle={() => toggle(dKey)} />
+                          <ArchiveHead level="month" open={!!open[dKey]} label={d.district || 'No district'} count={d.count} onToggle={() => toggle(dKey)} />
                           {d.district && <RenameBtn label="Rename district" target={{ level: 'district', court: c.court, district: d.district }} />}
                           {d.rowId && d.district && <RemoveBtn label="Remove district" onClick={() => remove({ id: d.rowId, district: d.district }, 'district')} />}
                         </div>
                         {open[dKey] && (
                           <div className="archive__body">
                             {body}
-                            {/* The district is already known here, so only the building, floor and court no. are asked */}
                             <CourtNoAdder court={c.court} district={d.district} askBuilding />
                           </div>
                         )}

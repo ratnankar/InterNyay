@@ -4,10 +4,8 @@ import { formatDisplayDate } from './dateUtils'
 
 const date = v => (v ? formatDisplayDate(v) : '')
 
-// One shareable line. off: true means it starts unticked (personal details)
 const field = (label, value, off = false) => ({ label, value: value == null ? '' : String(value).trim(), off })
 
-// Details of a case that can be shared (fees are never included)
 export function caseShareFields(c) {
   const { district, court } = caseCourtParts(c)
   return [
@@ -36,7 +34,6 @@ export function caseShareFields(c) {
   ].filter(f => f.value)
 }
 
-// Details of a miscellaneous application that can be shared
 export function miscShareFields(a) {
   return [
     field('Application', a.applicationType),
@@ -49,11 +46,11 @@ export function miscShareFields(a) {
     field('Court No', a.courtNo),
     field('Filing Date', date(a.filingDate)),
     field('Status', [a.status, a.disposalOutcome].filter(Boolean).join(' — ')),
+    field('File No', a.fileNo, true),
     field('Client', a.clientName, true),
   ].filter(f => f.value)
 }
 
-// Sections of the shared message, in order. "Case" / "Application" form the heading
 const SECTIONS = [
   ['📅 Hearing', ['Next Hearing', 'Status', 'Case Stage', 'First Hearing']],
   ['📁 Case details', ['Case No', 'CNR No', 'File No', 'Case Type', 'Filing Date', 'Relief Sought']],
@@ -62,7 +59,6 @@ const SECTIONS = [
   ['📜 FIR and law', ['FIR No', 'FIR Section', 'Police Station', 'Acts and Sections']],
 ]
 
-// The message for the ticked fields. bold: WhatsApp's *bold* marks (email and others get plain text)
 export function shareMessage(fields, { bold = false } = {}) {
   const strong = s => (bold ? `*${s}*` : s)
   const byLabel = new Map(fields.map(f => [f.label, f.value]))
@@ -80,7 +76,6 @@ export function shareMessage(fields, { bold = false } = {}) {
   return blocks.join('\n\n')
 }
 
-// Ticked details are remembered in this browser and used for every later share
 const STORAGE_KEY = 'internyay_share_fields'
 
 export function loadShareChoices() {
@@ -94,5 +89,5 @@ export function loadShareChoices() {
 export function saveShareChoices(choices) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(choices))
-  } catch { /* storage unavailable: the choice lasts only while the window is open */ }
+  } catch {}
 }

@@ -22,7 +22,7 @@ import Icon from '../components/common/Icon'
 import ShareButton from '../components/common/ShareButton'
 import { caseShareFields } from '../utils/shareText'
 import { greetingName } from '../utils/nameUtils'
-// Greeting that depends on the time of day
+import Chevron from '../components/common/Chevron'
 function getGreeting() {
   const hour = new Date().getHours()
   if (hour < 12) return 'Good Morning'
@@ -30,7 +30,6 @@ function getGreeting() {
   return 'Good Evening'
 }
 
-// "Today" or "Tomorrow" when the selected calendar date is today or tomorrow, otherwise an empty text
 function dayWord(date) {
   const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const diffDays = Math.round((startOfDay(date) - startOfDay(new Date())) / 86400000)
@@ -39,10 +38,7 @@ function dayWord(date) {
   return ''
 }
 
-// Greeting, today's date and the notifications bell. Kept in its own memoised component so that hearing and reminder
-// updates elsewhere on the dashboard never re-render or re-measure it
 const DashboardHeader = memo(function DashboardHeader({ userName }) {
-  // Greeting name: first name (with title). When even that does not fit on one line, "Counsel" is shown instead
   const titleRef = useRef(null)
   const [tooLong, setTooLong] = useState(false)
   const [viewWidth, setViewWidth] = useState(() => window.innerWidth)
@@ -52,9 +48,7 @@ const DashboardHeader = memo(function DashboardHeader({ userName }) {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // A new name or screen width starts from the real name again
   useLayoutEffect(() => { setTooLong(false) }, [shownName, viewWidth])
-  // Only when the name, width or fit state changes: if the line is wider than its space, switch to "Counsel"
   useLayoutEffect(() => {
     const el = titleRef.current
     if (el && !tooLong && el.scrollWidth > el.clientWidth + 1) setTooLong(true)
@@ -77,7 +71,6 @@ const DashboardHeader = memo(function DashboardHeader({ userName }) {
   )
 })
 
-// Dashboard: hearings for the selected calendar date, with the calendar and notifications beside them
 export default function Dashboard() {
   const {
     cases, clients, calendarDate, calendarDateKey, todayCases,
@@ -87,12 +80,9 @@ export default function Dashboard() {
     openEditFee, currentUser, dataLoaded,
   } = useApp()
 
-  // The user's courts, most cases first. Hearings at these courts come first, grouped under a court heading
   const myPlaces = useMyCourts()
-  // Misc. applications listed on the selected date: their own cards, with the application's details
   const miscToday = useMiscHearingsOn(calendarDateKey)
   const mediationsToday = useMediationsOn(calendarDateKey)
-  // Cases and misc. applications of the day in one list: grouped by court, each court's cases first, then its applications
   const sortedRows = useMemo(() => {
     const rank = new Map()
     myPlaces.forEach(p => { if (!rank.has(p.court)) rank.set(p.court, rank.size) })
@@ -102,33 +92,27 @@ export default function Dashboard() {
       ...miscToday.map(a => ({ court: a.court || '', miscApp: a })),
       ...mediationsToday.map(m => ({ court: m.court || '', mediation: m })),
     ]
-    // Stable sort: the original order is kept inside each court
     return rows.sort((a, b) => {
       const byCourt = rankOf(a) - rankOf(b)
       return byCourt || a.court.localeCompare(b.court) || (a.caseItem ? 0 : 1) - (b.caseItem ? 0 : 1)
     })
   }, [todayCases, miscToday, mediationsToday, myPlaces])
-  // Court headings only help when the day has hearings at more than one court
   const showCourtHeadings = new Set(sortedRows.map(r => r.court)).size > 1
 
   const hearingTotal = todayCases.length + miscToday.length + mediationsToday.length
 
-  // Judge, cause list number and leave details for each hearing on the selected date
   const [hearingInfo, reloadHearingInfo] = useHearingLeave(calendarDate, todayCases)
 
-  // Scroll the expanded hearing card into view
   useEffect(() => {
     if (expandedHearingCaseId == null) return
     const el = document.getElementById(`hearing-card-${expandedHearingCaseId}`)
     if (el) el.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' })
   }, [expandedHearingCaseId, calendarDateKey])
 
-  // Expand a hearing card, or collapse it if it is already open
   function toggleExpanded(caseId) {
     setExpandedHearingCaseId(expandedHearingCaseId === caseId ? null : caseId)
   }
 
-  // Open the case on the Cases page; stopPropagation keeps the card from toggling
   function openInCases(e, c) {
     e.stopPropagation()
     openCase(c)
@@ -138,13 +122,10 @@ export default function Dashboard() {
     <div>
       <DashboardHeader userName={currentUser?.name} />
 
-      {/* Main column with hearings, side column with calendar and notifications */}
       <div className="dashboard__grid">
         <div className="dashboard__main">
 
-        {/* Hearings for the selected date */}
         <div className="card hearings-panel">
-          {/* Panel title and hearing count */}
           <div className="hearings-panel__header">
             <h2 className="section-title">
               Hearings
@@ -160,7 +141,6 @@ export default function Dashboard() {
             </span>
           </div>
 
-          {/* Empty state, otherwise one card per hearing */}
           {!dataLoaded && hearingTotal === 0 ? (
             <div className="empty-state" role="status">
               <p className="empty-state__desc">Loading hearings…</p>
@@ -173,7 +153,6 @@ export default function Dashboard() {
           ) : null}
 
           {sortedRows.map((row, index) => {
-            // Court heading before the first hearing of each court (cases and applications share them)
             const heading = showCourtHeadings && (index === 0 || sortedRows[index - 1].court !== row.court)
               ? (() => {
                   const courtCount = sortedRows.filter(r => r.court === row.court).length
@@ -187,7 +166,6 @@ export default function Dashboard() {
                 })()
               : null
 
-            // A misc. application sits in its own court, after that court's cases
             if (row.mediation) {
               return (
                 <Fragment key={`mediation-${row.mediation.id}`}>
@@ -207,7 +185,6 @@ export default function Dashboard() {
             }
 
             const c = row.caseItem
-            // Judge and cause list details for this case, and whether its card is expanded
             const info = hearingInfo[c.id]
             const causeListPast = isPastDate(calendarDateKey)
             const causeListNo = info?.causeListNo
@@ -215,22 +192,18 @@ export default function Dashboard() {
             const nature = caseNatureOf(c)
             const expanded = expandedHearingCaseId === c.id
 
-            // Whether this date is the case's next hearing and whether reminders are on
             const scheduled = c.nextHearing === calendarDateKey
             const remindersOn = caseRemindersOn(c)
             const hasReminderNumber = caseHasReminderNumber(c)
 
-            // Badge showing the nature of the case
             const natureBadge = nature ? <span className="badge badge--nature">{nature}</span> : null
 
-            // 'Heard' tag for cases heard on this date but since listed for another date
             const heardTag = !scheduled && (
               <span className="hearing-row__past" title="Heard on this date; the case has since been listed for another day">
                 Heard
               </span>
             )
 
-            // WhatsApp reminder toggle and Remind button, for scheduled hearings of open cases
             const reminderControls = scheduled && !isPastDate(calendarDateKey) && !isClosedCase(c) && (
               <>
                 <button
@@ -272,7 +245,6 @@ export default function Dashboard() {
               {courtHeading}
               <div id={`hearing-card-${c.id}`} className={`hearing-card${expanded ? ' hearing-card--expanded' : ''}`}>
 
-                {/* Collapsed row: accent bar, title, badges, court details and reminder controls */}
                 <div className="hearing-row" onClick={() => toggleExpanded(c.id)}>
                   <div className="hearing-row__bar" style={{ background: caseAccentColor(c) }} />
 
@@ -280,7 +252,7 @@ export default function Dashboard() {
                     <div className="hearing-row__heading">
                       <p className="hearing-row__title" role="button" tabIndex={0} aria-expanded={expanded}
                         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleExpanded(c.id) } }}>
-                        <span className="hearing-row__caret">{expanded ? '▾' : '▸'}</span>
+                        <span className="hearing-row__caret"><Chevron open={expanded} dir="right" /></span>
                         {c.title}
                       </p>
                       {natureBadge}
@@ -289,7 +261,6 @@ export default function Dashboard() {
                       )}
                     </div>
 
-                    {/* Court, file and cause list details, shown only when the card is collapsed */}
                     {!expanded && (
                       <>
                         {c.court && !showCourtHeadings && (
@@ -329,13 +300,12 @@ export default function Dashboard() {
                         )}
                         {!isPastDate(calendarDateKey) && (info?.vcLink || c.vcLink) && (
                           <p className="hearing-row__vc">
-                            VC Link: <HearingLink href={info?.vcLink || c.vcLink} />
+                            <span className="hearing-row__vc-label">VC Link:</span> <HearingLink href={info?.vcLink || c.vcLink} />
                           </p>
                         )}
                       </>
                     )}
 
-                    {/* Warning when the judge is on leave, with dates and reason */}
                     {info?.onLeave && (
                       <p className="hearing-row__leave">
                         <Icon name="warning" /> Judge is on leave
@@ -345,7 +315,6 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  {/* Heard tag, reminder buttons and Share */}
                   <div className="hearing-row__side" data-no-compact>
                     {heardTag}
                     {reminderControls}
@@ -353,7 +322,6 @@ export default function Dashboard() {
                   </div>
                 </div>
 
-                {/* Expanded details: case fields, hearing history and fee and open buttons */}
                 {expanded && (
                   <div className="hearing-card__detail">
                     <CaseFields
@@ -369,7 +337,6 @@ export default function Dashboard() {
 
                     <CaseHearings caseItem={c} dashboard />
 
-                    {/* Fee button (not for closed cases unless stagewise) and Open in Cases button */}
                     <div className="hearing-card__footer">
                       {(!isClosedCase(c) || c.feeType === 'STAGEWISE') && (
                       <button type="button"
@@ -406,7 +373,6 @@ export default function Dashboard() {
 
         </div>
 
-        {/* Calendar and notifications */}
         <div className="dashboard__side">
           <Calendar />
           <Notifications />

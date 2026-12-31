@@ -12,34 +12,29 @@ import { isDisposed } from './miscUtils'
 import MiscHearingUpdate from './MiscHearingUpdate'
 import Linkify from '../common/Linkify'
 import { beginOrderTask, endOrderTask, usePendingOrders } from '../../utils/pendingOrders'
+import Chevron from '../common/Chevron'
 
-// Hearing history of one misc. application: opens and closes, holds the "next hearing date" with its Update button
-// (while the application is pending), and lets each date be edited or deleted
-export default function MiscHearingPanel({ app, onChange, defaultOpen = false }) {
+export default function MiscHearingPanel({ app, onChange }) {
   const { addToast, bumpHearings, handleViewDocument } = useApp()
   const pendingOrders = usePendingOrders()
 
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState('')
   const [draftNote, setDraftNote] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [refreshingNow, setRefreshing] = useState(false)
-  // Also true while the server still reads the case from eCourts after a page refresh or a switch to another screen
   const refreshRunning = useBusyPath(`/cases/${app.caseId}/refresh-hearing`)
   const refreshing = refreshingNow || refreshRunning
   useBusyTick()
 
   const pending = !isDisposed(app)
   const portal = !!app.portalSynced
-  // An application read from eCourts keeps its next date on the case, apart from the past hearings: it is listed first, with the
-  // "Next" mark, like the next date of the other applications (which is in their own history)
   const history = app.hearings || []
   const rows = portal && app.hearingDate && !history.some(h => h.date === app.hearingDate)
     ? [{ id: 'next', date: app.hearingDate, note: '' }, ...history]
     : history
 
-  // Hands the changed application to the page and refreshes the counts and the dashboard
   function applied(updated) {
     onChange?.(updated)
     bumpHearings(app.caseId)
@@ -74,7 +69,6 @@ export default function MiscHearingPanel({ app, onChange, defaultOpen = false })
     }
   }
 
-  // The "Get order" button: an order is only downloaded from eCourts when asked for
   async function getOrder(h) {
     if (!beginOrderTask(h.id)) return
     try {
@@ -106,7 +100,6 @@ export default function MiscHearingPanel({ app, onChange, defaultOpen = false })
     }
   }
 
-  // Refresh from eCourts: the symbol alone, next to the next hearing date it refreshes (it spins while eCourts is being read)
   const refreshButton = (
     <button type="button" className="btn-outline btn-outline--sm hearing-history__refresh-btn" disabled={refreshing} onClick={refresh}
       title="Read the next hearing date, history and status from eCourts again" aria-label={refreshing ? 'Refreshing…' : 'Refresh from eCourts'}>
@@ -116,10 +109,9 @@ export default function MiscHearingPanel({ app, onChange, defaultOpen = false })
 
   return (
     <div className="hearing-history" onClick={e => e.stopPropagation()}>
-      {/* Same header as a case's Hearing History: the toggle on the left, Next Hearing and Update on the right */}
       <div className="hearing-history__header">
         <button type="button" className="hearing-history__toggle" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-          <span className={`hearing-history__caret${open ? ' hearing-history__caret--open' : ''}`}>▸</span>
+          <span className={`hearing-history__caret${open ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
           Hearing History{rows.length > 0 ? ` (${rows.length})` : ''}
         </button>
         <div className="hearing-history__actions">

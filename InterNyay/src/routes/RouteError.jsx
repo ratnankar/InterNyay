@@ -3,9 +3,6 @@ import { isRouteErrorResponse, useRouteError } from 'react-router-dom'
 import { isChunkError, reloadOnce } from '../utils/chunkError'
 import ErrorPage from '../components/common/ErrorPage'
 
-// Last-resort screen when something throws while a page is drawing (also used for a 404 raised by the router).
-// It replaces the whole app, so it uses plain links and no app state.
-// Short, plain-text cause for the "Technical details" fold (never the full stack trace)
 function describe(error) {
   const text = error?.statusText || error?.message || (typeof error === 'string' ? error : '')
   return text ? String(text).slice(0, 400) : undefined
@@ -17,10 +14,8 @@ export default function RouteError() {
   const notFound = status === 404
   const outdated = isChunkError(error)
 
-  // A page file that did not download is fixed by loading the newest version, so do that once without asking
   useEffect(() => { if (outdated) reloadOnce() }, [outdated])
 
-  // Keep the real cause in the browser console for whoever debugs it
   if (!notFound && typeof console !== 'undefined') console.error(error)
 
   return (

@@ -1,7 +1,3 @@
-// Runs after `vite build` (see the "build" script in package.json): puts the landing page's HTML into dist/index.html.
-//
-// It is an extra, never a requirement: if anything here fails, the normal build in dist/ is left untouched and the build still succeeds
-// (the site then works exactly as before, only search engines that skip JavaScript see less).
 import { build } from 'vite'
 import { readFile, writeFile, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -18,7 +14,6 @@ async function main() {
   const html = await readFile(indexFile, 'utf8')
   if (!html.includes(MARK)) throw new Error('dist/index.html has no empty root element (already pre-rendered?)')
 
-  // Build the server entry (react-dom/server and react stay external, Node loads them from node_modules)
   await build({
     logLevel: 'warn',
     build: {

@@ -5,6 +5,7 @@ import { caseClientEntries } from '../../utils/caseClients'
 import { nonClientsOf, opponentsOf, partySubText } from '../../utils/caseParties'
 
 import Icon from './Icon'
+import Chevron from './Chevron'
 
 const sideLabel = side => PARTY_SIDES.find(s => s.value === side)?.label || ''
 
@@ -25,7 +26,7 @@ function PartySection({ label, summary, open, onToggle, children }) {
           <p className="exp-card__primary">{label}</p>
           <p className="exp-card__secondary">{summary}</p>
         </div>
-        <span className="exp-card__arrow">{open ? '▲' : '▼'}</span>
+        <span className="exp-card__arrow"><Chevron open={open} /></span>
       </button>
       {open && <div className="exp-card__body">{children}</div>}
     </div>

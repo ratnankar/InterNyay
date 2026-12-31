@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useLayoutEffect, useState } from 'react'
 
-// How many columns a CSS grid currently has (auto-fill grids change with the screen width).
-// Use: const [columns, gridRef] = useGridColumns(); <div className="..-grid" ref={gridRef}>
-// Pass columns to useSeeMore so every "See more" step ends on a full row.
 export default function useGridColumns() {
   const [el, setEl] = useState(null)
   const [columns, setColumns] = useState(1)
   const gridRef = useCallback(node => setEl(node), [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!el) return undefined
     const count = () => {
       const tracks = getComputedStyle(el).gridTemplateColumns

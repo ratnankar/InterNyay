@@ -1,4 +1,3 @@
-/* Admin console: header, tabs and count cards */
 .admin__header-actions { display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap; justify-content: flex-end; }
 .admin__header {
   display: flex;
@@ -24,7 +23,6 @@
   font-family: var(--font-body);
   cursor: pointer;
   border-bottom: 0.125rem solid transparent;
-  margin-bottom: -1px;
 }
 
 .admin__tab:hover { color: var(--color-navy); }
@@ -48,21 +46,15 @@
   font-size: var(--fs-2xl);
   margin-top: 0.375rem;
 }
-
-/* Analytics section */
 .admin-section-title {
   margin: var(--space-xl, 1.75rem) 0 var(--space-md);
   font-size: var(--fs-md);
 }
-
-/* Analytics grid */
 .admin-analytics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr));
   gap: var(--space-lg);
 }
-
-/* Chart card */
 .admin-chart { padding: 1rem 1.25rem; }
 
 .admin-chart__title {
@@ -70,8 +62,6 @@
 }
 
 .admin-chart__empty { font-size: var(--fs-base); color: var(--color-text-muted); }
-
-/* Horizontal bar chart */
 .admin-bar {
   display: grid;
   grid-template-columns: minmax(6.875rem, 40%) minmax(0, 1fr) 2.25rem;
@@ -102,9 +92,7 @@
   background: var(--color-navy);
 }
 
-.admin-bar__count { text-align: right; font-weight: 600; color: var(--color-navy); }
-
-/* Monthly bar chart */
+.admin-bar__count { text-align: right; color: var(--color-navy); }
 .admin-months {
   display: flex;
   align-items: flex-end;
@@ -170,8 +158,6 @@
 }
 .admin-months__dot--cases   { background: var(--color-navy); }
 .admin-months__dot--clients { background: var(--color-gold); }
-
-/* Toolbar, tables, status pills and edit form */
 .admin__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -179,10 +165,6 @@
 }
 
 .admin__toolbar .form-input { max-width: 16.25rem; }
-
-/* A date field (ClearableDateInput) in a toolbar. Its .date-clear wrapper is width:100% everywhere else, which here
-   took a whole row: the buttons dropped underneath and the × sat at the far right edge. Give the wrapper the field's
-   own width so the field, its × and the buttons share one row, and the × stays inside the field. */
 .admin__toolbar > .date-clear { flex: 0 1 16.25rem; width: auto; max-width: 16.25rem; }
 
 .admin__count {
@@ -210,8 +192,6 @@
   justify-content: flex-end;
   white-space: nowrap;
 }
-
-/* On a table cell keep the real table-cell display (flex on a <td> breaks the row background and border) */
 td.admin__actions {
   display: table-cell;
   text-align: right;
@@ -219,7 +199,6 @@ td.admin__actions {
 td.admin__actions > * + * { margin-left: 0.375rem; }
 
 .admin__pill {
-  font-weight: 600;
   letter-spacing: 0.04em;
   background: var(--color-surface-2);
   color: var(--color-text-mid);
@@ -248,8 +227,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   color: var(--color-text-muted);
   margin-top: 0.25rem;
 }
-
-/* Input error state */
 .form-input--error {
   border-color: #c62828 !important;
 }
@@ -258,8 +235,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   .admin__form { grid-template-columns: minmax(0, 1fr); }
   .admin__toolbar .form-input { max-width: none; flex: 1 1 100%; }
 }
-
-/* Full width form field */
 .admin__form-group--full { grid-column: 1 / -1; }
 
 .admin__photo {
@@ -307,8 +282,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 }
 
 .admin__pill--inline { margin-left: 0.5rem; }
-
-/* Wide modal and picker (search and select with chips) */
 .modal--wide { max-width: 47.5rem; }
 
 .admin__form .picker,
@@ -342,8 +315,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 }
 
 .picker__field { position: relative; }
-
-/* Placement (fixed position, width, edges, z-index) is set by FloatingList, so only the look and the max height live here */
 .picker__list {
   max-height: 16.25rem;
   overflow-y: auto;
@@ -394,8 +365,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .picker__option-sub { display: block; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .picker__scope { margin-top: 0.375rem; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .picker__empty { padding: 0.625rem 0.75rem; font-size: var(--fs-xs); color: var(--color-text-muted); }
-
-/* Custom dropdown */
 .dropdown { position: relative; }
 .dropdown__input {
   width: 100%;
@@ -403,7 +372,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   padding-right: 1.875rem;
   caret-color: transparent;
 }
-/* Only searchable fields show a typing cursor */
 .dropdown__input[aria-autocomplete]:focus { caret-color: auto; }
 .dropdown--disabled .dropdown__input { opacity: 0.6; }
 .dropdown__chevron {
@@ -415,7 +383,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   pointer-events: none;
 }
 .dropdown__list { max-height: 15rem; }
-/* Touch screens: search row pinned to the top of the list */
 .dropdown__search {
   position: sticky;
   top: 0;
@@ -443,17 +410,12 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .dropdown__group-label {
   padding: 0.375rem 0.75rem 0.25rem;
   font-size: var(--fs-sm);
-  font-weight: 600;
   color: var(--color-text-muted);
   background: var(--color-surface-alt);
 }
-
-/* Date list rows */
 .date-list__rows { display: flex; flex-direction: column; gap: 0.5rem; }
 .date-list__row  { display: flex; gap: 0.5rem; align-items: center; }
 .date-list__row .form-input { max-width: 13.75rem; }
-
-/* Validity date fields */
 .validity-fields {
   grid-column: 1 / -1;
   display: grid;
@@ -467,11 +429,7 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 }
 .validity-fields .admin__check { grid-column: 1 / -1; margin-top: 0; }
 .validity-fields .admin__hint  { grid-column: 1 / -1; margin-top: 0; }
-
-/* Judge grid */
 .admin-judge-grid { margin-top: var(--space-lg); }
-
-/* District PDF uploads */
 .district-pdfs {
   background: var(--color-surface);
   border: var(--border-default);
@@ -517,8 +475,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 @media (max-width: 700px) {
   .validity-fields { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* Input shown below a dropdown */
 .admin__follow-input { margin-top: 0.5rem; }
 
 .admin__related,
@@ -559,7 +515,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   flex-direction: column;
   gap: 0.75rem;
 }
-/* One group of related buttons. Groups are set apart from each other by a line */
 .admin__account-group {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -570,7 +525,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   border-top: 1px solid var(--color-gold-border);
   padding-top: 0.75rem;
 }
-/* Account list rows open the profile when clicked */
 .admin__row--open { cursor: pointer; }
 .admin__row--open:hover, .admin__row--open:focus-visible { background: var(--color-surface-2); outline: none; }
 .admin__account-actions .btn-outline {
@@ -587,21 +541,16 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .admin__subtabs {
   margin-bottom: var(--space-xl);
 }
-
-/* Contact Messages: sub tabs on the left, Refresh button on the right of the same row */
 .contact-subbar {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   gap: var(--space-md); margin-bottom: var(--space-xl);
 }
 .contact-subbar .admin__subtabs.admin__subtabs { margin-bottom: 0; }
 .contact-subbar__refresh { margin-left: auto; justify-content: center; white-space: nowrap; }
-
-/* Rounded pills: white with a gold edge, the open one is filled with the same gold as the main tabs */
 .admin__subtab {
   background: var(--color-surface);
   font-family: var(--font-body);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .admin__subtab:hover { border-color: var(--color-gold); color: var(--color-navy); background: var(--color-gold-light); }
 
@@ -612,8 +561,8 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   box-shadow: 0 0.125rem 0.5rem rgba(201, 168, 76, 0.35);
 }
 
-.admin__subtabs .admin__subtab { padding: 0.4375rem 0.875rem; gap: 0.375rem; border-radius: 0.5625rem; font-size: 0.875rem; font-weight: 600; }
-.admin__subtabs .admin__subtab--active { font-weight: 700; box-shadow: 0 1px 0.25rem rgba(201, 168, 76, 0.3); }
+.admin__subtabs .admin__subtab { padding: 0.4375rem 0.875rem; gap: 0.375rem; border-radius: 0.5625rem; font-size: var(--fs-base); }
+.admin__subtabs .admin__subtab--active { box-shadow: 0 1px 0.25rem rgba(201, 168, 76, 0.3); }
 
 .admin__subfield-label { margin-top: var(--space-sm); }
 
@@ -642,8 +591,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .court-history-editor__range { color: var(--color-text-muted); flex: 1; min-width: 0; }
 .court-history-editor__actions { display: flex; gap: 0.375rem; }
 .court-history-editor__empty { font-size: var(--fs-sm); color: var(--color-text-faint); }
-
-/* Expandable header: chevron, title, current court number and period count */
 .court-history-editor__box { border: var(--border-default); border-radius: var(--border-radius-md); padding: 0; background: var(--color-surface); }
 .court-history-editor__toggle {
   display: flex;
@@ -660,13 +607,11 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 }
 .court-history-editor__toggle:hover { background: var(--color-surface-2); }
 .court-history-editor__title { font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }
-.court-history-editor__summary { flex: 1; font-size: var(--fs-sm); font-weight: 600; }
+.court-history-editor__summary { flex: 1; font-size: var(--fs-sm); }
 .court-history-editor__toggle .archive__count { margin-left: auto; }
 .court-history-editor__body { padding: var(--space-xs) var(--space-md) var(--space-md); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
 .court-history-editor__body .court-history-editor { align-self: stretch; margin-bottom: 0; }
 .court-history-editor__body .admin__hint { margin: 0; }
-
-/* Add / edit form: three equal columns, so Court, District, Building and Court number, From, Till line up; buttons sit on their own row at the right */
 .court-history-editor__form {
   align-self: stretch;
   display: grid;
@@ -686,8 +631,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 }
 
 .admin__row--muted { opacity: 0.55; }
-
-/* Admin > Courts: add panel and expandable court tree */
 .courts-add {
   background: var(--color-surface);
   border: var(--border-default);
@@ -706,15 +649,11 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .courts-add .admin__toolbar { align-items: center; }
 .courts-add .admin__toolbar .dropdown { flex: 1 1 12.5rem; max-width: 16.25rem; min-width: 0; }
 .courts-add .admin__toolbar .dropdown .form-input { max-width: none; }
-
-/* one header line: the expand button fills the row, the action sits at the right edge */
 .courts-row { display: flex; align-items: center; min-height: 3rem; }
 .courts-row > .archive__head { flex: 1 1 auto; min-width: 0; width: auto; }
-/* hover/background belong to the whole row, so the Remove button area matches the header */
 .courts-row > .archive__head,
 .courts-row > .archive__head:hover { background: transparent; }
 .courts-row:hover { background: var(--color-surface-2); }
-/* Court header: same soft neutral tone as the rest of the app, no strong gold band */
 .courts-row--year { background: var(--color-surface-alt); }
 .courts-row--year:hover { background: var(--color-surface-2); }
 .courts-tree .archive__year { border-color: var(--color-gold-border); }
@@ -788,7 +727,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   .courts-chip { flex-wrap: wrap; }
   .courts-mover__fields .form-input { flex: 1 1 100%; }
 }
-/* Add / edit court number period popup: the judge field spans the full width above the grid */
 .court-period-form { margin-top: var(--space-md); }
 .court-period-form__full { grid-column: 1 / -1; }
 .court-period-form__judge { margin: 0; font-weight: 600; color: var(--color-navy); }
@@ -826,17 +764,12 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   padding: 0.75rem;
   overflow-y: auto;
 }
-
-/* "Mahila court" tag on a court no. in the Courts admin */
 .courts-chip__tag {
-  font-weight: 600;
   background: var(--color-gold-light);
   border: 1px solid var(--color-gold);
   color: var(--color-navy);
   white-space: nowrap;
 }
-
-/* Dropdown Options tab */
 .options-admin__lists { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
 .options-admin__list {
   padding: 0.4375rem 0.875rem; border: var(--border-default); border-radius: 62.44rem; background: var(--color-surface);
@@ -857,8 +790,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .options-admin__tag--hidden { background: var(--color-gold-light); color: var(--color-pending); }
 .options-admin__add { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 .options-admin__add .form-input { flex: 1; }
-
-/* Case types open directly under their relief. Every row uses the same button columns, so everything lines up. */
 .options-admin__item { display: block; }
 .options-admin__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; min-height: 3.25rem; padding: 0.375rem 0; }
 .options-admin__name { min-width: 0; flex: none; }
@@ -877,9 +808,8 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .options-admin__actions .options-admin__toggle[aria-expanded="true"] { background: var(--color-gold-light); border-color: var(--color-gold); color: var(--color-navy); }
 .options-admin__count {
   flex: none; min-width: 1.375rem; padding: 1px 0.5rem; border-radius: 62.44rem; text-align: center;
-  background: var(--color-gold-light); color: var(--color-navy); font-size: var(--fs-xs); font-weight: 600;
+  background: var(--color-gold-light); color: var(--color-navy); font-size: var(--fs-xs);
 }
-/* An open relief and its case types read as one card */
 .options-admin__item--open { margin: 0.5rem 0 0.75rem; border: 1px solid #e4d7a8; overflow: hidden; background: var(--color-surface); }
 .options-admin__item--open > .options-admin__row { padding: 0.5rem 0.75rem; border-bottom: 1px solid #e4d7a8; }
 .options-admin__nested { margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--color-surface); }
@@ -895,19 +825,15 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .options-admin__nested .options-admin__name > span:first-child::before {
   content: counter(ct); display: inline-block; min-width: 1.375rem; margin-right: 0.625rem; color: var(--color-text-faint); font-size: var(--fs-xs);
 }
-/* Case types use one line of small icon buttons instead of five text buttons */
 .options-admin__actions--compact { grid-template-columns: repeat(5, 2.125rem); gap: 0.25rem; }
-.options-admin__actions--compact .btn-outline, .options-admin__actions--compact .btn-gold { padding: 0; font-size: 0.9375rem; font-weight: 600; }
+.options-admin__actions--compact .btn-outline, .options-admin__actions--compact .btn-gold { padding: 0; font-size: 0.9375rem; }
 .options-admin__nested .options-admin__name > span:first-child { display: flex; align-items: baseline; }
 .options-admin__nested .options-admin__name > span:first-child::before { flex: none; }
-/* Quiet buttons inside the open list so the case type names, not the controls, are what you read */
 .options-admin__nested .btn-outline { border-color: transparent; background: transparent; }
 .options-admin__nested .btn-outline:hover:not(:disabled) { border-color: #dde4ee; background: var(--color-surface); }
 .options-admin__nested .options-admin__add { margin: 0; padding: 0.75rem 1rem; background: var(--color-surface-alt); }
 .options-admin__add .btn-gold { height: var(--ctl-h); padding: 0 1.125rem; white-space: nowrap; }
 @media (max-width: 640px) {
-  /* Dropdown Options chips: gaps only (their size is set in responsive/alignment.css) */
-  .options-admin__lists { gap: 0.375rem; margin: 0.5rem 0; }
   .options-admin__panel { padding: 0.75rem; }
   .options-admin__row { grid-template-columns: minmax(0, 1fr); row-gap: 0.5rem; padding: 0.625rem 0; }
   .options-admin__actions, .options-admin__actions--toggle { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -920,19 +846,16 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   .options-admin__subheading { padding: 0.625rem; }
   .options-admin__nested .btn-outline { border-color: #dde4ee; }
   .options-admin__nested .options-admin__row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.5rem; align-items: center; }
-  .options-admin__nested .options-admin__actions--compact { grid-template-columns: repeat(5, 2rem); gap: 0.1875rem; }
+  .options-admin__nested .options-admin__actions--compact { grid-template-columns: repeat(5, 2rem); }
   .options-admin__nested .options-admin__name > span:first-child::before { display: none; }
 }
 .options-admin__panel > .admin__hint { margin: 0 0 0.75rem; }
-/* Overview: the "Needs attention" list */
 .admin-attention { display: flex; flex-direction: column; gap: 0.625rem; margin-bottom: var(--space-lg); padding: 1rem 1.25rem; border-left: 0.1875rem solid var(--color-gold); }
 .admin-attention .admin-chart__title { margin: 0; }
 .admin-attention__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
 .admin-attention__list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
   font-size: var(--fs-sm); color: var(--color-text-mid); }
 .admin-attention__list li + li { padding-top: 0.5rem; border-top: var(--border-default); }
-
-/* Login Activity tab */
 .loginlog__summary { display: flex; flex-wrap: wrap; gap: var(--space-lg); margin-bottom: var(--space-md); font-size: var(--fs-sm); color: var(--color-text-mid); }
 .loginlog__summary strong { font-size: var(--fs-lg); color: var(--color-text); margin-right: 0.25rem; }
 .loginlog__summary .loginlog__failed strong { color: var(--color-critical); }
@@ -941,8 +864,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .loginlog__pill--logout       { background: var(--color-surface-2); color: var(--color-text-mid); }
 .loginlog__pager { display: flex; align-items: center; justify-content: center; gap: var(--space-md); margin-top: var(--space-lg); font-size: var(--fs-sm); color: var(--color-text-mid); }
 .loginlog__note { margin-top: var(--space-md); font-size: var(--fs-xs); color: var(--color-text-muted); }
-
-/* Judges List: judge tags (holds more than one court, released) and the change judge dialog */
 .judge-card__tags { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
 .judge-card__note { font-size: var(--fs-xs); color: var(--color-text-muted); line-height: 1.5; }
 .qa-tag--multi { background: #dbeafe; color: #1e40af; }
@@ -960,9 +881,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .change-judge__result { margin-top: 0.75rem; padding: 0.625rem 0.75rem; border-radius: 0.625rem; background: var(--color-surface-2); font-size: var(--fs-sm, 0.9rem); line-height: 1.5; }
 .change-judge__result p { margin: 0 0 0.25rem; }
 .change-judge__result p:last-child { margin: 0; }
-
-/* ---------- Add / change judge: aligned form ---------- */
-/* New judge: name, then photo with its file picker on one centred row, all full width */
 .judge-new { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; min-width: 0; }
 .judge-new .form-group { margin: 0; min-width: 0; }
 .judge-new .admin__photo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.875rem; width: 100%; }
@@ -970,55 +888,36 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .judge-new .admin__photo-actions .form-input { width: 100%; min-width: 0; box-sizing: border-box; }
 .judge-new .admin__photo-actions .btn-outline { align-self: flex-start; }
 .judge-new .admin__hint { margin: 0; }
-
-/* Photo preview: same size and radius wherever it appears */
 .admin__photo-preview { width: 5.25rem; height: 6.562rem; box-sizing: border-box; }
-
-/* Main tab / sub tab sizes live in hierarchy.css (the one place for the size scale) */
 .change-judge__tabs { align-items: center; flex-wrap: wrap; gap: 0.375rem; }
 .change-judge__tabs button.btn-gold,
 .change-judge__tabs button.btn-outline {
-  min-height: 2rem; padding: 0.3125rem 0.875rem; font-size: 0.8125rem; line-height: 1.2; font-weight: 600;
+  min-height: 2rem; padding: 0.3125rem 0.875rem; font-size: var(--fs-sm); line-height: 1.2;
 }
-
-/* Login log popup: wide enough to show every column without sideways scrolling */
 .modal.modal--loglist { width: min(77.5rem, 96vw); max-width: 96vw; }
 .modal--loglist .admin__table th,
 .modal--loglist .admin__table td { white-space: nowrap; }
 .modal--loglist .admin__table td:last-child { white-space: normal; min-width: 8.75rem; }
-
-/* ---------- Button hierarchy ----------
-   Level 1  page and dialog actions (+ Add, Save, Push, Cancel): 2.375rem, 0.875rem text, same height side by side
-   (the header Refresh button gets the same size on desktop from theme/late-fixes.css)
-   Level 2  actions on a row or card (Edit, Change judge, Remove, Copy): 1.875rem, 0.75rem text
-   Level 3  section switch (Listing / Judges): 2rem, 0.8125rem text (see above)
-   Doubled-class selectors so these win over the older button rules */
 .admin .admin__toolbar button.btn-gold,
 .admin .admin__toolbar button.btn-outline:not(.btn-outline--sm),
 .admin .admin__toolbar button.btn-danger,
 .modal .form-actions button.btn-gold,
 .modal .form-actions button.btn-outline,
 .modal .form-actions button.btn-danger {
-  min-height: 2.375rem; padding: 0 1.25rem; font-size: 0.875rem; line-height: 1.2; font-weight: 600; border-radius: 0.625rem; white-space: nowrap;
+  min-height: 2.375rem; padding: 0 1.25rem; font-size: var(--fs-base); line-height: 1.2; font-weight: 600; border-radius: 0.625rem; white-space: nowrap;
 }
 .admin button.btn-outline.btn-outline--sm,
 .modal button.btn-outline.btn-outline--sm,
 .admin .judge-card__actions button, .admin .admin-judge-grid button.btn-outline {
-  min-height: 1.875rem; padding: 0 0.75rem; font-size: 0.75rem; line-height: 1.2; font-weight: 600; border-radius: 0.625rem;
+  min-height: 1.875rem; padding: 0 0.75rem; font-size: var(--fs-xs); line-height: 1.2; border-radius: 0.625rem;
 }
 .admin .admin__toolbar { gap: 0.625rem; }
-
-/* ---------- Judge cards: one aligned grid ---------- */
-/* Cards in a row share the same height, the buttons sit on the bottom edge of every card, and a card with no details
-   (a judge with no court) shows one divider above its buttons instead of two stacked dashed lines */
 .judge-grid { align-items: stretch; }
 .judge-card { height: 100%; box-sizing: border-box; }
 .judge-card__fields:empty { display: none; }
 .judge-card:has(.judge-card__fields:empty) .judge-card__head { border-bottom: 0; padding-bottom: 0; }
 .judge-card__actions { margin-top: auto; align-items: center; }
 .judge-card__note { margin: 0; }
-
-/* Accounts table: an arrow at the end of each row shows that it opens */
 .admin__table .admin__open-col { width: 2.75rem; padding-left: 0; padding-right: 0.875rem; text-align: right; }
 .admin__open-icon {
   display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
@@ -1029,7 +928,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .admin__row--open:hover .admin__open-icon, .admin__row--open:focus-visible .admin__open-icon {
   background: var(--grad-gold); color: var(--color-navy); border-color: var(--color-gold); transform: translateX(0.125rem);
 }
-/* Listing and Judges: cards grouped court, district, building and court no. wise */
 .place-group { margin-top: var(--space-xl); }
 .place-group:first-child { margin-top: var(--space-lg); }
 .place-group__court {
@@ -1073,7 +971,6 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
   border: 1px solid var(--color-gold-border);
 }
 .place-group .place-group__grid { margin-top: var(--space-sm); }
-/* Judge picker (Listing, Change judge): the search box and its Search button on one row */
 .change-judge__search { display: flex; gap: var(--space-sm, 0.5rem); align-items: center; }
 .change-judge__search-box { flex: 1 1 auto; min-width: 0; }
 .ql-admin__group { margin-bottom: 1.5rem; }
@@ -1082,7 +979,5 @@ td.admin__actions > * + * { margin-left: 0.375rem; }
 .ql-admin__label { display: inline-flex; align-items: center; gap: 0.375rem; }
 .ql-admin__desc { display: block; margin-top: 0.125rem; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ql-admin__url { overflow-wrap: anywhere; word-break: break-all; }
-
-/* Pinned rows reach the very top of the list: without this, options show through the list's top padding while scrolling */
 .picker__list > .dropdown__search,
 .picker__list > .picker__list-head { top: -0.25rem; margin-top: -0.25rem; }

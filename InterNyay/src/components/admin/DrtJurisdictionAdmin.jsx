@@ -13,17 +13,14 @@ import ModalPortal from '../../components/common/ModalPortal'
 import SearchInput from '../common/SearchInput'
 import useSessionState from '../../hooks/useSessionState'
 
-// Tribunal types. The high-value bench and the appellate tribunal can exist only once each
 const KINDS = [
   { value: 'BENCH',      label: 'Bench (territorial)',            unique: false },
   { value: 'HIGH_VALUE', label: 'High-value bench (₹100 crore+)', unique: true  },
   { value: 'APPELLATE',  label: 'Appellate tribunal',             unique: true  },
 ]
 
-// Lookup from kind value to its display label
 const KIND_LABEL = Object.fromEntries(KINDS.map(k => [k.value, k.label]))
 
-// Blank form for a new tribunal
 function emptyForm(kind = 'BENCH') {
   return {
     kind,
@@ -38,22 +35,17 @@ function emptyForm(kind = 'BENCH') {
   }
 }
 
-// Admin screen to manage Debts Recovery Tribunal benches and the police stations linked to territorial benches
 export default function DrtJurisdictionAdmin() {
   const { addToast } = useApp()
-  // Tribunal directory is loaded and shared through the jurisdiction hook
   const { directory, loading, error, reload } = useDrtJurisdiction()
 
-  // Search text, tribunal being edited (null when closed), validation errors and saving flag
   const [search,  setSearch]  = useSessionState('admin_drt_search', '')
   const [editing, setEditing] = useState(null)
   const [errors,  setErrors]  = useState({})
   const [saving,  setSaving]  = useState(false)
 
-  // All tribunals from the directory
   const rows = useMemo(() => directory?.tribunals || [], [directory])
 
-  // Rows matching the search in name, location, phone, districts or police stations
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rows
@@ -64,25 +56,20 @@ export default function DrtJurisdictionAdmin() {
     )
   }, [rows, search])
 
-
-  // Show the rows a page at a time; starts again when the search or filter changes
   const rowsStep = 25
   const {
     visible: visibleRows,
     remaining: rowsRemaining,
     showMore: showMoreRows,
   } = useSeeMore(visible, search, rowsStep)
-  // Single-use kinds already taken by another tribunal, so they cannot be added twice
   const takenKinds = useMemo(
     () => new Set(rows.filter(r => r.kind !== 'BENCH' && r.id !== editing?.id).map(r => r.kind)),
     [rows, editing?.id]
   )
 
-  // Closes the editor, also when the backdrop is clicked
   const closeEditor = useCallback(() => setEditing(null), [])
   const overlayHandlers = useOverlayClose(closeEditor, { backdrop: false })
 
-  // Opens the editor with a blank form or the selected tribunal's values
   function startEdit(row) {
     const form = emptyForm()
     if (row) {
@@ -100,13 +87,11 @@ export default function DrtJurisdictionAdmin() {
     setEditing({ id: row?.id ?? null, isNew: !row, form })
   }
 
-  // Updates one form field and clears its error
   function patch(key, value) {
     setEditing(s => ({ ...s, form: { ...s.form, [key]: value } }))
     setErrors(errs => ({ ...errs, [key]: undefined }))
   }
 
-  // Validates the name, then creates or updates the tribunal and refreshes the shared directory
   async function save() {
     if (!editing) return
     const f = editing.form
@@ -144,7 +129,6 @@ export default function DrtJurisdictionAdmin() {
     }
   }
 
-  // Deletes a tribunal after confirmation; a bench's station list goes with it
   async function remove(row) {
     if (!await confirmDialog(`Delete ${row.name}?${row.kind === 'BENCH' ? ' Its police station list is deleted with it.' : ''}`)) return
     try {
@@ -160,7 +144,6 @@ export default function DrtJurisdictionAdmin() {
   return (
     <>
       <div className="admin__toolbar">
-        {/* Search box */}
         <SearchInput placeholder="Search tribunals or police stations…" value={search} onChange={setSearch} />
         <button type="button" className="btn-gold" onClick={() => startEdit(null)}>+ Add tribunal</button>
         <span className="admin__count">
@@ -206,7 +189,6 @@ export default function DrtJurisdictionAdmin() {
       </div>
       <SeeMore remaining={rowsRemaining} onClick={showMoreRows} />
 
-      {/* Add / edit dialog */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...overlayHandlers}>
@@ -286,7 +268,6 @@ export default function DrtJurisdictionAdmin() {
                 )}
 
                 {form.kind === 'BENCH' && (
-                  // Police stations that fall under this bench
                   <PoliceStationLinkPicker
                     value={form.stationIds}
                     onChange={v => patch('stationIds', v)}

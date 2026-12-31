@@ -1,5 +1,3 @@
-
-/* Card: white, hairline border (status is shown by the pill, no coloured edge) */
 .card.case-card {
   --case-accent: #999;
   position: relative;
@@ -18,8 +16,6 @@
 }
 .card.case-card.case-card--open,
 .card.case-card:has(> .case-detail) { background: #fff; }
-
-/* Status: small pill with a coloured dot */
 .case-card__status {
   display: inline-flex;
   align-items: center;
@@ -27,7 +23,6 @@
   padding: 0.1875rem 0.6875rem 0.1875rem 0.5625rem;
   border-radius: 62.44rem;
   font-size: var(--fs-xs);
-  font-weight: 700;
   letter-spacing: 0.2px;
   color: var(--case-accent);
   background: color-mix(in srgb, var(--case-accent) 11%, #fff);
@@ -46,37 +41,6 @@
   font-size: var(--fs-lg);
   line-height: 1.3;
 }
-
-/* Details: three columns, small muted label above each value, light divider on top */
-.case-card .case-summary-fields {
-  margin: 0;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--sk-line, #e6ebf3);
-  column-gap: 1.75rem;
-  row-gap: 0.625rem;
-}
-.case-card .case-summary-fields__col { gap: 0.625rem; }
-.case-card .case-summary-fields__row {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.case-card .case-summary-fields__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--color-text-faint, #8a94a6);
-  white-space: normal;
-}
-.case-card .case-summary-fields__label::after { content: none; }
-.case-card .case-summary-fields__value {
-  font-size: var(--fs-base);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--sk-ink, var(--color-navy));
-}
-
-/* Next hearing: compact tinted block on the right */
 .case-card__hearing {
   align-items: center;
   gap: 0.75rem;
@@ -118,95 +82,50 @@
 }
 .case-card__hearing-when--soon { color: #b45309; }
 .case-card__hearing-when--past { color: #b91c1c; }
-
-/* Opened card: details sit in a plain panel under the summary */
 .card.case-card .case-detail {
   margin-top: 0.875rem;
   background: #fff;
   border: 1px solid var(--sk-line, #e6ebf3);
   border-radius: 0.75rem;
 }
-
-@media (max-width: 900px) {
-  .case-card .case-summary-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* Phones: padding and title size only; the hearing box keeps the same look */
 @media (max-width: 768px) {
-  .card.case-card { padding: 0.875rem 0.875rem 0.875rem 1.125rem; }
   .case-card__title { font-size: 1.05rem; margin-bottom: 0.625rem; }
   .case-card__hearing { width: fit-content; max-width: 100%; margin-top: 0.625rem; padding: 0.625rem 0.875rem; border-top: 1px solid #f0e3b4; }
   .case-card__hearing-icon { display: inline-flex; width: 2.25rem; height: 2.25rem; }
-  .case-card__hearing-text { display: block; text-align: left; }
   .case-card__hearing-date { font-size: 1.02rem; }
-}
-@media (max-width: 560px) {
-  .case-card .case-summary-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card.case-card, .card.case-card:hover { transition: none; }
 }
-
-/* ==========================================================================
-   Two cards per row. An opened card takes the full row and the others slide
-   to their new place (the sliding itself is done in Cases.jsx).
-   ========================================================================== */
 .case-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.875rem;
   align-items: stretch;
 }
-/* "See more" and the empty message always take the whole row */
 .case-list > :not(.case-card) { grid-column: 1 / -1; }
-
-/* Opened card spans both columns */
 .case-list > .case-card--open { grid-column: 1 / -1; }
-
-/* Half-width card: details in two columns, next hearing as a strip under them */
 .case-list > .case-card:not(.case-card--open) .case-card__header { flex-direction: column; gap: 0.625rem; }
 .case-list > .case-card:not(.case-card--open) .case-card__left { width: 100%; }
-/* Details: every field is its own grid cell, so rows line up across the two columns */
-.case-list > .case-card:not(.case-card--open) .case-summary-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.case-list > .case-card:not(.case-card--open) .case-summary-fields__col { display: contents; }
-/* Cards in one row share the same height; the next-hearing box sits at the bottom */
 .case-list > .case-card:not(.case-card--open) { display: flex; flex-direction: column; }
 .case-list > .case-card:not(.case-card--open) .case-card__header { flex: 1; justify-content: space-between; }
 .case-list > .case-card:not(.case-card--open) .case-card__hearing {
   width: fit-content;
   max-width: 100%;
   margin-top: 0.25rem;
-  align-self: flex-end;   /* box sits at the right edge of the card */
+  align-self: flex-end;
 }
-/* Text inside the hearing box: label, date and countdown stacked, left aligned, same as the opened card */
 .case-card__hearing-text,
 .case-list > .case-card:not(.case-card--open) .case-card__hearing-text {
   display: block;
   text-align: left;
 }
 .case-card__hearing-text > p { margin-left: 0; text-align: left; }
-
-/* Narrow screens: back to one card per row */
 @media (max-width: 820px) {
   .case-list { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* ==========================================================================
-   Half-width card, second pass
-   - tighter lines in the details
-   - on a wide card the next-hearing box goes to the right of the details
-     (it drops back under them when the card is narrow)
-   ========================================================================== */
 .case-list > .case-card:not(.case-card--open) { container-type: inline-size; }
-
-/* Details: the two columns sit close together instead of each taking half the card */
-.case-list > .case-card:not(.case-card--open) .case-summary-fields {
-  grid-template-columns: repeat(2, minmax(0, 13rem));
-  justify-content: start;
-}
-
-/* Wide card: details on the left, next-hearing box on the right */
 @container (min-width: 37.5rem) {
   .case-list > .case-card:not(.case-card--open) .case-card__header {
     display: grid;
@@ -217,21 +136,11 @@
   }
   .case-list > .case-card:not(.case-card--open) .case-card__left { display: contents; }
   .case-list > .case-card:not(.case-card--open) .case-card__meta-row { grid-column: 1 / -1; }
-
-  /* The divider line now sits under the title and runs the full width */
   .case-list > .case-card:not(.case-card--open) .case-card__title {
     grid-column: 1 / -1;
     margin: 0 0 0.625rem;
     padding-bottom: 0.625rem;
     border-bottom: 1px solid var(--sk-line, #e6ebf3);
-  }
-  .case-list > .case-card:not(.case-card--open) .case-summary-fields {
-    grid-column: 1;
-    border-top: none;
-    padding-top: 0;
-  }
-  .case-list > .case-card:not(.case-card--open) .case-card__header:not(:has(.case-card__hearing)) .case-summary-fields {
-    grid-column: 1 / -1;
   }
   .case-list > .case-card:not(.case-card--open) .case-card__hearing {
     grid-column: 2;
@@ -240,45 +149,6 @@
     align-self: start;
   }
 }
-
-/* ==========================================================================
-   Details text size and spacing (final pass)
-   Readable sizes, and enough air between lines without stretching the card.
-   ========================================================================== */
-.case-list > .case-card:not(.case-card--open) .case-summary-fields {
-  column-gap: 1.75rem;
-  row-gap: 0.625rem;
-  align-content: start;   /* extra card height never gets spread between the rows */
-}
-.case-list > .case-card .case-summary-fields__row {
-  gap: 0.125rem;
-  line-height: 1.35;
-}
-.case-list > .case-card .case-summary-fields__label,
-.case-list > .case-card .case-summary-fields__value {
-  margin: 0;
-  line-height: 1.35;
-}
-.case-list > .case-card .case-summary-fields__label { font-size: 0.8125rem; }
-.case-list > .case-card .case-summary-fields__value { font-size: 0.9375rem; }
-
-/* Wide card with no next hearing: nothing sits on the right, so spread the details over three columns */
-@container (min-width: 37.5rem) {
-  .case-list > .case-card:not(.case-card--open) .case-card__header:not(:has(.case-card__hearing)) .case-summary-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 1.5rem;
-  }
-}
-
-/* Wide card with a next hearing: details also get three columns, so rows match the card beside it */
-@container (min-width: 42.5rem) {
-  .case-list > .case-card:not(.case-card--open) .case-card__header:has(.case-card__hearing) .case-summary-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 1.5rem;
-  }
-}
-
-/* Opened details fade and settle in just after the card starts growing */
 @keyframes case-detail-in {
   from { opacity: 0; transform: translateY(-0.5rem); }
   to   { opacity: 1; transform: none; }
@@ -289,7 +159,6 @@
 @media (prefers-reduced-motion: reduce) {
   .card.case-card .case-detail { animation: none; }
 }
-/* Refresh symbol in the next-hearing box (hearing day after 5 PM, and after the old date is dropped at 12 AM) */
 .case-card__hearing-refresh {
   display: inline-flex;
   align-items: center;
@@ -311,7 +180,6 @@
 .case-card__hearing-refresh:disabled { cursor: default; }
 .case-card__hearing-refresh svg { width: 1.125rem; height: 1.125rem; }
 .case-card__hearing-refresh--busy svg { animation: icon-spin 0.8s linear infinite; }
-/* Old date removed: the box holds only the refresh symbol */
 .case-card__hearing--expired { padding: 0.5rem; }
 .case-card__hearing--expired .case-card__hearing-refresh { margin-left: 0; }
 

@@ -2,9 +2,8 @@ import { MISC_APP_NAME } from '../../constants/data'
 import useSessionState from '../../hooks/useSessionState'
 import { isDisposed, statusSlug } from './miscUtils'
 import MiscHearingPanel from './MiscHearingPanel'
+import Chevron from '../common/Chevron'
 
-// Expandable "Misc. Application Hearings" label above a case's hearing history: every application filed in the case,
-// with its own next hearing date (updated here) and its own hearing history
 export default function MiscHearingsSection({ caseId, apps, onChange }) {
   const [open, setOpen] = useSessionState(`misc_hearings_open_${caseId}`, false)
 
@@ -13,7 +12,7 @@ export default function MiscHearingsSection({ caseId, apps, onChange }) {
   return (
     <div className="misc-hearings">
       <button type="button" className="hearing-history__toggle" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-        <span className={`hearing-history__caret${open ? ' hearing-history__caret--open' : ''}`}>▸</span>
+        <span className={`hearing-history__caret${open ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
         {MISC_APP_NAME.short} Hearings ({apps.length})
       </button>
 

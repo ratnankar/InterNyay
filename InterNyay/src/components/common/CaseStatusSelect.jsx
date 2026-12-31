@@ -1,13 +1,9 @@
 import { CASE_STATUS_OPTIONS } from '../../constants/data'
 
-// Turns a status like "Disposed Off" into a css-friendly class suffix ("disposed-off")
 const slug = status => String(status).toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-// Dropdown to change a case's status
-export default function CaseStatusSelect({ status, onChange, disabled = false, id }) {
-  // Fall back to Pending when the case has no status yet
+export default function CaseStatusSelect({ status, onChange, id }) {
   const current = status || 'Pending'
-  // If the saved status isn't in the standard list, still show it so the selection isn't lost
   const options = CASE_STATUS_OPTIONS.includes(current)
     ? CASE_STATUS_OPTIONS
     : [current, ...CASE_STATUS_OPTIONS]
@@ -22,9 +18,7 @@ export default function CaseStatusSelect({ status, onChange, disabled = false, i
         aria-labelledby={id ? `${id}-label` : undefined}
       >
         {options.map(option => {
-          // Highlight the option that matches the case's current status
           const selected = option === current
-          // Build the button's class list: base, per-status colour and selected state
           const cls = [
             'case-status__option',
             `case-status__option--${slug(option)}`,
@@ -38,7 +32,6 @@ export default function CaseStatusSelect({ status, onChange, disabled = false, i
               role="radio"
               aria-checked={selected}
               className={cls}
-              disabled={disabled}
               onClick={() => { if (!selected) onChange(option) }}
             >
               {option}

@@ -1,5 +1,4 @@
 import ModalPortal from './ModalPortal'
-// Asks what to do with typed-in data when a form is closed with the cross
 export default function UnsavedChangesDialog({ onSave, onDiscard, onKeep }) {
   return (
     <ModalPortal>

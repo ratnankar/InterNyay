@@ -3,14 +3,10 @@ import { formatDisplayDate } from '../../utils/dateUtils'
 import Icon from '../common/Icon'
 import ModalPortal from '../common/ModalPortal'
 
-// Longest reason the server accepts
 const MAX_REASON = 255
 
-// Quick picks for the usual reasons a day has no hearing
 const SUGGESTIONS = ['Court holiday', 'Out of station', 'Personal leave', 'Strike / boycott', 'Judge on leave']
 
-// Asks why a date is marked as a no-hearing date (the reason is optional). Used when marking a date and when editing the reason.
-// onSave gets the trimmed reason ('' when left empty) and returns a promise; the window closes once it resolves truthy
 export default function NoHearingReasonModal({ dateStr, initial = '', editing = false, onSave, onClose }) {
   const [reason, setReason] = useState(initial)
   const [saving, setSaving] = useState(false)
@@ -18,7 +14,6 @@ export default function NoHearingReasonModal({ dateStr, initial = '', editing = 
 
   useEffect(() => { inputRef.current?.focus() }, [])
 
-  // Escape closes the window
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)

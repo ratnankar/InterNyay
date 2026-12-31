@@ -1,5 +1,5 @@
 import AutoLoad from '../components/common/AutoLoad'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import api from '../services/api'
@@ -9,6 +9,7 @@ import useChipBrace from '../hooks/useChipBrace'
 import ChipBrace from '../components/common/ChipBrace'
 import { getErrorMessage } from '../utils/errorMessages'
 import { statusText } from '../components/misc/miscUtils'
+import CardStrip from '../components/common/CardStrip'
 import MiscSummaryFields from '../components/misc/MiscSummaryFields'
 import AddMiscApplicationModal from '../components/modals/AddMiscApplicationModal'
 import MiscApplicationDetailModal from '../components/modals/MiscApplicationDetailModal'
@@ -16,7 +17,7 @@ import FitLabel from '../components/common/FitLabel'
 import Icon from '../components/common/Icon'
 import NextHearingBox from '../components/common/NextHearingBox'
 import useClockTick from '../hooks/useClockTick'
-import { hearingBoxPhase } from '../utils/dateUtils'
+import { formatDisplayDate, hearingBoxPhase } from '../utils/dateUtils'
 import MiscNextHearingModal from '../components/misc/MiscNextHearingModal'
 import SearchInput from '../components/common/SearchInput'
 import usePersistedState from '../hooks/usePersistedState'
@@ -24,20 +25,14 @@ import MiscViewTabs, { MISC_VIEWS } from '../components/misc/MiscViewTabs'
 import MediationsView from '../components/mediation/MediationsView'
 import useSessionState from '../hooks/useSessionState'
 
-// Status filter buttons as [filter value, label]
 const FILTERS = [['', 'All'], [MISC_PENDING, 'Pending'], [MISC_DISPOSED, 'Disposed Off']]
-// Under "Disposed Off": all of them, or only the allowed, disallowed or withdrawn ones, as [outcome value, label]
 const OUTCOME_FILTERS = [['', 'All'], [MISC_ALLOWED, 'Allowed'], [MISC_DISALLOWED, 'Disallowed'], [MISC_WITHDRAWN, 'Withdrawn']]
-// Which total goes on which chip (keys of the counts the server sends)
 const STATUS_COUNT_KEY = { '': 'all', [MISC_PENDING]: 'pending', [MISC_DISPOSED]: 'disposed' }
-// Chip colours, the same as the Cases page and the application cards (All has none)
 const CHIP_COLORS = { [MISC_PENDING]: '#0B7A75', [MISC_DISPOSED]: '#C62828', [MISC_ALLOWED]: '#E67E22', [MISC_DISALLOWED]: '#6b7385', [MISC_WITHDRAWN]: '#7E57C2' }
 const OUTCOME_COUNT_KEY = { '': 'disposed', [MISC_ALLOWED]: 'allowed', [MISC_DISALLOWED]: 'disallowed', [MISC_WITHDRAWN]: 'withdrawn' }
 const PAGE_SIZE = 20
-// Card accent per status (pending, or how a disposed off application ended)
 const ACCENTS = { Pending: '#0B7A75', Disposed: '#C62828', [MISC_ALLOWED]: '#E67E22', [MISC_DISALLOWED]: '#6b7385', [MISC_WITHDRAWN]: '#7E57C2' }
 
-// Misc. Application page: applications filed in cases, with search, a status filter, and the add and detail windows
 function ApplicationsView({ showAdd, setShowAdd }) {
   const { addToast } = useApp()
   const location = useLocation()
@@ -48,25 +43,19 @@ function ApplicationsView({ showAdd, setShowAdd }) {
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [search, setSearch] = useSessionState('misc_search', '')
-  // The status chip and the Allowed / Disallowed / Withdrawn chip under it are remembered for this user
   const [status, setStatus] = usePersistedState('misc_status', '', FILTERS.map(([v]) => v))
-  // Allowed, Disallowed or Withdrawn, only used while Disposed Off is chosen
   const [outcome, setOutcome] = usePersistedState('misc_outcome', '', OUTCOME_FILTERS.map(([v]) => v))
-  // Totals shown on the chips (not affected by the search): { all, pending, disposed, allowed, disallowed, withdrawn }
   const [counts, setCounts] = useState(null)
   const [openId, setOpenId] = useState(null)
-  // Application whose Update Next Hearing window is open (from the refresh symbol on its card)
   const [updateApp, setUpdateApp] = useState(null)
 
   const { chipsRef, braceRef, subChipsRef, bracePath } = useChipBrace()
 
-  // Reloads the chip totals quietly; a failure leaves the numbers as they were
   const loadCounts = useCallback(() => {
     api.miscApplications.counts().then(res => { if (res) setCounts(res) }).catch(() => {})
   }, [])
   useEffect(() => { loadCounts() }, [loadCounts])
 
-  // Only the answer to the newest search is used, so a slow earlier answer cannot replace it
   const latest = useRef(0)
 
   const load = useCallback(async (pageNo, replace) => {
@@ -77,7 +66,6 @@ function ApplicationsView({ showAdd, setShowAdd }) {
       if (ticket !== latest.current) return
       const rows = res?.content || []
       setItems(prev => (replace ? rows : [...prev, ...rows.filter(r => !prev.some(p => p.id === r.id))]))
-      // The server sends either a `last` flag or a `page` block (number and totalPages); without both, a short page is the last one
       const info = res?.page
       const isLast = typeof res?.last === 'boolean'
         ? res.last
@@ -89,7 +77,6 @@ function ApplicationsView({ showAdd, setShowAdd }) {
     } catch (e) {
       if (ticket === latest.current) {
         addToast(getErrorMessage(e, 'Could not load the applications'), 'error')
-        // A failed next page stops the automatic loading, so one error does not repeat in a loop; changing the search or filter starts again
         if (!replace) setHasMore(false)
       }
     } finally {
@@ -97,8 +84,6 @@ function ApplicationsView({ showAdd, setShowAdd }) {
     }
   }, [search, status, outcome, addToast])
 
-  // Background reload of the pages already on screen (another device may have added, changed or deleted applications).
-  // No spinner; skipped while a normal load is running, and a failure leaves the list as it is
   const loadedPages = useRef(0)
   loadedPages.current = page
   const refreshQuietly = useCallback(async () => {
@@ -109,31 +94,27 @@ function ApplicationsView({ showAdd, setShowAdd }) {
       if (ticket !== latest.current) return
       const rows = results.flatMap(r => r?.content || [])
       setItems(rows.filter((r, i) => rows.findIndex(x => x.id === r.id) === i))
-    } catch { /* keep the list as it is */ }
+    } catch {}
   }, [search, status, outcome])
   useEffect(() => onLiveRefresh(() => { loadCounts(); if (!loading) refreshQuietly() }), [refreshQuietly, loading, loadCounts])
 
-  // Starts again from the first page when the search or the filter changes (the search waits for a pause in typing)
   useEffect(() => {
     const timer = setTimeout(() => load(0, true), search ? 300 : 0)
     return () => clearTimeout(timer)
   }, [load, search])
 
-  // An application changed in its window: keep the list in step
   const replaceItem = useCallback(updated => {
     setItems(prev => prev.map(a => (a.id === updated.id ? updated : a)))
     setExtra(prev => (prev && prev.id === updated.id ? updated : prev))
     loadCounts()
   }, [loadCounts])
 
-  // An application opened from the dashboard may not be on the first page, so it is fetched by itself
   const [extra, setExtra] = useState(null)
   const wantedId = location.state?.openId
   useEffect(() => {
     if (!wantedId) return
     setOpenId(wantedId)
     api.miscApplications.get(wantedId).then(setExtra).catch(() => {})
-    // The request is used up: clear it so a refresh or Back does not open the window again
     navigate(location.pathname, { replace: true, state: null })
   }, [wantedId])
 
@@ -142,7 +123,6 @@ function ApplicationsView({ showAdd, setShowAdd }) {
   return (
     <>
 
-      {/* Status chips, the same as on the Cases page */}
       <div className="case-filters" ref={chipsRef}>
         {FILTERS.map(([value, label]) => (
           <button aria-pressed={!!(status === value)}
@@ -160,7 +140,6 @@ function ApplicationsView({ showAdd, setShowAdd }) {
         ))}
       </div>
 
-      {/* Disposed Off can be narrowed to the allowed, disallowed or withdrawn applications */}
       {status === MISC_DISPOSED && (
         <>
         <ChipBrace ref={braceRef} path={bracePath} />
@@ -183,7 +162,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
       )}
 
       <div className="list-toolbar">
-        <SearchInput aria-label="Search applications" placeholder="Search by application, case, case number or client…" value={search} onChange={setSearch} />
+        <SearchInput aria-label="Search applications" placeholder="Search by application, case, case or file number, or client…" value={search} onChange={setSearch} />
       </div>
 
       {items.length === 0 && !loading && (
@@ -195,7 +174,6 @@ function ApplicationsView({ showAdd, setShowAdd }) {
         </div>
       )}
 
-      {/* Same cards as the Cases page: status pill, title, details and the next hearing box */}
       <div className="case-list">
         {items.map(a => {
           const disposed = a.status === MISC_DISPOSED
@@ -218,7 +196,9 @@ function ApplicationsView({ showAdd, setShowAdd }) {
                   <MiscSummaryFields app={a} />
                 </div>
 
-                {!disposed && a.hearingDate && (a.portalSynced ? (
+                {disposed || !a.hearingDate ? (
+                  <CardStrip label={disposed ? 'Disposed Off' : 'Next Hearing'} value={disposed ? (a.disposedOn ? formatDisplayDate(a.disposedOn) : 'Date not recorded') : 'Not scheduled'} />
+                ) : a.portalSynced ? (
                   <NextHearingBox
                     date={a.hearingDate}
                     refreshTitle="Update the next hearing date"
@@ -226,7 +206,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
                   />
                 ) : (
                   <UpcomingHearingBox date={a.hearingDate} />
-                ))}
+                )}
               </div>
             </div>
           )
@@ -243,7 +223,6 @@ function ApplicationsView({ showAdd, setShowAdd }) {
           onCreated={app => {
             setShowAdd(false)
             loadCounts()
-            // Shown on top of the list only when it fits the current search and filter, otherwise the list is reloaded
             if (!search && !status) setItems(prev => [app, ...prev.filter(a => a.id !== app.id)])
             else load(0, true)
             setOpenId(app.id)
@@ -317,6 +296,6 @@ export default function MiscApplications() {
 
 function UpcomingHearingBox({ date }) {
   const now = useClockTick()
-  if (hearingBoxPhase(date, now) === 'expired') return null
+  if (hearingBoxPhase(date, now) === 'expired') return <CardStrip label="Last Hearing" value={formatDisplayDate(date)} />
   return <NextHearingBox date={date} />
 }

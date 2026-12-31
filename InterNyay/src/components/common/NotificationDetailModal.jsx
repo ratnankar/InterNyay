@@ -6,12 +6,10 @@ import Icon from './Icon'
 import ModalPortal from './ModalPortal'
 import Linkify from './Linkify'
 
-// Window showing one notification in full: source, notice date, published time, message and its PDF
 export default function NotificationDetailModal({ notification, onClose, onViewPdf }) {
   const overlayHandlers = useOverlayClose(onClose)
   const n = notification
 
-  // Escape closes the window
   useEffect(() => {
     if (!n) return undefined
     const onKey = (e) => { if (e.key === 'Escape') onClose() }

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-// True when the element is inside a floating list, so "click outside" handlers can treat it as a click inside
 export function inFloatingList(el) {
   return !!(el && el.closest && el.closest('[data-floating-list]'))
 }
@@ -10,17 +9,12 @@ const GAP = 4
 const EDGE = 8
 const Z_INDEX = 2000
 
-// Option list for dropdowns and suggestion fields.
-// It is drawn on the page itself (outside the pop-up, card or scroll area it was opened from), so nothing can clip or hide it.
-// It sits under the field, opens upward when there is more room above, and follows the field while the page or pop-up scrolls.
-// Put it directly inside the field wrapper: that wrapper is what the list lines up with.
-export default function FloatingList({ className = '', style, children, ...rest }) {
+export default function FloatingList({ className = '', children, ...rest }) {
   const markerRef = useRef(null)
   const listRef = useRef(null)
   const cssMaxRef = useRef(0)
   const [pos, setPos] = useState(null)
 
-  // Measure the field and place the list; runs before paint so the list never flashes in the wrong spot
   useLayoutEffect(() => {
     const anchor = markerRef.current && markerRef.current.parentElement
     const list = listRef.current
@@ -75,7 +69,7 @@ export default function FloatingList({ className = '', style, children, ...rest 
           ref={listRef}
           data-floating-list=""
           className={className}
-          style={{ ...style, position: 'fixed', right: 'auto', margin: 0, zIndex: Z_INDEX, ...placed }}
+          style={{ position: 'fixed', right: 'auto', margin: 0, zIndex: Z_INDEX, ...placed }}
           {...rest}
         >
           {children}

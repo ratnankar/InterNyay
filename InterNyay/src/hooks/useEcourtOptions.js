@@ -3,7 +3,6 @@ import api from '../services/api'
 import { getErrorMessage } from '../utils/errorMessages'
 import { savedList, saveList } from '../utils/ecourtSaved'
 
-// A list seen before is shown at once and fetched again behind the scenes
 export default function useEcourtOptions(params, attempt) {
   const key = params ? JSON.stringify(params) : ''
   const [state, setState] = useState({ key: '', attempt, rows: [], error: '' })

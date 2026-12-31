@@ -1,6 +1,5 @@
 import { useCourts, caseCourtParts } from '../../constants/courts'
 
-// The few details a closed case shows in the Compact and List views: case number, court and file number
 export default function CaseBriefFields({ caseItem: c }) {
   useCourts()
   const { court } = caseCourtParts(c)

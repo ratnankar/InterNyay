@@ -8,16 +8,13 @@ import { getErrorMessage } from '../../utils/errorMessages'
 import { CONTACT_CATEGORY_PLANS } from '../../constants/contact'
 import { greetingName } from '../../utils/nameUtils'
 
-// Plan selection screen shown once after a new advocate registers
 export default function ChoosePlan() {
   const { currentUser, finishPlanPrompt, addToast, updateCurrentUser } = useApp()
-  // Plans loaded from the backend (null while loading)
   const [plans, setPlans] = useState(null)
   const [currentCode, setCurrentCode] = useState(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  // Load the plans available to this user
   useEffect(() => {
     plansApi.mine().then(d => {
       setPlans(advocatePlans(d.available))
@@ -25,7 +22,6 @@ export default function ChoosePlan() {
     }).catch(() => setFailed(true))
   }, [])
 
-  // Free plan: continue straight away. Paid plan: send a request to the InterNyay team through the contact form
   async function choose(p, period) {
     if (busy) return
     setBusy(true)
@@ -53,10 +49,8 @@ export default function ChoosePlan() {
     }
   }
 
-  // First name (with title, if any) used in the greeting
   const firstName = greetingName(currentUser?.name)
 
-  // Header, plan cards and a "skip" button
   return (
     <div className="auth-page auth-page--plans">
       <AuthBackdrop />

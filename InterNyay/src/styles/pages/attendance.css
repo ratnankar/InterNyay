@@ -6,7 +6,6 @@
 .attendance-iconbtn { width: 2.25rem; min-width: 2.25rem; height: 2.25rem; padding: 0 !important; flex: 0 0 auto; color: var(--color-navy); }
 .attendance-iconbtn:disabled { color: var(--color-text-faint); }
 .attendance-chevron { display: block; flex: 0 0 1.125rem; width: 1.125rem; height: 1.125rem; pointer-events: none; }
-/* The shared page-header can stay on one line on phones, which pushes the tools off-screen: let it wrap */
 .attendance-head { flex-wrap: wrap !important; gap: 0.75rem 1rem; }
 .attendance-head > div:first-child { flex: 1 1 17.5rem; min-width: 0; }
 .attendance-section { margin-bottom: 1.5rem; }
@@ -15,8 +14,6 @@
 .attendance-month { display: inline-flex; align-items: center; gap: 0.625rem; }
 .attendance-month__today { white-space: nowrap; }
 .attendance-month__today.is-hidden { visibility: hidden; }
-
-/* While a month loads the page keeps its shape and just dims, so nothing jumps */
 .attendance-stats, .attendance-summary, .attendance-register, .attendance-calendar-card, .attendance-today { transition: opacity 0.18s ease; }
 .is-loading { opacity: 0.55; pointer-events: none; }
 .attendance-month__label { min-width: 8.75rem; text-align: center; font-weight: 600; color: var(--color-navy); }
@@ -43,8 +40,6 @@
 
 .attendance-mark { margin-bottom: 1.5rem; padding: 0; overflow: hidden; }
 .attendance-mark > :not(.attendance-rows):not(.attendance-day) { margin-left: 1.25rem; margin-right: 1.25rem; }
-
-/* Day bar: [‹ weekday ›]  [date picker · Today]  ........  [Save] */
 .attendance-day {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1rem;
   padding: 0.875rem 1.25rem;
@@ -57,7 +52,6 @@
 .attendance-day__label span { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .attendance-day__pick { display: inline-flex; align-items: center; gap: 0.5rem; }
 .attendance-day__input { width: auto; min-width: 9.375rem; height: 2.25rem; box-sizing: border-box; }
-
 
 .attendance-mark > .form-actions { margin-top: 0.75rem; margin-bottom: 1.25rem; padding-top: 0.875rem; border-top: 1px solid var(--color-gold-border); }
 .attendance-hint {
@@ -127,8 +121,6 @@
   cursor: pointer;
 }
 .attendance-link:hover { border-color: var(--color-navy); color: var(--color-navy); }
-
-/* Four equal segments in one pill, so every row lines up in a straight column */
 .attendance-status {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.125rem;
   padding: 0.1875rem; border-radius: 62.44rem; background: var(--color-surface-2);
@@ -168,7 +160,7 @@
 .attendance-table tbody tr:last-child > * { border-bottom: 0; }
 .attendance-table tbody tr:hover > * { background: var(--color-surface-alt, var(--color-surface-2)); }
 .attendance-th-short { display: none; }
-.attendance-table .is-num { text-align: center; min-width: 4.75rem; font-variant-numeric: tabular-nums; }
+.attendance-table .is-num { text-align: center; min-width: 4.75rem; font-variant-numeric: lining-nums tabular-nums; }
 .attendance-table td.is-bad { color: var(--color-critical); font-weight: 600; }
 .attendance-table .attendance-meter-wrap { min-width: 10.62rem; }
 .attendance-table .attendance-meter { width: 6.875rem; }
@@ -317,7 +309,7 @@ button.attendance-code:hover { outline: 0.09375rem solid var(--color-navy); }
   .attendance-table th:first-child, .attendance-table td:first-child { padding-left: 0.75rem; }
   .attendance-table th:last-child, .attendance-table td:last-child { padding-right: 0.75rem; }
   .attendance-table thead th { font-size: 0.625rem; letter-spacing: 0; }
-  .attendance-table tbody th { white-space: normal; min-width: 6rem; width: auto; }
+  .attendance-table tbody th { white-space: normal; }
   .attendance-table .is-num { min-width: 0; }
   .attendance-th-long { display: none; }
   .attendance-th-short { display: inline; }

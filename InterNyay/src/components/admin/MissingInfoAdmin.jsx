@@ -11,7 +11,6 @@ import { LISTING_DETAILS, roomsWithoutJudge, listingsWithGaps, judgesWithGaps } 
 
 const place = x => [x.courtRoomNo ? `Court No. ${x.courtRoomNo}` : 'No court no.', buildingWithFloor(x.building, x.floor)].filter(Boolean).join(' · ')
 
-// Saves rows as a CSV file Excel opens. A leading = + - @ is quoted so a cell is never run as a formula
 function downloadCsv(name, table) {
   const cell = v => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
   const url = URL.createObjectURL(new Blob(['\ufeff' + table.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
@@ -20,23 +19,17 @@ function downloadCsv(name, table) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-// The stages of a place, top down. Each dropdown lists every option under the stages picked above it
 const STAGES = [['court', 'court', 'All courts'], ['district', 'district', 'All districts'], ['building', 'building', 'All buildings'], ['courtRoomNo', 'courtNo', 'All court nos.']]
 const collator = new Intl.Collator(undefined, { numeric: true })
-// Whether a place is under the picked options, looking at the first "depth" stages only
 const under = (x, picked, depth = STAGES.length) => STAGES.slice(0, depth).every(([key], i) => !picked[i] || (x[key] || '') === picked[i])
-// A judge's places are the seats held
 const inPlace = (x, picked, depth) => (x.seats ? (!picked.slice(0, depth).some(Boolean) || x.seats.some(s => under(s, picked, depth))) : under(x, picked, depth))
 
 const ROOM_STATUS = ['No listing', 'Listed as vacant', 'No court no. added']
 const roomStatus = x => ROOM_STATUS[x.empty ? 2 : x.listingId ? 1 : 0]
-// The options of each tab
 const CHIPS = { rooms: ROOM_STATUS, details: LISTING_DETAILS.map(([, label]) => label), judges: ['Photo', 'Court listing'] }
 
 const VIEWS = [['rooms', 'Courts with no judge'], ['details', 'Missing details'], ['judges', 'Judges: photo or court']]
 
-// Judges List > Missing info. onOpenListing(id) edits a listing, onAddListing(place) starts a new one there,
-// onOpenJudges() goes to the Judges section
 export default function MissingInfoAdmin({ onOpenListing, onAddListing, onOpenJudges }) {
   const { rows, loaded } = useCourts()
   const { addToast } = useApp()
@@ -48,7 +41,6 @@ export default function MissingInfoAdmin({ onOpenListing, onAddListing, onOpenJu
   const [courtNo, setCourtNo] = useSessionState('admin_missing_court_no', '')
   const [chosen, setChosen] = useSessionState('admin_missing_options', {})
   const [search, setSearch] = useSessionState('admin_missing_search', '')
-  // Headings the admin opened, kept so they are still open after fixing a listing
   const [opened, setOpened] = useSessionState('admin_missing_opened', [])
 
   useEffect(() => {
@@ -63,20 +55,16 @@ export default function MissingInfoAdmin({ onOpenListing, onAddListing, onOpenJu
   const has = (...values) => !q || values.some(v => String(v || '').toLowerCase().includes(q))
   const picked = [court, district, building, courtNo]
   const setters = [setCourt, setDistrict, setBuilding, setCourtNo]
-  // Picking a stage clears the ones below it
   const pick = (i, value) => setters.slice(i).forEach((set, n) => set(n ? '' : value))
 
-  // Everything that is missing, before the place filters
   const allRooms = roomsWithoutJudge(rows, data.listings).filter(x => has(x.court, x.district, x.building, x.courtRoomNo))
   const everyGap = listingsWithGaps(data.listings).filter(x => has(x.name, x.court, x.district, x.building, x.courtRoomNo))
   const allJudges = judgesWithGaps(data.profiles).filter(p => has(p.name, ...(p.courts || [])))
 
-  // The option picked on this tab ('' = all)
   const field = chosen[view] || ''
   const setField = value => setChosen(all => ({ ...all, [view]: value }))
   const lists = { rooms: allRooms.map(x => ({ ...x, missing: [roomStatus(x)] })), details: everyGap, judges: allJudges }
   const withField = list => list.filter(x => !field || x.missing.includes(field))
-  // This tab's items under the picked place, and the ones shown after the picked option
   const inView = lists[view].filter(x => inPlace(x, picked))
   const shown = withField(inView)
   const rooms = view === 'rooms' ? shown : []
@@ -85,7 +73,6 @@ export default function MissingInfoAdmin({ onOpenListing, onAddListing, onOpenJu
 
   const totals = Object.fromEntries(Object.entries(lists).map(([id, list]) => [id, list.filter(x => inPlace(x, picked)).length]))
 
-  // All options of a stage from the court table, each with how many items of this view are under it
   const current = withField(lists[view])
   const optionsOf = i => {
     const [, column] = STAGES[i]
@@ -107,7 +94,6 @@ export default function MissingInfoAdmin({ onOpenListing, onAddListing, onOpenJu
     downloadCsv(`missing-${view}.csv`, table)
   }
 
-  // Court / district headings with their rows
   const groups = new Map()
   if (view !== 'judges') {
     sortByPlace(view === 'rooms' ? rooms : gaps).forEach(x => {

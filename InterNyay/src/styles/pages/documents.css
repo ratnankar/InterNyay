@@ -1,4 +1,3 @@
-/* Documents page header */
 .documents__header {
   display: flex;
   align-items: center;
@@ -16,8 +15,6 @@
   align-items: center;
   gap: 0.625rem;
 }
-
-/* Popup to find the case or client to upload a document for */
 .upload-search__empty {
   margin-top: 0.75rem;
   font-size: var(--fs-sm);
@@ -80,12 +77,6 @@
   white-space: nowrap;
 }
 
-/* Search box, sort and clear filter bar */
-.doc-filter-bar {
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.25rem;
-}
-
 .doc-search-wrap {
   position: relative;
   margin-bottom: 0.75rem;
@@ -112,8 +103,6 @@
   width: auto;
   padding: 0.375rem 0.625rem;
 }
-
-/* Document group card, one per case or client */
 .doc-group {
   overflow: hidden;
 }
@@ -135,7 +124,7 @@
   justify-content: space-between;
 }
 
-.doc-group__header[aria-expanded="false"] { border-bottom: 0; }   /* closed folder: no line under the title bar */
+.doc-group__header[aria-expanded="false"] { border-bottom: 0; }
 
 .doc-group__header--toggle {
   cursor: pointer;
@@ -178,8 +167,6 @@
   align-items: center;
   gap: 0.625rem;
 }
-
-/* + Upload menu for a document or evidence */
 .upload-menu {
   position: relative;
 }
@@ -200,7 +187,6 @@
   background: var(--color-surface);
   border: var(--border-default);
   border-radius: var(--border-radius-md);
-  box-shadow: var(--shadow-md);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -239,10 +225,8 @@
 .upload-menu__item + .upload-menu__item {
   border-top: var(--border-default);
 }
-
-/* Document rows inside a group */
 .doc-group__file-count {
-  white-space: nowrap;   /* a long case title must not squeeze "1 file" into a column of letters */
+  white-space: nowrap;
   flex-shrink: 0;
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
@@ -289,14 +273,10 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-
-/* Small layout tweaks */
 .doc-groups { display: flex; flex-direction: column; gap: 1rem; }
 
 .doc-search-input { padding-left: 2.375rem; }
 .doc-filter-group--right { margin-left: auto; }
-
-/* Secondary upload button: white with a gold edge, same footprint as the gold one */
 .documents__header-actions .btn-gold-secondary {
   background: #fff;
   color: var(--sk-ink, var(--color-navy));
@@ -310,8 +290,6 @@
   box-shadow: 0 0.5rem 1.125rem -0.625rem rgba(176, 138, 46, 0.6);
   transform: translateY(-1px);
 }
-
-/* Pencil beside a document name: opens the rename popup. No circle or border, centred on the name's line */
 .doc-row__name,
 .case-detail__doc-name {
   display: flex;
@@ -340,14 +318,9 @@
   color: var(--color-gold);
   outline: none;
 }
-
-/* Evidence inside a case's group: room all round, like the Misc. application documents card above it */
 .doc-group .exp-card--evidence,
 .doc-group > .exp-card.exp-card--evidence:last-child { margin: 0.75rem 0.875rem 0.875rem; }
 .doc-group .exp-card--nested.exp-card--flush + .exp-card.exp-card--evidence { margin-top: 0; }
-
-/* Inside a case's or client's Documents, the opened Misc. application documents and Evidence cards show their items
-   on white, laid out exactly like the document rows above them */
 .doc-group .exp-card--nested > .exp-card__body,
 .doc-group .exp-card--evidence > .exp-card__body {
   background: var(--color-surface);
@@ -359,8 +332,6 @@
   padding: 0.75rem 1.25rem;
 }
 .doc-group .exp-card--evidence .doc-group__evidence-empty { padding: 0.875rem 1.25rem; }
-
-/* Smaller + Upload button, only on the Documents page (own class, shared button styles untouched) */
 .upload-menu .upload-menu__btn {
   min-height: var(--ctl-h-xs, 1.75rem);
   padding: 0 0.75rem;
@@ -369,8 +340,6 @@
 @media (pointer: coarse) {
   .upload-menu .upload-menu__btn { min-height: 2.125rem; }
 }
-
-/* Documents folders and the sections inside them keep a neutral border when open or hovered, never gold */
 .app-main .doc-group,
 .app-main .doc-group:hover,
 .app-main .doc-group .exp-card,

@@ -6,27 +6,21 @@ import { starLabel } from '../common/Req'
 import { enterKey } from '../../utils/enterKey'
 import ModalPortal from '../../components/common/ModalPortal'
 
-// Popup shown after a new user signs up with Google: Google only gives a name and email, so this asks for the
-// mobile number (and, for associates, the advocate code) in its own window so the registration form behind it
-// stays untouched. Closing it drops the Google sign-in
 export default function GoogleSignupModal() {
   const { googlePending, completeGoogleSignup, cancelGooglePending, authError, regForm } = useApp()
 
   const isAssociate = regForm.accountType === 'ASSOCIATE'
 
-  // Start with the number already typed on the registration form, if any
   const [phone, setPhone] = useState(regForm.phone || '')
   const [code, setCode] = useState(regForm.advocateCode || '')
   const [busy, setBusy] = useState(false)
 
-  // Block closing while the account is being created
   function close() {
     if (!busy) cancelGooglePending()
   }
 
   const overlayHandlers = useOverlayClose(close)
 
-  // Create the account with the typed details; a wrong value shows its error here and keeps the popup open
   async function submit() {
     if (busy) return
 

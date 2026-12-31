@@ -32,7 +32,6 @@
   font-family: var(--font-heading);
   font-size: var(--fs-lg);
   font-weight: 700;
-  /* Same soft neutral bar as the Courts list in Admin, no strong gold band */
   background: var(--color-surface-alt);
 }
 
@@ -57,7 +56,6 @@
   background: var(--color-surface-2);
   border: var(--border-default);
   font-size: var(--fs-xs);
-  font-weight: 700;
   text-align: center;
   color: var(--color-text-muted);
 }

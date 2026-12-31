@@ -1,11 +1,3 @@
-// Builds src/styles/theme/dark.generated.css from the app's own stylesheets.
-//
-// For every rule that sets a light background, a light border or a dark text colour with a fixed colour value,
-// it writes a matching rule scoped to  html[data-theme="dark"]  with the colour moved to the dark side
-// (same hue, lightness flipped). Colours that come from design tokens (--color-surface, --color-text, ...) are NOT
-// handled here: they are re-pointed once, by hand, in dark.css.
-//
-// Run after changing colours in the stylesheets:   npm run dark:gen
 import fs from 'node:fs'
 import path from 'node:path'
 import postcss from 'postcss'
@@ -13,10 +5,8 @@ import postcss from 'postcss'
 const SRC = path.resolve('src')
 const OUT = path.join(SRC, 'styles/theme/dark.generated.css')
 const SKIP_FILES = new Set(['dark.generated.css', 'dark.css'])
-// Pages that are designed on their own (always light): landing page and sign-in
 const SKIP_SELECTOR = /(^|[^\w-])\.(lx|lp|auth|landing)(-|_|\b)|\.lx\b|\.auth-|\.landing|\.lp-/
 
-// ---------- colour helpers ----------
 function parseColor(str) {
   str = str.trim().toLowerCase()
   let m
@@ -68,23 +58,19 @@ const hex = ({ r, g, b }, a = 1) => {
   return a < 1 ? `rgba(${r}, ${g}, ${b}, ${+a.toFixed(2)})` : `#${h(r)}${h(g)}${h(b)}`
 }
 
-// Near-grey colours get the app's blue tint, so cards match the navy-tinted tokens instead of looking neutral grey
 function tint({ h, s }) {
   return s < 0.1 ? { h: 218, s: 0.3 } : { h, s: Math.min(s, 0.45) * 0.85 }
 }
-// light surface -> dark surface (white = the lightest dark card)
 function darkSurface(c) {
   const hsl = toHsl(c)
   const nl = 0.07 + Math.max(0, hsl.l - 0.7) / 0.3 * 0.055
   return hex(fromHsl({ ...tint(hsl), l: nl }), c.a)
 }
-// light line -> dark line
 function darkLine(c) {
   const hsl = toHsl(c)
   const nl = 0.15 + Math.max(0, hsl.l - 0.7) / 0.3 * 0.04
   return hex(fromHsl({ ...tint(hsl), l: nl }), c.a)
 }
-// dark text -> light text
 function lightText(c) {
   const { h, s, l } = toHsl(c)
   const nl = Math.min(0.9, 0.92 - 0.8 * l)
@@ -96,13 +82,11 @@ const isLightSurface = c => c.a >= 0.85 && toHsl(c).l > 0.78
 const isLightLine = c => c.a >= 0.9 && toHsl(c).l > 0.72
 const isDarkText = c => c.a >= 0.85 && toHsl(c).l < 0.5
 
-// Tokens that hold a dark colour and are used for TEXT (not for navy panels)
 const DARK_TOKENS_TEXT = /var\(--(color-navy-mid|color-navy|sk-ink|sk-blue)\s*(?:,[^)]*)?\)/
 const TEXT_TOKEN_REPLACEMENT = { 'color-navy': '#eef2f9', 'sk-ink': '#eef2f9', 'color-navy-mid': '#c7d3ea', 'sk-blue': '#a9bfe8' }
 
 function mapColors(value, fn) {
   let changed = false
-  // Colours inside var(--token, fallback) are left alone: the token itself is re-pointed in dark.css
   const keep = []
   const masked = value.replace(/var\((?:[^()]|\([^()]*\))*\)/g, m => { keep.push(m); return `\u0000${keep.length - 1}\u0000` })
   const out = masked.replace(COLOR_RE, tok => {
@@ -115,12 +99,10 @@ function mapColors(value, fn) {
   return changed ? out.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]) : null
 }
 
-// Does this rule paint a dark or coloured fill (gold button, navy header, badge)? Then its text colour stays as written.
 function paintsOwnFill(rule) {
   let flag = false
   rule.walkDecls(/^background/, d => {
     const v = d.value
-    // Soft gold tints (--color-gold-light, --grad-gold-soft) are light in light mode and a faint wash in dark mode, so text on them is flipped
     if (/var\(--(grad-gold(?![\w-])|color-gold(?![\w-])|sk-ink|color-navy|sk-blue|color-navy-mid|color-active|color-pending|color-critical|color-onhold|color-closed)/.test(v)) flag = true
     if (/gradient\(/.test(v) && !/gradient\([^)]*(#fff|#f[0-9a-f]{2,5}\b|white)/i.test(v)) flag = true
     const cols = v.match(COLOR_RE) || []
@@ -132,7 +114,6 @@ function paintsOwnFill(rule) {
   return flag
 }
 
-// ---------- walk the stylesheets in import order ----------
 function importOrder() {
   const idx = fs.readFileSync(path.join(SRC, 'index.css'), 'utf8')
   const files = []
@@ -149,7 +130,7 @@ function importOrder() {
 
 function scopeSelector(sel) {
   sel = sel.trim()
-  if (!sel || SKIP_SELECTOR.test(sel)) return null
+  if (!sel || SKIP_SELECTOR.test(sel) || sel.includes('[data-theme')) return null
   if (/^:root\b/.test(sel)) return null
   if (/^html\b/.test(sel)) return 'html[data-theme="dark"]' + sel.slice(4)
   return 'html[data-theme="dark"] ' + sel
@@ -158,7 +139,6 @@ function scopeSelector(sel) {
 function declsFor(rule) {
   const out = []
   const ownFill = paintsOwnFill(rule)
-  // Gradient headings (background-clip: text) keep their own look: rewriting the background would reset the clip
   let clipText = false
   rule.walkDecls(/background-clip$/, d => { if (/text/.test(d.value)) clipText = true })
   rule.walkDecls(d => {
@@ -176,7 +156,6 @@ function declsFor(rule) {
       if (t) v = TEXT_TOKEN_REPLACEMENT[t[1]]
       else v = mapColors(d.value, c => (isDarkText(c) ? lightText(c) : null))
     } else if (prop.startsWith('--') && /^(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))$/.test(d.value.trim())) {
-      // Colour variables set on a class (for example --alert-bg on an error box)
       const c = parseColor(d.value)
       if (c) {
         if (/(bg|surface|fill)/.test(prop) && isLightSurface(c)) v = darkSurface(c)
@@ -206,7 +185,7 @@ function buildRules(container, indent = '') {
       ruleCount++
     } else if (node.type === 'atrule') {
       if (/keyframes|font-face|property|import|charset|layer$/.test(node.name) && !node.nodes) return
-      if (/keyframes|font-face|property/.test(node.name)) return
+      if (/keyframes|font-face|property/.test(node.name) || /\bprint\b/.test(node.params)) return
       if (node.nodes) {
         const inner = buildRules(node, indent + '  ')
         if (inner.trim()) css += `${indent}@${node.name} ${node.params} {\n${inner}${indent}}\n`

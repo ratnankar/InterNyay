@@ -1,32 +1,25 @@
 import { caseCourtParts } from '../../constants/courts'
 import { formatDisplayDate, hearingCountdown } from '../../utils/dateUtils'
+import CardIds from '../common/CardIds'
+import CardStrip from '../common/CardStrip'
+import Facts from '../common/Facts'
 import Icon from '../common/Icon'
 import { formatTime, isMediationDisposed, mediationAccent, mediationStatusText } from './mediationUtils'
 
 function SummaryFields({ mediation: m }) {
   const { district, court } = caseCourtParts({ court: m.court, district: m.district })
 
-  const rows = [
-    { label: 'Case', value: m.caseTitle || 'Not linked', always: true },
-    { label: 'Case No', value: m.caseNo },
-    { label: 'Client', value: m.clientName },
-    { label: 'Mediator', value: m.mediatorName },
-    { label: 'Court', value: court },
-    { label: 'District', value: district },
-    { label: 'Disposed On', value: isMediationDisposed(m) && m.disposedOn ? formatDisplayDate(m.disposedOn) : '' },
-  ].filter(f => f.always || (f.value !== '' && f.value != null))
-
   return (
-    <div className="case-summary-fields">
-      <dl className="case-summary-fields__col">
-        {rows.map(f => (
-          <div key={f.label} className="case-summary-fields__row">
-            <dt className="case-summary-fields__label">{f.label}</dt>
-            <dd className="case-summary-fields__value">{f.value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <>
+      <CardIds caseNo={m.caseNo} />
+      <Facts items={[
+        { label: 'Case', value: m.caseTitle || 'Not linked', wide: true },
+        { label: 'Client', value: m.clientName },
+        { label: 'Mediator', value: m.mediatorName },
+        { label: 'Court', value: court },
+        { label: 'District', value: district },
+      ]} />
+    </>
   )
 }
 
@@ -39,8 +32,7 @@ function DateBox({ date, time }) {
       <span className="case-card__hearing-icon" aria-hidden="true"><Icon name="calendar" /></span>
       <div className="case-card__hearing-text">
         <p className="case-card__hearing-label">Next Mediation</p>
-        <p className="case-card__hearing-date">{formatDisplayDate(date)}</p>
-        {time && <p className="case-card__hearing-time">{formatTime(time)}</p>}
+        <p className="case-card__hearing-date">{[formatDisplayDate(date), formatTime(time)].filter(Boolean).join(', ')}</p>
         {countdown && (
           <p className={`case-card__hearing-when case-card__hearing-when--${countdown.tone}`}>
             {past ? 'Update due' : countdown.text}
@@ -76,7 +68,9 @@ export default function MediationCard({ mediation: m, onOpen }) {
           <SummaryFields mediation={m} />
         </div>
 
-        {!disposed && m.hearingDate && <DateBox date={m.hearingDate} time={m.hearingTime} />}
+        {!disposed && m.hearingDate
+          ? <DateBox date={m.hearingDate} time={m.hearingTime} />
+          : <CardStrip label={disposed ? 'Disposed Off' : 'Next Mediation'} value={disposed ? (m.disposedOn ? formatDisplayDate(m.disposedOn) : 'Date not recorded') : 'Not scheduled'} />}
       </div>
     </div>
   )

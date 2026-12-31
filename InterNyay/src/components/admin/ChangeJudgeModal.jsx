@@ -12,27 +12,19 @@ import { courtDistrictLabel, buildingWithFloor } from '../../constants/courts'
 import { getErrorMessage } from '../../utils/errorMessages'
 import ClearableDateInput from '../common/ClearableDateInput'
 
-// "Saket Court · Building A · Court No. 12" for a listing
 const seatText = (l) => [courtDistrictLabel(l.court, l.district), l.building ? `Building ${buildingWithFloor(l.building, l.floor)}` : '', l.courtRoomNo ? `Court No. ${l.courtRoomNo}` : '']
   .filter(Boolean).join(' · ')
 
-// Dialog to change the judge of a listing. The listing stays as it is (court, building, court no., contacts, jurisdiction),
-// only its judge changes. The judge who sat there stays in the history up to the day before, the new one starts on the date chosen.
-// The judge can be picked from the Judges list or added as a new judge. The court can also be marked vacant (no judge from a date,
-// for example between two transfers); a vacant court is given a judge from this same dialog
 export default function ChangeJudgeModal({ listing, judges, listings, onClose, onDone }) {
   const { addToast } = useApp()
-  // True when the court has no judge right now: the dialog then assigns one
   const wasVacant = !!listing.vacant
   const overlayHandlers = useOverlayClose(onClose, { backdrop: false })
 
-  // 'existing' = pick from the Judges list, 'new' = type a new judge, 'vacant' = the court has no judge from the date
   const [mode, setMode] = useState('existing')
   const [picked, setPicked] = useState(null)
   const [newName, setNewName] = useState('')
   const [newPhoto, setNewPhoto] = useState('')
   const [from, setFrom] = useState('')
-  // What happens to the court the incoming judge is leaving: KEEP_BOTH, SWAP or REPLACE
   const [plan, setPlan] = useState('KEEP_BOTH')
   const [leavingId, setLeavingId] = useState('')
   const [replacementId, setReplacementId] = useState('')
@@ -44,12 +36,10 @@ export default function ChangeJudgeModal({ listing, judges, listings, onClose, o
     onError: msg => addToast(msg, 'error'),
   })
 
-  // Courts the incoming judge holds now (other than this one)
   const leaving = useMemo(
     () => mode === 'existing' && picked ? listings.filter(l => l.judgeId === picked.id && l.id !== listing.id) : [],
     [mode, picked, listings, listing.id])
 
-  // Courts the judge being replaced still holds besides this one
   const outgoingElsewhere = wasVacant ? [] : listings.filter(l => l.judgeId === listing.judgeId && l.id !== listing.id)
 
   const incomingName = mode === 'vacant' ? 'Vacant' : mode === 'existing' ? picked?.name : newName.trim()
@@ -62,7 +52,6 @@ export default function ChangeJudgeModal({ listing, judges, listings, onClose, o
     setReplacementId('')
   }
 
-  // Closing with unsaved changes asks Save / Discard / Cancel
   const { requestClose, dialog } = useUnsavedGuard({
     dirty: !!picked || !!newName.trim() || !!newPhoto || !!from || mode === 'vacant',
     onSave: () => save(),
@@ -161,7 +150,6 @@ export default function ChangeJudgeModal({ listing, judges, listings, onClose, o
             </p>
           </div>
 
-          {/* The incoming judge already sits in another court: say what happens to that court */}
           {leaving.length > 0 && (
             <div className="form-group">
               <label className="form-label">{picked.name} already sits in {leaving.length === 1 ? 'another court' : 'other courts'}. What happens there?</label>

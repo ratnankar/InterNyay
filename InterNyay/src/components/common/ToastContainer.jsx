@@ -1,9 +1,7 @@
 import { useApp } from '../../context/AppContext'
 import Icon from './Icon'
 
-// Shows the toast messages
 export default function ToastContainer() {
-  // Toast list lives in AppContext; this just renders it
   const { toasts } = useApp()
 
   return (

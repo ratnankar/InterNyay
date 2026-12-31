@@ -4,13 +4,6 @@ import useClockTick from '../../hooks/useClockTick'
 import Icon from './Icon'
 import { useBusyPath } from '../../utils/busyStore'
 
-// The "Next Hearing" box on a case / misc. application card.
-// - normally: calendar icon, date and countdown
-// - on the hearing day after 5 PM: the same, plus a refresh symbol
-// - from 12 AM, when the date was not updated: the old date is removed and only the refresh symbol is shown
-// onRefresh may return a promise; the symbol spins until it settles.
-// busyPath (e.g. "/cases/5/refresh-hearing"): the symbol also stays busy while the server runs a call on that address,
-// after switching to another page and back or after a page refresh.
 export default function NextHearingBox({ date, onRefresh, refreshTitle = 'Refresh the next hearing date', busyPath }) {
   const now = useClockTick()
   const [working, setWorking] = useState(false)
@@ -28,14 +21,14 @@ export default function NextHearingBox({ date, onRefresh, refreshTitle = 'Refres
 
   const refreshButton = phase !== 'normal' && onRefresh && (
     <button type="button"
-      className={`case-card__hearing-refresh${busy ? ' case-card__hearing-refresh--busy' : ''}`}
+      className={`case-card__hearing-refresh case-card__hearing-refresh--labelled${busy ? ' case-card__hearing-refresh--busy' : ''}`}
       title={refreshTitle}
       aria-label={refreshTitle}
       disabled={busy}
       onClick={refresh}
       onKeyDown={e => e.stopPropagation()}
     >
-      <Icon name="refresh" />
+      <Icon name="refresh" /> {busy ? 'Checking…' : 'Get new date'}
     </button>
   )
 

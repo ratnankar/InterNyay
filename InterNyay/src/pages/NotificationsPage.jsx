@@ -18,17 +18,13 @@ import SearchInput from '../components/common/SearchInput'
 
 const notificationDate = n => n.date
 
-// Notifications page: filter by source, search, and open notification PDFs
 export default function NotificationsPage() {
-  // Navigation, notification list with its source filter, PDF preview state and the search text
   const { setActiveNav } = useApp()
   const { source, setSource, items, loading, error, refetch } = useNotifications()
   const { preview, viewPdf, closePreview, pdfError, clearPdfError } = useNotificationPdf()
   const [search, setSearch] = useSessionState('notifications_search', '')
-  // Notification opened in the detail window
   const [selected, setSelected] = useState(null)
 
-  // Notifications that match the search text in title, source or message
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return items
@@ -39,12 +35,10 @@ export default function NotificationsPage() {
     )
   }, [items, search])
 
-  // Show either the loading error or the PDF error
   const errorMessage = error || pdfError
 
   return (
     <div>
-      {/* Back button, page title and the count of matching notifications */}
       <div className="page-header">
         <div>
           <button
@@ -65,7 +59,6 @@ export default function NotificationsPage() {
         </div>
       </div>
 
-      {/* Filter buttons, one per notification source */}
       <div className="case-filters">
         {NOTIFICATION_SOURCES.map(s => (
           <button aria-pressed={!!(source === s)}
@@ -78,12 +71,10 @@ export default function NotificationsPage() {
         ))}
       </div>
 
-      {/* Search box */}
       <div className="list-toolbar">
         <SearchInput aria-label="Search notifications" placeholder="Search notifications by title, source, or message…" value={search} onChange={setSearch} />
       </div>
 
-      {/* Loading skeleton, error with retry, empty state, or the notification list */}
       {loading ? (
         <div className="notifications-panel__loading">
           {[1, 2, 3, 4, 5].map(i => <div key={i} className="notif-skeleton-row" />)}
@@ -151,7 +142,6 @@ export default function NotificationsPage() {
         />
       )}
 
-      {/* Popup that shows the selected notification PDF */}
       <NotificationDetailModal notification={selected} onClose={() => setSelected(null)} onViewPdf={viewPdf} />
       <NotificationPdfModal preview={preview} onClose={closePreview} />
     </div>

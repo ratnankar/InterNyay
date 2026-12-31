@@ -7,12 +7,9 @@ import { useBusy, useBusyPath } from '../../utils/busyStore'
 import Linkify from '../common/Linkify'
 
 const RANGES = [7, 30, 90]
-// How often the page asks the server how far the test questions are
 const EVAL_POLL_MS = 2000
-// Long questions and answers are cut to this many characters until the admin opens them
 const CLIP_CHARS = 160
 
-// How each run outcome the server records is shown. Anything not listed falls back to its own name
 const OUTCOMES = {
   OK:              { label: 'Answered',         tone: 'ok' },
   EMPTY:           { label: 'Empty reply',      tone: 'warn' },
@@ -23,7 +20,6 @@ const OUTCOMES = {
   ERROR:           { label: 'Error',            tone: 'bad' },
 }
 
-// hearing_day_details -> Hearing day details
 const friendly = name => {
   const text = String(name || '').replace(/_/g, ' ').trim().toLowerCase()
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''
@@ -53,14 +49,13 @@ function Badge({ tone = 'info', children }) {
   return <span className={`chat-insights__badge chat-insights__badge--${tone}`}>{children}</span>
 }
 
-// Shows the start of a long text with a link to open the rest. Text that was not stored shows a dash
-function Clip({ text, max = CLIP_CHARS }) {
+function Clip({ text }) {
   const [open, setOpen] = useState(false)
   if (!text) return <span className="chat-insights__muted" title="Not stored">—</span>
-  if (text.length <= max) return <>{text}</>
+  if (text.length <= CLIP_CHARS) return text
   return (
     <>
-      {open ? text : `${text.slice(0, max).trimEnd()}…`}
+      {open ? text : `${text.slice(0, CLIP_CHARS).trimEnd()}…`}
       {' '}
       <button type="button" className="chat-insights__more" onClick={() => setOpen(o => !o)}>
         {open ? 'Show less' : 'Show more'}
@@ -98,7 +93,6 @@ function Table({ head, rows, empty }) {
   )
 }
 
-// Horizontal bars, one row per item: [{ key, label, value, tone }]
 function Bars({ items, empty }) {
   if (items.length === 0) return <p className="chat-insights__muted">{empty}</p>
   const max = Math.max(1, ...items.map(i => i.value))
@@ -123,21 +117,16 @@ export default function ChatInsightsAdmin() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  // The latest test run as the server reports it (running, finished or stopped). It lives on the server, so a page
-  // refresh shows the same progress again instead of a button that looks free while the run is still going
   const [evaluation, setEvaluation] = useState(null)
   const [starting, setStarting] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [reloadingNow, setReloading] = useState(false)
-  // Calls the server is still running (also after a page refresh): starting/stopping a test run, reloading the library
   const evalCallRunning = useBusyPath('/admin/chat/eval')
   const reloadRunning = useBusy('POST', '/admin/chat/knowledge/reload')
   const reloading = reloadingNow || reloadRunning
-  // How many passages the legal library holds and how many test questions exist (shown for information only)
   const [passages, setPassages] = useState(null)
   const [caseCount, setCaseCount] = useState(null)
   const mounted = useRef(true)
-  // Only the newest request may fill the page, so quickly switching the period never shows older figures
   const requestId = useRef(0)
   const evaluating = starting || evalCallRunning || !!evaluation?.running
 
@@ -162,22 +151,20 @@ export default function ChatInsightsAdmin() {
     return () => { mounted.current = false }
   }, [])
 
-  // Picks up a run that is already going (or the last finished one) when the page opens, and the two counts
   useEffect(() => {
     let alive = true
     api.admin.chat.evalStatus()
       .then(res => { if (alive && res?.started) setEvaluation(res) })
-      .catch(() => { /* no earlier run to show */ })
+      .catch(() => { })
     api.admin.chat.knowledge()
       .then(res => { if (alive && typeof res?.passages === 'number') setPassages(res.passages) })
-      .catch(() => { /* the count is only informative */ })
+      .catch(() => { })
     api.admin.chat.evalCases()
       .then(res => { if (alive && Array.isArray(res)) setCaseCount(res.length) })
-      .catch(() => { /* the count is only informative */ })
+      .catch(() => { })
     return () => { alive = false }
   }, [])
 
-  // While a run is going, ask for its progress every couple of seconds
   const running = !!evaluation?.running
   useEffect(() => {
     if (!running) return undefined
@@ -189,7 +176,6 @@ export default function ChatInsightsAdmin() {
         failures = 0
         if (alive && res) setEvaluation(res)
       } catch {
-        // A few missed answers are fine (slow network); keep asking
         failures += 1
         if (alive && failures >= 5) {
           setEvaluation(prev => (prev ? { ...prev, running: false, error: 'Lost contact with the server. Reload the page to see where the test run got to.' } : prev))
@@ -199,7 +185,6 @@ export default function ChatInsightsAdmin() {
     return () => { alive = false; clearInterval(timer) }
   }, [running])
 
-  // ids = only those test questions; nothing = all of them
   const runEval = async ids => {
     if (evaluating) return
     setStarting(true)

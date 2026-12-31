@@ -1,14 +1,8 @@
-// Sideways-scrolling rows (Cases status chips, filter chips, to-do nav, admin tabs) on touch screens.
-// iPhone Safari sometimes ignores the native swipe on these rows (they sit inside a page that hides sideways overflow),
-// so on touch screens the swipe is handled here: a mostly sideways drag moves the row's scrollLeft directly, with a short
-// glide after release. A mostly vertical drag is left alone, so the page still scrolls normally. Taps still reach the chips.
 const STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs, .admin__subtabs, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters'
 const SLOP = 6
 
 export function touchStrips() {
   if (typeof window === 'undefined') return
-  // The CSS only hands the sideways swipe over to this script once it has seen a finger (touch-action: pan-y on the rows).
-  // Listeners are always added: a phone simulator in a desktop browser turns touch on without a reload
   const root = document.documentElement
 
   let s = null
@@ -40,7 +34,7 @@ export function touchStrips() {
     if (e.cancelable) e.preventDefault()
     s.el.scrollLeft = s.left - dx
     const dt = e.timeStamp - s.lastT
-    if (dt > 0) s.v = (s.lastX - t.clientX) / dt // px per ms, positive = scrolling to the right
+    if (dt > 0) s.v = (s.lastX - t.clientX) / dt
     s.lastX = t.clientX
     s.lastT = e.timeStamp
   }, { passive: false })
@@ -48,7 +42,7 @@ export function touchStrips() {
   const end = e => {
     if (!s) return
     const { el, mode } = s
-    let v = s.v * 16 // px per frame
+    let v = s.v * 16
     const idle = e.timeStamp - s.lastT > 80
     s = null
     if (mode !== 'x' || idle || Math.abs(v) < 0.5) return
@@ -62,8 +56,6 @@ export function touchStrips() {
   document.addEventListener('touchend', end, { passive: true })
   document.addEventListener('touchcancel', end, { passive: true })
 
-  // Mouse: click and drag a row sideways (a narrow desktop window or a phone simulator). The admin tab bars have their own
-  // mouse drag in the Admin page. A drag does not click the chip it started on.
   const MOUSE_STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters'
   let m = null
   let suppressClick = false

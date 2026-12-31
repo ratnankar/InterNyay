@@ -64,8 +64,6 @@ html[data-theme="dark"] .wa-switch__label { color: #eef2f9; }
 html[data-theme="dark"] .case-filter-menu__trigger--active { color: #eef2f9; }
 html[data-theme="dark"] .case-filter-menu__row { color: #eef2f9; }
 html[data-theme="dark"] .case-filter-chip { color: #eef2f9; }
-html[data-theme="dark"] .case-fields__value { color: #eef2f9; }
-html[data-theme="dark"] .case-summary-fields__value { color: #eef2f9; }
 html[data-theme="dark"] .case-status__group { border: 0.09375rem solid #202732; }
 html[data-theme="dark"] .case-status__option:hover:not(:disabled):not(.case-status__option--selected) { color: #eef2f9; }
 html[data-theme="dark"] .case-detail__doc-name { color: #eef2f9; }
@@ -384,7 +382,6 @@ html[data-theme="dark"] .modal--auth { background: #161d29; }
 }
 html[data-theme="dark"] .page-header:not(.page-header--top) .page-title,
 html[data-theme="dark"] .admin__title { color: #eef2f9; -webkit-text-fill-color: #eef2f9; }
-html[data-theme="dark"] .case-fields__label { color: #a9bfe8; }
 html[data-theme="dark"] .admin__tab:hover:not(.admin__tab--active),
 html[data-theme="dark"] .admin__subtab:hover:not(.admin__subtab--active) { color: #eef2f9; }
 html[data-theme="dark"] .todo-sidebar__item .nav-item__icon { color: #a9bfe8; }
@@ -475,7 +472,6 @@ html[data-theme="dark"] .card.case-card:hover { border-color: color-mix(in srgb,
 html[data-theme="dark"] .card.case-card.case-card--open,
 html[data-theme="dark"] .card.case-card:has(> .case-detail) { background: #161d29; }
 html[data-theme="dark"] .case-card__status { background: color-mix(in srgb, var(--case-accent) 11%, #161d29); }
-html[data-theme="dark"] .case-card .case-summary-fields__value { color: #eef2f9; }
 html[data-theme="dark"] .case-card__hearing { background: #282312; border: 1px solid #3b341a; }
 html[data-theme="dark"] .case-card__hearing-icon { background: #161d29; color: #e2c06f; }
 html[data-theme="dark"] .case-card__hearing-label { color: #e2c06f; }
@@ -552,7 +548,6 @@ html[data-theme="dark"] .admin__table-wrap,
 html[data-theme="dark"] .admin__table,
 html[data-theme="dark"] .qa-table,
 html[data-theme="dark"] .fee-summary__table,
-html[data-theme="dark"] .case-fields,
 html[data-theme="dark"] .case-detail,
 html[data-theme="dark"] .client-detail__header { background: #161d29; }
 html[data-theme="dark"] .case-card:hover,
@@ -690,3 +685,21 @@ html[data-theme="dark"] .hearing-link .hearing-link__join .icon { color: #eef2f9
 html[data-theme="dark"] .hearing-link .hearing-link__copy:hover { color: #eef2f9; }
 html[data-theme="dark"] .hearing-link .hearing-link__copy--done,
 html[data-theme="dark"] .hearing-link .hearing-link__copy--done:hover { border-color: #1e352a; background: #13261e; }
+
+/* styles/pages/legal.css */
+html[data-theme="dark"] .legal { background: #171d26; }
+html[data-theme="dark"] .legal__card { background: #161d29; color: #b5c3d9; }
+html[data-theme="dark"] .legal__card a { color: #ebca70; }
+
+/* styles/theme/menu-and-case-rows.css */
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="dark"] .case-list > .card.case-card:not(.case-card--open):hover { border-color: #1c263a; background: #161d29; }
+}
+
+/* styles/refine/base.css */
+html[data-theme="dark"] :is(.exp-card__arrow, .doc-group__arrow, .qa-card__arrow, .place-group__arrow) .chevron { color: #e2c06f; }
+
+/* styles/refine/contrast.css */
+html[data-theme="dark"] body .case-card__status { color: color-mix(in srgb, var(--case-accent) 76%, #bed2ef); }
+html[data-theme="dark"] body .misc-status { color: color-mix(in srgb, var(--status-color) 76%, #bed2ef); }
+html[data-theme="dark"] body .stat-card__value.stat--pending { color: #e8ab5b; }

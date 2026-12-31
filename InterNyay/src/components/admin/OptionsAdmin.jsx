@@ -7,13 +7,12 @@ import { loadOptions } from '../../constants/optionsStore'
 import Icon from '../common/Icon'
 import useDragReorder from '../../hooks/useDragReorder'
 import useSessionState from '../../hooks/useSessionState'
+import Chevron from '../common/Chevron'
 
-// Case relief and case type are edited together as one "Case catalogue"
 const CATALOGUE = 'CASE_CATALOGUE'
 const NATURES = ['Civil', 'Criminal']
 const SEP = '||'
 
-// Choices of one list under one parent, add / rename / hide / reorder / delete
 function ChoiceTable({ info, items, parent, onChanged, extraAction, isOpen, renderBelow, compact }) {
   const { addToast } = useApp()
   const [editId, setEditId] = useState(null)
@@ -21,7 +20,6 @@ function ChoiceTable({ info, items, parent, onChanged, extraAction, isOpen, rend
   const [newLabel, setNewLabel] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // Runs a change, then refreshes the lists
   const run = async (fn, okMessage) => {
     setBusy(true)
     try {
@@ -37,7 +35,6 @@ function ChoiceTable({ info, items, parent, onChanged, extraAction, isOpen, rend
     }
   }
 
-  // Press and hold the grip and drag a choice to any place in one go; the server is told the new place once, on release
   const drag = useDragReorder(items.map(i => i.id), (_start, finalKeys, movedKey) =>
     run(() => api.admin.options.moveTo(Number(movedKey), finalKeys.indexOf(movedKey))))
 
@@ -92,7 +89,6 @@ function ChoiceTable({ info, items, parent, onChanged, extraAction, isOpen, rend
             )}
           </div>
 
-          {/* Fixed slots, so every row's buttons line up in the same columns whatever a row can do */}
           <div className={`options-admin__actions${extraAction ? ' options-admin__actions--toggle' : ''}${compact ? ' options-admin__actions--compact' : ''}`}>
             {extraAction && extraAction(item)}
 
@@ -146,7 +142,6 @@ function ChoiceTable({ info, items, parent, onChanged, extraAction, isOpen, rend
   )
 }
 
-// Admin screen for the dropdown choices that used to be fixed in the app
 export default function OptionsAdmin() {
   const { addToast } = useApp()
   const [lists, setLists] = useState([])
@@ -156,7 +151,6 @@ export default function OptionsAdmin() {
   const [nature, setNature] = useState(NATURES[0])
   const [relief, setRelief] = useState(null)
 
-  // Reads every choice again, and refreshes the lists the rest of the app is using
   const reload = useCallback(async () => {
     const data = await api.admin.options.list()
     setLists(data.lists)
@@ -173,7 +167,6 @@ export default function OptionsAdmin() {
   const info = key => lists.find(l => l.key === key)
   const itemsOf = (key, parent = '') => items.filter(i => i.listKey === key && i.parent === parent)
 
-  // Menu: the case catalogue first, then every other list
   const menu = useMemo(() => [
     { key: CATALOGUE, title: 'Case catalogue (relief & case type)' },
     ...lists.filter(l => l.key !== 'CASE_RELIEF' && l.key !== 'CASE_TYPE'),
@@ -218,7 +211,7 @@ export default function OptionsAdmin() {
               return (
                 <button type="button" className="btn-outline btn-outline--sm options-admin__toggle" aria-expanded={open}
                   onClick={() => setRelief(open ? null : item.value)}>
-                  Case types ({count}) <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                  Case types ({count}) <Chevron open={open} />
                 </button>
               )
             }}

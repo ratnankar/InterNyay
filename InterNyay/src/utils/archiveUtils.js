@@ -26,7 +26,7 @@ const newestFirst = (a, b) => {
   return b.localeCompare(a)
 }
 
-export function groupByYearMonth(items, getDate, withDays = false) {
+export function groupByYearMonth(items, getDate) {
   const tree = new Map()
 
   items.forEach(item => {
@@ -45,28 +45,11 @@ export function groupByYearMonth(items, getDate, withDays = false) {
     const monthNodes = [...months.keys()].sort(newestFirst).map(month => {
       const entries = months.get(month).sort((a, b) => newestFirst(a.date, b.date))
 
-      let days = null
-      if (withDays) {
-        const byDay = new Map()
-        entries.forEach(e => {
-          if (!byDay.has(e.date)) byDay.set(e.date, [])
-          byDay.get(e.date).push(e.item)
-        })
-        days = [...byDay.entries()].map(([date, dayItems]) => ({
-          key: date || 'undated-day',
-          date,
-          label: date ? formatDayLabel(date) : 'No date',
-          count: dayItems.length,
-          items: dayItems,
-        }))
-      }
-
       return {
         key: month || 'undated-month',
         label: month ? MONTH_NAMES[Number(month.slice(5, 7)) - 1] : 'No date',
         count: entries.length,
         items: entries.map(e => e.item),
-        days,
       }
     })
 

@@ -11,36 +11,30 @@ import useSessionState from '../hooks/useSessionState'
 import ClearableDateInput from '../components/common/ClearableDateInput'
 import SearchInput from '../components/common/SearchInput'
 import Linkify from '../components/common/Linkify'
-// Task statuses available in the status filter
+import { formatDay } from '../utils/dateUtils'
 const STATUSES = ['Pending', 'Completed']
 
-// Category name used for tasks that have no category
 const UNCATEGORIZED = 'General'
 
 const createdTime = t => new Date(t.createdAt).getTime() || 0
 
-// To-Do List page: add tasks, filter by status, search and category, sort, and tick tasks off
 export default function TodoList() {
-  // Task data and actions from the app context
   const {
     todos, addTodo, updateTodo, deleteTodo,
     taskCategories, addTaskCategory, deleteTaskCategory,
     cases, openCaseWindow,
   } = useApp()
-  // Add-task form visibility, status and category filters, search text and sort order
   const [showAdd, setShowAdd] = useState(false)
   const [filterStatus, setFilterStatus] = usePersistedState('todos_status', 'All')
   const [selectedCategory, setSelectedCategory] = usePersistedState('todos_category', 'All')
   const [searchQuery, setSearchQuery] = useSessionState('todos_search', '')
   const [sortBy, setSortBy] = usePersistedState('todos_sort', 'date', ['date', 'oldest', 'dueDate'])
 
-  // Custom category typing mode in the add form and the typed name
   const [addingCategory, setAddingCategory] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
   const [sidebarAdding, setSidebarAdding] = useState(false)
   const [sidebarCategoryName, setSidebarCategoryName] = useState('')
   const [linkingId, setLinkingId] = useState(null)
-  // The task being edited; the same form as Add Task opens in its place
   const [editingId, setEditingId] = useState(null)
   const [saving, setSaving] = useState(false)
 
@@ -62,7 +56,6 @@ export default function TodoList() {
 
   const caseOptionLabel = c => `${c.title}${c.caseNo ? ` — ${c.caseNo}` : ''}`
 
-  // Values of the add-task form
   const [newTodo, setNewTodo] = useState({
     title: '',
     description: '',
@@ -72,20 +65,16 @@ export default function TodoList() {
     caseId: '',
   })
 
-  // Typed category name with extra spaces removed
   function commitTypedCategory() {
     return newCategoryName.trim()
   }
 
-  // Go back to 'All' if the selected category no longer exists
   useEffect(() => {
     if (selectedCategory === 'All' || selectedCategory === UNCATEGORIZED) return
-    // Tasks still loading: do not mistake an empty list for a removed category and forget the remembered chip
     if (!todos.length && !taskCategories.length) return
     if (!allCategories.includes(selectedCategory)) setSelectedCategory('All')
   }, [selectedCategory, allCategories, todos.length, taskCategories.length, setSelectedCategory])
 
-  // Tasks after the status filter and search text (before the category filter)
   const statusAndSearchFiltered = useMemo(() => {
     let items = todos
     if (filterStatus !== 'All') items = items.filter(t => t.status === filterStatus)
@@ -96,7 +85,6 @@ export default function TodoList() {
     return items
   }, [todos, filterStatus, searchQuery])
 
-  // Sidebar categories with their task counts; General is always listed first
   const categoryList = useMemo(() => {
     const counts = new Map()
     for (const todo of statusAndSearchFiltered) {
@@ -111,7 +99,6 @@ export default function TodoList() {
     ]
   }, [statusAndSearchFiltered, allCategories, categoryOf])
 
-  // Tasks in the selected category, sorted by due date or newest first
   const filtered = useMemo(() => {
     let items = statusAndSearchFiltered
     if (selectedCategory !== 'All') items = items.filter(t => categoryOf(t) === selectedCategory)
@@ -123,7 +110,6 @@ export default function TodoList() {
     })
   }, [statusAndSearchFiltered, selectedCategory, sortBy, categoryOf])
 
-  // Show the tasks a page at a time; starts again when the filters, category or sort change
   const tasksStep = 20
   const {
     visible: visibleTodos,
@@ -131,7 +117,6 @@ export default function TodoList() {
     showMore: showMoreTasks,
   } = useSeeMore(filtered, [filterStatus, selectedCategory, searchQuery, sortBy].join('|'), tasksStep)
 
-  // Add the task from the form, using the typed custom category if one is being entered, then reset the form
   async function handleSubmit() {
     if (!newTodo.title.trim() || saving) return
 
@@ -167,7 +152,6 @@ export default function TodoList() {
       category,
       ...(newTodo.dueDate ? { dueDate: newTodo.dueDate } : { dueDate: null, clearDueDate: true }),
     }
-    // The linked case is sent only when it was changed
     if (newTodo.caseId !== String(todo.caseId || '')) {
       Object.assign(changes, newTodo.caseId ? { caseId: Number(newTodo.caseId) } : { caseId: null, clearCase: true })
     }
@@ -175,7 +159,6 @@ export default function TodoList() {
     setSaving(true)
     const saved = await updateTodo(todo.id, changes)
     setSaving(false)
-    // Kept open when the server refused, so nothing typed is lost
     if (saved) closeForm()
   }
 
@@ -240,28 +223,24 @@ export default function TodoList() {
     setShowAdd(false)
   }
 
-  // Remove a category after confirming; its tasks move to General instead of being deleted
   async function removeCategory(name) {
     if (!await confirmDialog(`Remove the "${name}" category? Its tasks will move to General — they won't be deleted.`)) return
     const saved = taskCategories.find(c => c.name.trim().toLowerCase() === name.trim().toLowerCase())
     if (await deleteTaskCategory(name, saved ? saved.id : null)) setSelectedCategory('All')
   }
 
-  // Switch a task between Pending and Completed
   function toggleStatus(id) {
     const todo = todos.find(t => t.id === id)
     const nextStatus = todo.status === 'Completed' ? 'Pending' : 'Completed'
     updateTodo(id, { status: nextStatus })
   }
 
-  // Counts shown in the stat cards
   const stats = {
     total: todos.length,
     pending: todos.filter(t => t.status === 'Pending').length,
     completed: todos.filter(t => t.status === 'Completed').length,
   }
 
-  // The Add Task and Edit Task form
   function taskForm() {
     return (
       <div className="card todo-add-form">
@@ -283,7 +262,6 @@ export default function TodoList() {
           </div>
 
           <div className="form-field-group">
-            {/* Category dropdown, or a text box when adding a custom category */}
             <label className="form-label">Category</label>
             {!addingCategory ? (
               <Dropdown
@@ -336,7 +314,7 @@ export default function TodoList() {
 
           <div className="form-field-group">
             <label className="form-label">Due Date</label>
-            <ClearableDateInput aria-label="Due Date" className="form-input" 
+            <ClearableDateInput aria-label="Due Date" className="form-input"
               value={newTodo.dueDate}
               onChange={e => setNewTodo({ ...newTodo, dueDate: e.target.value })} />
           </div>
@@ -369,7 +347,6 @@ export default function TodoList() {
 
   return (
     <div>
-      {/* Page title and the Add Task / Cancel button */}
       <div className="page-header">
         <div>
           <h1 className="page-title">To-Do List</h1>
@@ -380,24 +357,21 @@ export default function TodoList() {
         </button>
       </div>
 
-      {/* Stat cards: total, pending and completed tasks */}
       <div className="todo-stats-grid">
         {[
-          { label: 'Total', value: stats.total, color: 'var(--color-navy)' },
-          { label: 'Pending', value: stats.pending, color: 'var(--color-pending)' },
-          { label: 'Completed', value: stats.completed, color: 'var(--color-active)' },
+          { label: 'Total', value: stats.total, tone: 'navy' },
+          { label: 'Pending', value: stats.pending, tone: 'pending' },
+          { label: 'Completed', value: stats.completed, tone: 'active' },
         ].map(stat => (
           <div className="stat-card" key={stat.label}>
             <p className="stat-card__label">{stat.label}</p>
-            <p className="stat-card__value" style={{ color: stat.color }}>{stat.value}</p>
+            <p className={`stat-card__value stat--${stat.tone}`}>{stat.value}</p>
           </div>
         ))}
       </div>
 
-      {/* Add-task form */}
       {showAdd && taskForm()}
 
-      {/* Search box, status filter and sort dropdown */}
       <div className="todo-filter-bar">
         <SearchInput placeholder="Search tasks…" value={searchQuery} onChange={setSearchQuery} />
 
@@ -415,9 +389,7 @@ export default function TodoList() {
         </div>
       </div>
 
-      {/* Category sidebar on the left, task list on the right */}
       <div className="todo-body">
-        {/* Category sidebar */}
         <aside className="todo-sidebar">
           <div className="todo-sidebar__head">
             <p className="todo-sidebar__heading">Categories <span className="todo-sidebar__heading-count">{categoryList.length}</span></p>
@@ -459,7 +431,6 @@ export default function TodoList() {
             </button>
             <div className="todo-sidebar__divider" role="separator" />
 
-            {/* One button per category */}
             {categoryList.map(({ name, count }) => (
               <div key={name} className="todo-sidebar__row">
                 <button aria-pressed={!!(selectedCategory === name)}
@@ -486,9 +457,7 @@ export default function TodoList() {
           </nav>
         </aside>
 
-        {/* Task list for the selected category */}
         <div className="todo-main">
-          {/* Category title with a Remove Category button (not for All or General) */}
           {selectedCategory !== 'All' && selectedCategory !== UNCATEGORIZED && (
             <div className="todo-main__category-bar">
               <h3 className="todo-main__category-title">
@@ -504,7 +473,6 @@ export default function TodoList() {
             </div>
           )}
 
-          {/* Empty state, otherwise the task list */}
           {filtered.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="check" duotone /></div>
@@ -514,7 +482,6 @@ export default function TodoList() {
             </div>
           ) : (
             <div className="todo-list">
-              {/* One row per task: checkbox, title, description, status, category, due date and delete button */}
               {visibleTodos.map(todo => (editingId === todo.id ? <div key={todo.id}>{taskForm()}</div> : (
                 <div key={todo.id} className={`todo-item todo-item--${todo.status.replace(' ', '-').toLowerCase()}`}>
                   <div className="todo-item__checkbox">
@@ -544,7 +511,7 @@ export default function TodoList() {
                       )}
                       {todo.dueDate && (
                         <span className={`todo-due-date${todo.status !== 'Completed' && new Date(todo.dueDate) < new Date(new Date().toDateString()) ? ' todo-due-date--overdue' : ''}`}>
-                          <Icon name="calendar" /> {new Date(todo.dueDate).toLocaleDateString('en-IN')}
+                          <Icon name="calendar" /> {formatDay(todo.dueDate)}
                         </span>
                       )}
                     </div>

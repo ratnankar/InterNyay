@@ -15,7 +15,8 @@ import { confirmDialog } from '../utils/confirmDialog'
 import ModalPortal from '../components/common/ModalPortal'
 import useSessionState from '../hooks/useSessionState'
 import SearchInput from '../components/common/SearchInput'
-// File extension to icon name lookup, with a fallback for unknown types
+import Chevron from '../components/common/Chevron'
+import { formatDay } from '../utils/dateUtils'
 const DOC_ICONS = {
   pdf: 'pdf',
   docx: 'word',
@@ -30,7 +31,6 @@ const DOC_ICONS = {
   default: 'file'
 }
 
-// Pick the icon for a file from its extension
 const getIcon = name => {
   if (!name) return DOC_ICONS.default
 
@@ -41,10 +41,8 @@ const getIcon = name => {
   return DOC_ICONS[ext] || DOC_ICONS.default
 }
 
-// Tabs shown at the top of the page, one per document source
 const SOURCES = ['Case Documents', 'Client Documents', 'Advocate Documents']
 
-// One evidence file row with open, new tab, download and delete buttons
 function EvidenceRow({ doc, onView, onDownload, onDelete }) {
   return (
     <div className="doc-row doc-row--evidence">
@@ -55,11 +53,11 @@ function EvidenceRow({ doc, onView, onDownload, onDelete }) {
         <p className="doc-row__meta">
           {doc.size}
           {' • '}
-          <span className="u-nowrap">Uploaded {doc.date ? String(doc.date).slice(0, 10) : 'Unknown date'}</span>
+          <span className="u-nowrap">{doc.date ? `Uploaded ${formatDay(doc.date)}` : 'Upload date unknown'}</span>
         </p>
       </div>
 
-      <div className="doc-row__actions">
+      <div className="doc-row__actions" data-no-compact>
         <button type="button" className="btn-outline" onClick={onView} title="Open in this tab"><Icon name="eye" /> Open</button>
         <button type="button" className="btn-outline" onClick={onDownload}><Icon name="download" /> Download</button>
         <button type="button" className="btn-outline btn-outline--danger" onClick={onDelete}><Icon name="trash" /> Delete</button>
@@ -68,7 +66,6 @@ function EvidenceRow({ doc, onView, onDownload, onDelete }) {
   )
 }
 
-// + Upload button that opens a small menu to upload either a document or evidence
 function UploadMenuButton({ menuKey, openKey, setOpenKey, onDocument, onEvidence }) {
   const isOpen = openKey === menuKey
 
@@ -81,7 +78,6 @@ function UploadMenuButton({ menuKey, openKey, setOpenKey, onDocument, onEvidence
         + Upload
       </button>
 
-      {/* Backdrop closes the menu when clicked outside, list holds the two upload options */}
       {isOpen && (
         <>
           <div className="upload-menu__backdrop" onClick={() => setOpenKey(null)} />
@@ -106,10 +102,19 @@ function UploadMenuButton({ menuKey, openKey, setOpenKey, onDocument, onEvidence
   )
 }
 
-// Collapsible Evidence section inside a case or client group
-function EvidenceSection({ items, onView, onDownload, onDelete }) {
+function EvidenceSection({ items, onView, onDownload, onDelete, onUpload }) {
   const [isOpen, setIsOpen] = useState(false)
   const cardRef = useOpenGrow(isOpen)
+  if (items.length === 0) {
+    return (
+      <div className="doc-evidence-empty">
+        <Icon name="film" />
+        <span className="doc-evidence-empty__text">No evidence added</span>
+        <button type="button" className="btn-outline btn-outline--sm" onClick={onUpload}>+ Upload evidence</button>
+      </div>
+    )
+  }
+
   return (
     <div ref={cardRef} className={`exp-card exp-card--evidence${isOpen ? ' exp-card--open' : ''}`}>
       <button type="button" className="exp-card__head" onClick={() => setIsOpen(open => !open)}>
@@ -120,33 +125,26 @@ function EvidenceSection({ items, onView, onDownload, onDelete }) {
             {items.length} item{items.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <span className="exp-card__arrow">{isOpen ? '▲' : '▼'}</span>
+        <span className="exp-card__arrow"><Chevron open={isOpen} /></span>
       </button>
 
       {isOpen && (
         <div className="exp-card__body">
-          {items.length === 0 ? (
-            <p className="doc-group__evidence-empty">
-              <Icon name="inbox" /> No evidence uploaded yet. Click "+ Upload" above and choose Evidence to add a file.
-            </p>
-          ) : (
-            items.map(doc => (
-              <EvidenceRow
-                key={doc.id}
-                doc={doc}
-                onView={() => onView(doc)}
-                onDownload={() => onDownload(doc)}
-                onDelete={() => onDelete(doc)}
-              />
-            ))
-          )}
+          {items.map(doc => (
+            <EvidenceRow
+              key={doc.id}
+              doc={doc}
+              onView={() => onView(doc)}
+              onDownload={() => onDownload(doc)}
+              onDelete={() => onDelete(doc)}
+            />
+          ))}
         </div>
       )}
     </div>
   )
 }
 
-// Card for one client: their general documents plus their evidence, collapsible
 function ClientDocGroup({
   clientId,
   clientName,
@@ -166,6 +164,11 @@ function ClientDocGroup({
   handleDeleteEvidence,
 }) {
   const cardRef = useOpenGrow(isOpen)
+  const uploadEvidence = () => {
+    setEvidenceCategory('Client')
+    setEvidenceTargetId(Number(clientId))
+    setShowUploadEvidence(true)
+  }
 
   return (
     <div ref={cardRef} className="card doc-group">
@@ -179,7 +182,6 @@ function ClientDocGroup({
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() }
         }}
       >
-        {/* Client name and summary line */}
         <div>
           <p className="doc-group__case-name">{clientName}</p>
           <p className="doc-group__meta">
@@ -192,28 +194,22 @@ function ClientDocGroup({
             {docs.length} file{docs.length !== 1 ? 's' : ''}
           </span>
 
-          {/* Stops the click here from toggling the card while using the upload menu */}
           <span onClick={e => e.stopPropagation()}>
             <UploadMenuButton
               menuKey={`client-${clientId}`}
               openKey={openUploadMenu}
               setOpenKey={setOpenUploadMenu}
               onDocument={() => setUploadDocClientId(Number(clientId))}
-              onEvidence={() => {
-                setEvidenceCategory('Client')
-                setEvidenceTargetId(Number(clientId))
-                setShowUploadEvidence(true)
-              }}
+              onEvidence={uploadEvidence}
             />
           </span>
 
-          <span className="doc-group__arrow">{isOpen ? '▲' : '▼'}</span>
+          <span className="doc-group__arrow"><Chevron open={isOpen} /></span>
         </div>
       </div>
 
       {isOpen && (
         <>
-          {/* One row per client document */}
           {docs.map(doc => (
             <div key={doc.id} className="doc-row">
               <div className="doc-row__icon"><Icon name={getIcon(doc.fileName || doc.name)} /></div>
@@ -224,11 +220,11 @@ function ClientDocGroup({
                   {documentTypeLabel(doc) && `${documentTypeLabel(doc)} • `}
                   {doc.size}
                   {' • '}
-                  <span className="u-nowrap">Uploaded {doc.date ? String(doc.date).slice(0, 10) : 'Unknown date'}</span>
+                  <span className="u-nowrap">{doc.date ? `Uploaded ${formatDay(doc.date)}` : 'Upload date unknown'}</span>
                 </p>
               </div>
 
-              <div className="doc-row__actions">
+              <div className="doc-row__actions" data-no-compact>
                 <button type="button"
                   className="btn-outline"
                   onClick={() => handleViewDocument(doc)}
@@ -256,19 +252,18 @@ function ClientDocGroup({
             </div>
           ))}
 
-          {/* Message when this client has no documents yet */}
           {docs.length === 0 && (
             <p className="doc-group__evidence-empty">
               <Icon name="inbox" /> No documents uploaded yet. Click "+ Upload" above to add one.
             </p>
           )}
 
-          {/* Evidence files uploaded for this client */}
           <EvidenceSection
             items={evidenceItems}
             onView={handleViewDocument}
             onDownload={handleDownloadDocument}
             onDelete={handleDeleteEvidence}
+            onUpload={uploadEvidence}
           />
         </>
       )}
@@ -276,7 +271,6 @@ function ClientDocGroup({
   )
 }
 
-// One case document row with open, new tab, download and delete buttons
 function DocRow({ doc, onView, onDownload, onDelete }) {
   return (
     <div className="doc-row">
@@ -288,11 +282,11 @@ function DocRow({ doc, onView, onDownload, onDelete }) {
           {documentTypeLabel(doc) && `${documentTypeLabel(doc)} • `}
           {doc.size}
           {' • '}
-          <span className="u-nowrap">Uploaded {doc.date ? String(doc.date).slice(0, 10) : 'Unknown date'}</span>
+          <span className="u-nowrap">{doc.date ? `Uploaded ${formatDay(doc.date)}` : 'Upload date unknown'}</span>
         </p>
       </div>
 
-      <div className="doc-row__actions">
+      <div className="doc-row__actions" data-no-compact>
         <button type="button" className="btn-outline" onClick={onView} title="Open in this tab"><Icon name="eye" /> Open</button>
         <button type="button" className="btn-outline" onClick={onDownload}><Icon name="download" /> Download</button>
         <button type="button" className="btn-outline btn-outline--danger" onClick={onDelete}><Icon name="trash" /> Delete</button>
@@ -301,7 +295,6 @@ function DocRow({ doc, onView, onDownload, onDelete }) {
   )
 }
 
-// Card for one case: its documents plus its evidence, collapsible
 function CaseDocGroup({
   caseId,
   group,
@@ -319,7 +312,6 @@ function CaseDocGroup({
   handleDeleteDocument,
   handleDeleteEvidence,
 }) {
-  // The case's own documents and its misc. application documents are listed apart
   const caseDocs = group.docs.filter(d => !isMiscDocument(d))
   const miscDocs = group.docs.filter(isMiscDocument)
 
@@ -338,6 +330,11 @@ function CaseDocGroup({
   )
 
   const cardRef = useOpenGrow(isOpen)
+  const uploadEvidence = () => {
+    setEvidenceCategory('Case')
+    setEvidenceTargetId(Number(caseId))
+    setShowUploadEvidence(true)
+  }
 
   return (
     <div ref={cardRef} className="card doc-group">
@@ -351,7 +348,6 @@ function CaseDocGroup({
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() }
         }}
       >
-        {/* Case title, case number, client and case type tag */}
         <div>
           <p className="doc-group__case-name">{group.caseName}</p>
 
@@ -370,46 +366,38 @@ function CaseDocGroup({
             {group.docs.length} file{group.docs.length !== 1 ? 's' : ''}
           </span>
 
-          {/* Stops the click here from toggling the card while using the upload menu */}
           <span onClick={e => e.stopPropagation()}>
             <UploadMenuButton
               menuKey={`case-${caseId}`}
               openKey={openUploadMenu}
               setOpenKey={setOpenUploadMenu}
               onDocument={() => setUploadDocCaseId(Number(caseId))}
-              onEvidence={() => {
-                setEvidenceCategory('Case')
-                setEvidenceTargetId(Number(caseId))
-                setShowUploadEvidence(true)
-              }}
+              onEvidence={uploadEvidence}
             />
           </span>
 
-          <span className="doc-group__arrow">{isOpen ? '▲' : '▼'}</span>
+          <span className="doc-group__arrow"><Chevron open={isOpen} /></span>
         </div>
       </div>
 
       {isOpen && (
         <>
-          {/* One row per case document, delete asks for confirmation first */}
           {caseDocs.map(renderRow)}
 
-          {/* Message when this case has no documents yet */}
           {group.docs.length === 0 && (
             <p className="doc-group__evidence-empty">
               <Icon name="inbox" /> No documents uploaded yet. Click "+ Upload" above to add one.
             </p>
           )}
 
-          {/* Documents of the case's misc. applications, grouped by application */}
           <MiscDocsSection docs={miscDocs} renderRow={renderRow} nested flush />
 
-          {/* Evidence files uploaded for this case */}
           <EvidenceSection
             items={evidenceItems}
             onView={handleViewDocument}
             onDownload={handleDownloadDocument}
             onDelete={handleDeleteEvidence}
+            onUpload={uploadEvidence}
           />
         </>
       )}
@@ -417,7 +405,6 @@ function CaseDocGroup({
   )
 }
 
-// Documents page: browse case, client and advocate documents and upload new ones or evidence
 export default function Documents() {
   const {
     cases = [],
@@ -436,48 +423,37 @@ export default function Documents() {
     handleViewDocument,
   } = useApp()
 
-  // Which tab is selected
   const [source, setSource] = usePersistedState('documents_source', 'Case Documents', SOURCES)
 
-  // Case documents tab: search text, view mode (by case or flat list) and sort order
   const [searchQuery, setSearchQuery] = useSessionState('documents_search', '')
   const [sortBy, setSortBy] = usePersistedState('documents_sort', 'date', ['date', 'oldest', 'name'])
 
-  // Client documents tab: search text and sort order
   const [clientSearch, setClientSearch] = useSessionState('documents_client_search', '')
   const [clientSortBy, setClientSortBy] = usePersistedState('client_documents_sort', 'date', ['date', 'oldest', 'name'])
 
-  // Advocate documents tab: search text
   const [advocateSearch, setAdvocateSearch] = useSessionState('documents_advocate_search', '')
 
-  // State for the 'find a case or client to upload for' popup
   const [showUploadSearch, setShowUploadSearch] = useState(false)
   const [uploadSearch, setUploadSearch] = useState('')
 
-  // Key of the upload menu that is currently open, if any
   const [openUploadMenu, setOpenUploadMenu] = useState(null)
 
-  // Which case and client cards the user has expanded or collapsed by hand
   const [openCaseCards, setOpenCaseCards] = useSessionState('documents_open_cases', {})
   const [openClientCards, setOpenClientCards] = useSessionState('documents_open_clients', {})
 
-  // A card with no manual choice opens by itself while a search is active
   const caseCardOpen = id => openCaseCards[id] ?? !!searchQuery.trim()
   const clientCardOpen = id => openClientCards[id] ?? !!clientSearch.trim()
 
-  // Open or close a case card
   function toggleCaseCard(caseId) {
     const now = caseCardOpen(caseId)
     setOpenCaseCards(open => ({ ...open, [caseId]: !now }))
   }
 
-  // Open or close a client card
   function toggleClientCard(clientId) {
     const now = clientCardOpen(clientId)
     setOpenClientCards(open => ({ ...open, [clientId]: !now }))
   }
 
-  // Cases and clients matching the upload popup search, limited to 8 each and filtered by the selected tab
   const uploadSearchResults = useMemo(() => {
     const q = uploadSearch.trim().toLowerCase()
     if (!q) return { caseMatches: [], clientMatches: [] }
@@ -500,25 +476,21 @@ export default function Documents() {
     return { caseMatches, clientMatches }
   }, [uploadSearch, cases, clients, source])
 
-  // Close the upload popup and clear its search
   function closeUploadSearch() {
     setShowUploadSearch(false)
     setUploadSearch('')
   }
 
-  // Open the upload dialog for the chosen case or client
   function quickUploadForCase(caseId) {
     setUploadDocCaseId(caseId)
     setUploadSearch('')
   }
 
-  // Open the upload popup for this client
   function quickUploadForClient(clientId) {
     setUploadDocClientId(clientId)
     setUploadSearch('')
   }
 
-  // Flatten every case's documents (evidence excluded) and attach case, client and file details
   const allDocs = useMemo(() => {
     return cases.flatMap(c => {
       const documents = (Array.isArray(c.documents) ? c.documents : [])
@@ -557,7 +529,6 @@ export default function Documents() {
     })
   }, [cases, clients])
 
-  // Apply the case tab search, then sort by name or newest first
   const filtered = useMemo(() => {
     let docs = allDocs
 
@@ -593,7 +564,6 @@ export default function Documents() {
     sortBy
   ])
 
-  // Group the filtered documents by case
   const groupedByCase = useMemo(() => {
     const map = {}
 
@@ -614,15 +584,12 @@ export default function Documents() {
     return Object.entries(map)
   }, [filtered])
 
-  // Only the search box counts as a filter here
   const hasFilters = !!searchQuery
 
-  // Reset the search
   function clearFilters() {
     setSearchQuery('')
   }
 
-  // Flatten every client's documents (evidence excluded) and attach client and file details
   const allClientDocs = useMemo(() => {
     return clients.flatMap(cl => {
       const documents = (Array.isArray(cl.documents) ? cl.documents : [])
@@ -646,7 +613,6 @@ export default function Documents() {
     })
   }, [clients])
 
-  // Apply the client tab search, then sort by name or newest first
   const filteredClientDocs = useMemo(() => {
     let docs = allClientDocs
 
@@ -671,7 +637,6 @@ export default function Documents() {
     })
   }, [allClientDocs, clientSearch, clientSortBy])
 
-  // Group the filtered client documents by client
   const groupedByClient = useMemo(() => {
     const map = {}
 
@@ -688,7 +653,6 @@ export default function Documents() {
     return Object.entries(map)
   }, [filteredClientDocs])
 
-  // Advocate documents (evidence excluded) with size, extension and date filled in
   const normalizedAdvocateDocs = useMemo(() => {
     return advocateDocs
       .filter(d => !isEvidenceDocument(d) && !isOrderDocument(d))
@@ -703,7 +667,6 @@ export default function Documents() {
       })
   }, [advocateDocs])
 
-  // Search advocate documents by name or type, newest first
   const filteredAdvocateDocs = useMemo(() => {
     let docs = normalizedAdvocateDocs
     if (advocateSearch.trim()) {
@@ -716,7 +679,6 @@ export default function Documents() {
     return [...docs].sort((a, b) => String(b.date).localeCompare(String(a.date)))
   }, [normalizedAdvocateDocs, advocateSearch])
 
-  // Collect evidence files from every case and every client into one list
   const allEvidence = useMemo(() => {
     const fromCases = cases.flatMap(c => {
       const client = clients.find(cl => Number(cl.id) === Number(c.clientId))
@@ -753,7 +715,6 @@ export default function Documents() {
     return [...fromCases, ...fromClients]
   }, [cases, clients])
 
-  // Case evidence grouped by case id, newest first
   const evidenceByCaseId = useMemo(() => {
     const map = {}
     allEvidence
@@ -767,7 +728,6 @@ export default function Documents() {
     return map
   }, [allEvidence])
 
-  // Client evidence grouped by client id, newest first
   const evidenceByClientId = useMemo(() => {
     const map = {}
     allEvidence
@@ -781,7 +741,6 @@ export default function Documents() {
     return map
   }, [allEvidence])
 
-  // Case groups to show, adding every other case (no documents, only orders, or only evidence) when no search is active
   const caseGroups = useMemo(() => {
     const groups = [...groupedByCase]
     if (searchQuery.trim()) return groups
@@ -802,7 +761,6 @@ export default function Documents() {
     return groups
   }, [groupedByCase, cases, clients, evidenceByCaseId, searchQuery])
 
-  // Client groups to show, adding clients that have evidence but no documents when no search is active
   const clientGroups = useMemo(() => {
     const groups = [...groupedByClient]
     if (clientSearch.trim()) return groups
@@ -816,14 +774,12 @@ export default function Documents() {
     return groups
   }, [groupedByClient, clients, evidenceByClientId, clientSearch])
 
-  // Delete an evidence file after confirming, from its case or client
   async function handleDeleteEvidence(doc) {
     if (!await confirmDialog(`Delete evidence "${evidenceTitle(doc)}"?`)) return
     if (doc.caseId) handleDeleteDocument(doc.caseId, doc.id)
     else if (doc.clientId) handleDeleteClientDocument(doc.clientId, doc.id)
   }
 
-  // Show each list a page at a time; each starts again when its search, sort or view changes
   const docGroupsStep = 12
   const docRowsStep = 25
   const {
@@ -844,12 +800,10 @@ export default function Documents() {
 
   return (
     <div>
-      {/* Page title, document count for the selected tab and the upload buttons */}
       <div className="page-header documents__header">
         <div>
           <h1 className="page-title">Documents</h1>
 
-          {/* A short line describing the selected tab */}
           <p className="documents__count">
             {source === 'Case Documents' && 'Find, preview and manage every document filed against your cases'}
             {source === 'Client Documents' && 'Keep your clients’ IDs, agreements and papers organised in one place'}
@@ -857,7 +811,6 @@ export default function Documents() {
           </p>
         </div>
 
-        {/* Upload buttons */}
         <div className="documents__header-actions">
           <button type="button"
             className="btn-gold"
@@ -870,7 +823,6 @@ export default function Documents() {
             + Upload Document
           </button>
 
-          {/* Evidence upload is only for case and client documents */}
           {source !== 'Advocate Documents' && (
           <button type="button"
             className="btn-outline btn-gold-secondary"
@@ -887,7 +839,6 @@ export default function Documents() {
         </div>
       </div>
 
-      {/* Popup to search for the case or client the document belongs to */}
       {showUploadSearch && (
         <ModalPortal>
           <div className="overlay" onClick={closeUploadSearch}>
@@ -903,7 +854,6 @@ export default function Documents() {
 
               <SearchInput autoFocus placeholder={`Search a ${source === 'Case Documents' ? 'case' : 'client'}…`} value={uploadSearch} onChange={setUploadSearch} />
 
-              {/* Results: clients first, then cases, clicking one starts the upload */}
               {uploadSearch.trim() && (
                 uploadSearchResults.caseMatches.length === 0 && uploadSearchResults.clientMatches.length === 0 ? (
                   <p className="upload-search__empty">
@@ -963,7 +913,6 @@ export default function Documents() {
         </ModalPortal>
       )}
 
-      {/* Tabs to switch between Case, Client and Advocate documents */}
       <div className="case-filters">
         {SOURCES.map(s => (
           <button aria-pressed={!!(source === s)}
@@ -976,10 +925,8 @@ export default function Documents() {
         ))}
       </div>
 
-      {/* Case Documents tab */}
       {source === 'Case Documents' && (
         <>
-          {/* Search box, sort dropdown and clear button */}
           <div className="card doc-filter-bar">
             <div className="doc-filter-row">
               <SearchInput placeholder="Search by file name, case, client, or case number…" value={searchQuery} onChange={setSearchQuery} />
@@ -1022,7 +969,6 @@ export default function Documents() {
             </div>
           </div>
 
-          {/* Empty state when nothing matches or no documents exist */}
           {caseGroups.length === 0 && (
             <div className="empty-state">
               <div className="empty-state__icon">
@@ -1044,7 +990,6 @@ export default function Documents() {
             </div>
           )}
 
-          {/* Grouped view: one card per case */}
           {caseGroups.length > 0 && (
               <div className="doc-groups">
                 {visibleCaseGroups.map(([caseId, group]) => (
@@ -1073,10 +1018,8 @@ export default function Documents() {
         </>
       )}
 
-      {/* Client Documents tab */}
       {source === 'Client Documents' && (
         <>
-          {/* Search box, sort dropdown and clear button */}
           <div className="card doc-filter-bar">
             <div className="doc-filter-row">
               <SearchInput placeholder="Search by file name or client…" value={clientSearch} onChange={setClientSearch} />
@@ -1121,7 +1064,6 @@ export default function Documents() {
             </div>
           </div>
 
-          {/* Empty state when nothing matches or no client documents exist */}
           {clientGroups.length === 0 && (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="inbox" duotone /></div>
@@ -1139,7 +1081,6 @@ export default function Documents() {
             </div>
           )}
 
-          {/* One card per client */}
           {clientGroups.length > 0 && (
             <div className="doc-groups">
               {visibleClientGroups.map(([clientId, group]) => (
@@ -1169,15 +1110,12 @@ export default function Documents() {
         </>
       )}
 
-      {/* Advocate Documents tab: personal documents not linked to any case or client */}
       {source === 'Advocate Documents' && (
         <>
-          {/* Search box */}
           <div className="card doc-filter-bar">
             <SearchInput placeholder="Search by file name or type…" value={advocateSearch} onChange={setAdvocateSearch} />
           </div>
 
-          {/* Empty state when nothing matches or no advocate documents exist */}
           {filteredAdvocateDocs.length === 0 && (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="inbox" duotone /></div>
@@ -1195,7 +1133,6 @@ export default function Documents() {
             </div>
           )}
 
-          {/* Single card listing the advocate's own documents */}
           {filteredAdvocateDocs.length > 0 && (
             <div className="card doc-group">
               <div className="doc-group__header">
@@ -1223,11 +1160,11 @@ export default function Documents() {
                     <p className="doc-row__meta">
                       {doc.size}
                       {' • '}
-                      <span className="u-nowrap">Uploaded {doc.date ? String(doc.date).slice(0, 10) : 'Unknown date'}</span>
+                      <span className="u-nowrap">{doc.date ? `Uploaded ${formatDay(doc.date)}` : 'Upload date unknown'}</span>
                     </p>
                   </div>
 
-                  <div className="doc-row__actions">
+                  <div className="doc-row__actions" data-no-compact>
                     <button type="button" className="btn-outline" onClick={() => handleViewDocument(doc)} title="Open in this tab">
                       <Icon name="eye" /> Open
                     </button>

@@ -16,7 +16,6 @@ import { ADMIN_PATH, HOME_PATH, navToPath } from '../../routes/paths'
 import '../../styles/layout/bottom-nav.css'
 import '../../styles/layout/sidebar-groups.css'
 
-// Menu items that depend on a plan feature (hidden if the plan doesn't include it)
 const NAV_FEATURE = {
   transactions: 'transactions',
   expenses:     'office_expenses',
@@ -25,9 +24,7 @@ const NAV_FEATURE = {
   forms:        'legal_forms',
   calculator:   'court_fee_calculator',
 }
-// Menu shown to advocates and associates (id matches the page name in AppContext); Contact Us lives in the account pop-up
 const NAV_ITEMS = [
-  // Only a corporate account on the Corporate plan sees this; it sits first because it is that account's main workspace
   { id: 'corporate',    icon: 'folders',  label: 'Corporate Hub' },
   { id: 'dashboard',    icon: 'bank',  label: 'Dashboard' },
   { id: 'cases',        icon: 'folder',  label: 'Cases', group: 'Practice' },
@@ -46,8 +43,6 @@ const NAV_ITEMS = [
   { id: 'quickaccess',  icon: 'bolt',  label: 'Quick Access', group: 'Tools' },
 ]
 
-// Floating bottom bar on small screens: two pills of icon buttons (left: home, cases, to-do; right: eCourts, quick access, More).
-// The More button opens the existing drawer for all other pages.
 const BOTTOM_LEFT = [
   { id: 'dashboard', icon: 'bank', label: 'Dashboard' },
   { id: 'cases', icon: 'folder', label: 'Cases' },
@@ -59,14 +54,11 @@ const BOTTOM_RIGHT = [
 ]
 const BOTTOM_ITEMS = [...BOTTOM_LEFT, ...BOTTOM_RIGHT]
 
-// Admins only see the admin console
 const ADMIN_NAV_ITEMS = [
   { id: 'admin', icon: 'shield', label: 'Admin Console' },
 ]
 
-// Profile photo, or the default person avatar if there is no photo or it fails to load
 function Avatar({ picture }) {
-  // Switch to the default avatar if the image can't be loaded
   const [failed, setFailed] = useState(false)
 
   if (picture && !failed) {
@@ -80,25 +72,19 @@ function Avatar({ picture }) {
   return <div className="sidebar__avatar"><Icon name="user" /></div>
 }
 
-// Where the bottom bar's circle was last, kept here so it survives the sidebar remounting
 let lastCircleX = null
 let lastCirclePill = null
 
-// Left navigation menu (becomes a slide-in drawer on small screens) with the user block and sign out button
 export default function Sidebar() {
   const { activeNav, setActiveNav, currentUser, handleLogout, switchAccount, addAccount, isAdmin, isAssociate } = useApp()
-  // Whether the drawer is open on small screens
   const [menuOpen, setMenuOpen] = useState(false)
-  // Tablets held sideways show the sidebar as an icon rail; this widens it to show the labels (see tablet-polish.css)
   const [railOpen, setRailOpen] = useState(false)
   const [theme, toggleTheme] = useTheme()
 
-  // The clicked item lights up at once, before its page has been drawn (a long list such as Cases takes a moment)
   const [pendingNav, setPendingNav] = useState(null)
   useLayoutEffect(() => { setPendingNav(null) }, [activeNav])
   const shownNav = pendingNav || activeNav
 
-  // Slide the navy circle from the previous bottom bar icon to the newly selected one
   const bottomNavRef = useRef(null)
   useLayoutEffect(() => {
     const nav = bottomNavRef.current
@@ -108,13 +94,11 @@ export default function Sidebar() {
     if (!to.width) return undefined
     const from = lastCircleX
     lastCircleX = to.left
-    // Slide only within one group; moving to the other group just switches
     const pill = [...nav.querySelectorAll('.bottom-nav__pill')].indexOf(target.parentElement)
     const samePill = pill === lastCirclePill
     lastCirclePill = pill
     if (from === null || !samePill || from === to.left || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
 
-    // A copy of the selected button travels across; the real one stays hidden until it arrives
     const base = nav.getBoundingClientRect()
     const circle = target.cloneNode(true)
     circle.setAttribute('aria-hidden', 'true')
@@ -134,7 +118,6 @@ export default function Sidebar() {
     return () => { slide.cancel(); done() }
   }, [shownNav])
 
-  // Sign-out confirmation dialog (built into the sidebar so it always shows on the app UI)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
   const signOutCancelRef = useRef(null)
   useEffect(() => {
@@ -147,13 +130,10 @@ export default function Sidebar() {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [confirmSignOut])
 
-  // Whether the account pop-up (Profile, My Plan, Contact Us) above the user row is open
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const userMenuRef = useRef(null)
-  // Close the user menu when clicking outside it or pressing Escape
   useEffect(() => {
     if (!userMenuOpen) return undefined
-    // Close the user menu on an outside click or Escape
     const onDown = e => { if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setUserMenuOpen(false) }
     const onKey = e => { if (e.key === 'Escape') setUserMenuOpen(false) }
     document.addEventListener('mousedown', onDown)
@@ -164,12 +144,9 @@ export default function Sidebar() {
     }
   }, [userMenuOpen])
 
-  // Close the drawer with Escape and prevent background scrolling while it is open.
   useEffect(() => {
     if (!menuOpen) return undefined
     const onKey = e => { if (e.key === 'Escape') setMenuOpen(false) }
-    // Lock <html>, not <body>: phones give html and body `overflow-x: clip`, so hiding body overflow turned body into
-    // its own screen-high box, which jumped the page to the top and left everything below the first screen blank
     const root = document.documentElement
     const prevOverflow = root.style.overflow
     document.addEventListener('keydown', onKey)
@@ -180,7 +157,6 @@ export default function Sidebar() {
     }
   }, [menuOpen])
 
-  // Swipe left on the drawer to close it.
   const swipeStartX = useRef(null)
   const onDrawerTouchStart = e => { swipeStartX.current = e.touches[0].clientX }
   const onDrawerTouchEnd = e => {
@@ -188,15 +164,12 @@ export default function Sidebar() {
     swipeStartX.current = null
   }
 
-  // Swipe gestures anywhere on the page: swipe right from the left edge (or from the icon rail) to open the menu, swipe left to close it.
-  // Tablets held sideways expand the icon rail; phones and portrait tablets open the drawer.
   useEffect(() => {
-    const EDGE = 32          // px from the left edge where an opening swipe may start
-    const RAIL = 72          // the icon rail is 4.5rem wide
-    const MIN_DX = 60        // distance that counts as a swipe
+    const EDGE = 32
+    const RAIL = 72
+    const MIN_DX = 60
     const tablet = window.matchMedia('(min-width: 861px) and (max-width: 1199px)')
     const small  = window.matchMedia('(max-width: 860px)')
-    // Rows that scroll sideways, text fields and sliders keep their own swipe
     const OWN_SWIPE = '[data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters, .case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs, .admin__subtabs, .calendar, input, textarea, select, [role="slider"], .qa-table-wrap, .admin__table-wrap, .txn-table-wrap, .drawer__table-wrap, .modal'
     let start = null
 
@@ -212,9 +185,8 @@ export default function Sidebar() {
       const dy = t.clientY - start.y
       const from = start
       start = null
-      if (Math.abs(dx) < MIN_DX || Math.abs(dx) < Math.abs(dy) * 1.5) return   // too short or mostly vertical
+      if (Math.abs(dx) < MIN_DX || Math.abs(dx) < Math.abs(dy) * 1.5) return
       if (dx > 0) {
-        // Opening: only from the left edge (or the rail), and never from inside a row that scrolls sideways
         if (tablet.matches && from.x <= RAIL) setRailOpen(true)
         else if (small.matches && from.x <= EDGE && !from.own) setMenuOpen(true)
       } else if (!from.own || from.x > RAIL) {
@@ -230,20 +202,16 @@ export default function Sidebar() {
     }
   }, [])
 
-  // Number of unread admin replies, shown on Contact Us and on the account row
   const [unreadReplies, setUnreadReplies] = useState(0)
-  // How many of those the user has already "seen" by opening Contact Us, Feedback or Notifications. The badge shows only replies
-  // beyond that number, so it goes away on opening the page (even if no message was read) and comes back only for a new reply.
   const ackKey = `unread_replies_seen_${currentUser?.id ?? currentUser?.email ?? ''}`
   const [ackCount, setAckCount] = useState(() => {
     try { return Number(localStorage.getItem(ackKey)) || 0 } catch { return 0 }
   })
   const saveAck = n => {
     setAckCount(n)
-    try { localStorage.setItem(ackKey, String(n)) } catch { /* storage unavailable: the badge just returns after a reload */ }
+    try { localStorage.setItem(ackKey, String(n)) } catch {}
   }
   const onSeenPage = activeNav === 'contact' || activeNav === 'notifications'
-  // Refresh the badge whenever the user changes page (admins don't have it)
   useEffect(() => {
     if (isAdmin) return undefined
     let cancelled = false
@@ -254,8 +222,7 @@ export default function Sidebar() {
           const count = r?.count || 0
           setUnreadReplies(count)
           let stored = 0
-          try { stored = Number(localStorage.getItem(ackKey)) || 0 } catch { /* ignore */ }
-          // On a "seen" page everything counts as seen; replies that were read (count dropped) lower the mark too
+          try { stored = Number(localStorage.getItem(ackKey)) || 0 } catch {}
           if (onSeenPage) { if (stored !== count) saveAck(count) } else if (count < stored) saveAck(count)
         })
         .catch(() => {})
@@ -269,27 +236,22 @@ export default function Sidebar() {
   }, [activeNav, isAdmin, ackKey])
 
   const { can, keys } = usePlanFeatures()
-  // Menu items for this user: associates don't see transactions, only advocates see expenses, and plan features can hide items
   const navItems = isAdmin
     ? ADMIN_NAV_ITEMS
     : NAV_ITEMS.filter(item => {
         if (isAssociate && item.id === 'transactions') return false
         if (!isAssociate && item.id === 'expenses') return false
-        // Corporate view: only for a corporate account on a corporate plan; allotted cases: only for the advocates a corporate account created
         if (item.id === 'corporate' && (isAssociate || currentUser?.corporateId || !keys?.includes('corporate'))) return false
         if (item.id === 'allotted' && !currentUser?.corporateId) return false
         if (NAV_FEATURE[item.id] && !can(NAV_FEATURE[item.id])) return false
         return true
       })
-  // The admin item stays highlighted except when the admin opens their own profile
   const isActive = id => (id === 'admin' ? shownNav !== 'profile' : shownNav === id)
-  // A plain click moves the highlight; Ctrl/Cmd/Shift clicks open a new tab, so the highlight stays
   const pickNav = (e, id) => {
     if (e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) setPendingNav(id)
     closeMenus()
   }
 
-  // The Cases page file is fetched while the browser is idle, so the first click on it has nothing to download
   useEffect(() => {
     if (isAdmin) return undefined
     const idle = window.requestIdleCallback || (fn => setTimeout(fn, 1500))
@@ -300,38 +262,29 @@ export default function Sidebar() {
 
   const name    = currentUser?.name    || ''
   const barNo   = String(currentUser?.barNo || '').trim()
-  // A corporate account is not shown as an advocate
   const isCorporate = !!currentUser?.corporateAccount && !isAssociate
 
-  // Close the drawer and the account pop-up (the links themselves do the navigating)
   const closeMenus = () => {
     setMenuOpen(false)
     setUserMenuOpen(false)
     setRailOpen(false)
   }
 
-  // Change page from a button and close any open menu
   const goTo = id => {
     setActiveNav(id)
     closeMenus()
   }
 
-  // URL of a menu item
   const pathFor = id => navToPath(id, isAdmin)
 
-  // Clicking the InterNyay logo opens the home page: the dashboard, or the admin console for admins
   const homePath = isAdmin ? ADMIN_PATH : HOME_PATH
 
-  // Advocates and associates get the account pop-up; admins go straight to the profile
   const hasUserMenu = !isAdmin
 
-  // Other accounts already signed in on this browser (read when the menu is open, so the list is always current)
   const otherAccounts = hasUserMenu && userMenuOpen
     ? getAccounts().filter(a => a.id !== accountIdOf(currentUser))
     : []
-  // Highlight the user row on the profile, plan and contact pages
   const userRowActive = activeNav === 'profile' || activeNav === 'myplan' || activeNav === 'contact'
-  // Unread replies show on the account row while the pop-up is closed
   const badgeCount = onSeenPage ? 0 : Math.max(0, unreadReplies - ackCount)
   const unreadBadge = badgeCount > 0 && (
     <span className="nav-item__badge" aria-label={`${badgeCount} unread repl${badgeCount === 1 ? 'y' : 'ies'}`}>
@@ -339,10 +292,8 @@ export default function Sidebar() {
     </span>
   )
 
-  // Top bar, drawer overlay, then the sidebar itself
   return (
     <>
-      {/* Top bar with the hamburger button (small screens only) */}
       <div className="topbar">
         <button type="button"
           className="topbar__hamburger"
@@ -355,14 +306,17 @@ export default function Sidebar() {
         <Link to={homePath} className="topbar__brand brand-link" onClick={closeMenus} aria-label="Go to dashboard">
           <BrandLogo size="sm" tagline={false} />
         </Link>
+        {!isAdmin && (
+          <Link to={pathFor('notifications')} className="topbar__bell" onClick={closeMenus} aria-label="Notifications" title="Notifications">
+            <Icon name="bell" />
+          </Link>
+        )}
       </div>
 
-      {/* Dark overlay behind the open drawer; tapping it closes the menu */}
       {menuOpen && (
         <div className="sidebar-overlay" onClick={() => setMenuOpen(false)} />
       )}
 
-      {/* Close arrow sits outside the drawer so it can overlap its edge without being clipped */}
       {menuOpen && (
         <button type="button"
           className="sidebar__close"
@@ -383,11 +337,9 @@ export default function Sidebar() {
           </Link>
         </div>
 
-        {/* Main navigation links */}
         <nav className="sidebar__nav">
           {navItems.map(({ id, icon, label, shortLabel, group }, i) => (
             <Fragment key={id}>
-              {/* Section heading above the first visible item of each group */}
               {group && group !== navItems[i - 1]?.group && <p className="sidebar__group">{group}</p>}
             <Link
               to={pathFor(id)}
@@ -403,7 +355,6 @@ export default function Sidebar() {
           ))}
         </nav>
 
-        {/* Bottom block with the user menu, profile row and sign out */}
         <div className="sidebar__user" ref={userMenuRef}>
           {hasUserMenu && userMenuOpen && (
             <div className="sidebar__user-menu" role="menu">
@@ -437,7 +388,6 @@ export default function Sidebar() {
                 <span className="sidebar__user-menu-text">Contact Us</span>
                 {unreadBadge}
               </Link>
-              {/* Opens the Contact Us form with the Feedback topic chosen; the admin reads it in the Contact inbox */}
               <Link
                 to={`${pathFor('contact')}?topic=feedback`}
                 role="menuitem"
@@ -447,7 +397,6 @@ export default function Sidebar() {
                 <span className="nav-item__icon"><Icon name="megaphone" /></span>
                 <span className="sidebar__user-menu-text">Give Feedback</span>
               </Link>
-              {/* Switches the whole app between the light and the dark look; the choice stays on this device */}
               <button
                 type="button"
                 role="menuitem"
@@ -458,7 +407,6 @@ export default function Sidebar() {
                 <span className="sidebar__user-menu-text">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
               </button>
 
-              {/* Accounts that are already signed in: one tap to switch, no password needed */}
               <div className="sidebar__user-menu-sep" role="separator" />
               <p className="sidebar__user-menu-label">Switch account</p>
               {otherAccounts.map(account => (
@@ -523,7 +471,6 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* Tablet rail: expands the icon rail to show labels (see sidebar-rail.css) */}
       <button type="button"
         className={`sidebar__rail-toggle${railOpen ? ' is-open' : ''}`}
         onClick={() => setRailOpen(o => !o)}
@@ -538,39 +485,36 @@ export default function Sidebar() {
                 </button>
 
       {!isAdmin && (
-        <>
-          <nav ref={bottomNavRef} className="bottom-nav" aria-label="Primary">
-            <div className="bottom-nav__pill">
-              {BOTTOM_LEFT.map(({ id, icon, label }) => (
-                <Link key={id} to={pathFor(id)} onClick={e => pickNav(e, id)}
-                  className="bottom-nav__item" title={label} aria-label={label}
-                  aria-current={shownNav === id ? 'page' : undefined}>
-                  <span className="bottom-nav__icon"><Icon name={icon} /></span>
-                  <span className="bottom-nav__label">{label}</span>
-                </Link>
-              ))}
-            </div>
-            <div className="bottom-nav__pill">
-              {BOTTOM_RIGHT.map(({ id, icon, label }) => (
-                <Link key={id} to={pathFor(id)} onClick={e => pickNav(e, id)}
-                  className="bottom-nav__item" title={label} aria-label={label}
-                  aria-current={shownNav === id ? 'page' : undefined}>
-                  <span className="bottom-nav__icon"><Icon name={icon} /></span>
-                  <span className="bottom-nav__label">{label}</span>
-                </Link>
-              ))}
-              <button type="button" className="bottom-nav__item" onClick={() => setMenuOpen(true)}
-                title="More" aria-label="More pages" aria-expanded={menuOpen}
-                aria-current={shownNav && !BOTTOM_ITEMS.some(i => i.id === shownNav) ? 'page' : undefined}>
-                <span className="bottom-nav__icon" aria-hidden="true">⋯</span>
-                <span className="bottom-nav__label">More</span>
-              </button>
-            </div>
-          </nav>
-        </>
+        <nav ref={bottomNavRef} className="bottom-nav" aria-label="Primary">
+          <div className="bottom-nav__pill">
+            {BOTTOM_LEFT.map(({ id, icon, label }) => (
+              <Link key={id} to={pathFor(id)} onClick={e => pickNav(e, id)}
+                className="bottom-nav__item" title={label} aria-label={label}
+                aria-current={shownNav === id ? 'page' : undefined}>
+                <span className="bottom-nav__icon"><Icon name={icon} /></span>
+                <span className="bottom-nav__label">{label}</span>
+              </Link>
+            ))}
+          </div>
+          <div className="bottom-nav__pill">
+            {BOTTOM_RIGHT.map(({ id, icon, label }) => (
+              <Link key={id} to={pathFor(id)} onClick={e => pickNav(e, id)}
+                className="bottom-nav__item" title={label} aria-label={label}
+                aria-current={shownNav === id ? 'page' : undefined}>
+                <span className="bottom-nav__icon"><Icon name={icon} /></span>
+                <span className="bottom-nav__label">{label}</span>
+              </Link>
+            ))}
+            <button type="button" className="bottom-nav__item" onClick={() => setMenuOpen(true)}
+              title="More" aria-label="More pages" aria-expanded={menuOpen}
+              aria-current={shownNav && !BOTTOM_ITEMS.some(i => i.id === shownNav) ? 'page' : undefined}>
+              <span className="bottom-nav__icon" aria-hidden="true">⋯</span>
+              <span className="bottom-nav__label">More</span>
+            </button>
+          </div>
+        </nav>
       )}
 
-      {/* Asks before signing out; rendered on document.body so the sidebar drawer cannot clip it */}
       {confirmSignOut && createPortal(
         <div className="overlay overlay--stacked confirm-overlay" onClick={e => { if (e.target === e.currentTarget) setConfirmSignOut(false) }}>
           <div className="modal modal--sm confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="signout-title" aria-describedby="signout-message">

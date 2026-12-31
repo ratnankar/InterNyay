@@ -6,8 +6,6 @@ import { isMiscOnlyHearing } from '../components/misc/miscUtils'
 
 const cache = new Map()
 
-// before: when given (the date of the hearing being viewed), the last hearing is the latest one strictly before that date;
-// otherwise it is the latest one up to today
 export default function useLastHearingDate(caseId, enabled = true, before = '') {
   const { hearingsVersion } = useApp()
   const key = `${caseId}|${before}`

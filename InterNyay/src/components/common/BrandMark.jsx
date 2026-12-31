@@ -1,6 +1,3 @@
-// The InterNyay logo: the "NI with scales" mark and the wordmark. One place for every appearance, so only the size changes.
-//   sm: top bar   md: sidebar, landing nav, footer, error page   lg: sign-in and register
-// Each has a second version for dark backgrounds; styles/components/brand.css decides which one shows.
 import mark from '../../assets/brand/mark.png'
 import markLight from '../../assets/brand/mark-light.png'
 import wordmark from '../../assets/brand/wordmark.png'
@@ -11,7 +8,6 @@ import lockupTag from '../../assets/brand/lockup-tag.png'
 import lockupTagDark from '../../assets/brand/lockup-tag-dark.png'
 import '../../styles/components/brand.css'
 
-// Mark height and wordmark height (px) for each size, kept together so the two always stay in proportion
 const BRAND_MARK_SIZES = { sm: 24, md: 28, lg: 40 }
 const BRAND_WORD_SIZES = { sm: 17, md: 20, lg: 28 }
 
@@ -34,8 +30,6 @@ export function BrandName({ size = 'md', className = '' }) {
   )
 }
 
-// Full logo (mark, gold line, name and optionally "Practice Management") as one picture cut from the logo artwork,
-// so spacing, line and proportions always match it. Height in px; the width follows.
 const LOCKUP_SIZES = { sm: 26, md: 34, side: 40, lg: 50 }
 
 export function BrandLogo({ size = 'md', tagline = true, className = '' }) {

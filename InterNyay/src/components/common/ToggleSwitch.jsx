@@ -1,4 +1,3 @@
-// Controlled on/off switch; stopPropagation stops clicks from triggering the parent row
 export default function ToggleSwitch({ checked, onChange, disabled = false, label, title }) {
   return (
     <label

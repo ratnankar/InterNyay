@@ -1,0 +1,16 @@
+@media (min-width: 761px) and (max-width: 960px) {
+  html body .lx .lx-nav__links { display: none; }
+  html body .lx .lx-menubtn { display: inline-flex; }
+  html body .lx .lx-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 1.5rem 1rem;
+    border-top: 1px solid rgba(10, 22, 40, 0.08);
+  }
+  html body .lx .lx-menu.is-open :is(button, a) { padding: 0.75rem 0.5rem; text-align: left; font-size: 1rem; }
+}
+
+html body .lx .lx-nav__actions > * { white-space: nowrap; }
+html body .lx .lx-firms p { margin-top: 0.375rem; }
+
+html body :is(.auth-card, .modal) .auth-field-label.auth-field-label { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; }

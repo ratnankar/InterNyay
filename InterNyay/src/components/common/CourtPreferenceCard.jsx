@@ -5,16 +5,12 @@ import CourtPreferencePicker from './CourtPreferencePicker'
 import { useCourtPreferences, setCourtPreferences } from '../../constants/courts'
 import { getErrorMessage } from '../../utils/errorMessages'
 
-// Profile card: the courts the user works at. These courts are what Judges on Leave, the judge list, duty magistrate,
-// bail roster, police directory and the Add Case form open on
 export default function CourtPreferenceCard() {
   const { addToast, updateCurrentUser } = useApp()
   const prefs = useCourtPreferences()
   const [ids, setIds] = useState([])
   const [saving, setSaving] = useState(false)
 
-  // Start from what is saved (and follow it when it loads or is saved elsewhere)
-  // (keyed on the contents, so a background refresh with the same courts does not wipe a selection not saved yet)
   const savedKey = prefs.saved.join(',')
   useEffect(() => { if (prefs.loaded) setIds(prefs.saved) }, [prefs.loaded, savedKey])
 
@@ -34,7 +30,6 @@ export default function CourtPreferenceCard() {
     }
   }
 
-  // What the app uses right now when nothing is chosen
   const top = prefs.effective[0]
 
   return (

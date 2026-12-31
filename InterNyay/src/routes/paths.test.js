@@ -21,7 +21,6 @@ describe('parseNavPath', () => {
     expect(parseNavPath('/judges-on-leave')).toEqual({ nav: 'judgeleave', detail: null })
     expect(parseNavPath('/my-plan')).toEqual({ nav: 'myplan', detail: null })
     expect(parseNavPath('/misc-applications')).toEqual({ nav: 'miscapps', detail: null })
-    // the old run-together addresses are redirected by the router, so they are no page of their own
     expect(parseNavPath('/quickaccess')).toEqual({ nav: '', detail: null })
     expect(parseNavPath('/myplan')).toEqual({ nav: '', detail: null })
   })

@@ -13,37 +13,29 @@ import ModalPortal from '../../components/common/ModalPortal'
 import SearchInput from '../common/SearchInput'
 import useSessionState from '../../hooks/useSessionState'
 
-// Commission types. State and National commissions can exist only once each
 const KINDS = [
   { value: 'DISTRICT', label: 'District Commission', unique: false },
   { value: 'STATE',    label: 'State Commission',    unique: true  },
   { value: 'NATIONAL', label: 'National Commission', unique: true  },
 ]
 
-// Lookup from kind value to its display label
 const KIND_LABEL = Object.fromEntries(KINDS.map(k => [k.value, k.label]))
 
-// Blank form for a new commission
 function emptyForm() {
   return { kind: 'DISTRICT', name: '', location: '', stationIds: [] }
 }
 
-// Admin screen to manage consumer commissions and the police stations linked to district commissions
 export default function ConsumerJurisdictionAdmin() {
   const { addToast } = useApp()
-  // Commission directory is loaded and shared through the jurisdiction hook
   const { directory, loading, error, reload } = useConsumerJurisdiction()
 
-  // Search text, commission being edited (null when closed), validation errors and saving flag
   const [search,  setSearch]  = useSessionState('admin_consumer_search', '')
   const [editing, setEditing] = useState(null)
   const [errors,  setErrors]  = useState({})
   const [saving,  setSaving]  = useState(false)
 
-  // All commissions from the directory
   const rows = useMemo(() => directory?.commissions || [], [directory])
 
-  // Rows matching the search in name, location or police stations
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rows
@@ -54,25 +46,20 @@ export default function ConsumerJurisdictionAdmin() {
     )
   }, [rows, search])
 
-
-  // Show the rows a page at a time; starts again when the search or filter changes
   const rowsStep = 25
   const {
     visible: visibleRows,
     remaining: rowsRemaining,
     showMore: showMoreRows,
   } = useSeeMore(visible, search, rowsStep)
-  // State or National kinds already used by another commission, so they cannot be added twice
   const takenKinds = useMemo(
     () => new Set(rows.filter(r => r.kind !== 'DISTRICT' && r.id !== editing?.id).map(r => r.kind)),
     [rows, editing?.id]
   )
 
-  // Closes the editor, also when the backdrop is clicked
   const closeEditor = useCallback(() => setEditing(null), [])
   const overlayHandlers = useOverlayClose(closeEditor, { backdrop: false })
 
-  // Opens the editor with a blank form or the selected commission's values
   function startEdit(row) {
     const form = emptyForm()
     if (row) {
@@ -85,13 +72,11 @@ export default function ConsumerJurisdictionAdmin() {
     setEditing({ id: row?.id ?? null, isNew: !row, form })
   }
 
-  // Updates one form field and clears its error
   function patch(key, value) {
     setEditing(s => ({ ...s, form: { ...s.form, [key]: value } }))
     setErrors(errs => ({ ...errs, [key]: undefined }))
   }
 
-  // Validates the name, then creates or updates the commission and refreshes the shared directory
   async function save() {
     if (!editing) return
     const f = editing.form
@@ -124,7 +109,6 @@ export default function ConsumerJurisdictionAdmin() {
     }
   }
 
-  // Deletes a commission after confirmation; a district commission's station list goes with it
   async function remove(row) {
     if (!await confirmDialog(`Delete ${row.name}?${row.kind === 'DISTRICT' ? ' Its police station list is deleted with it.' : ''}`)) return
     try {
@@ -139,7 +123,6 @@ export default function ConsumerJurisdictionAdmin() {
 
   return (
     <>
-      {/* Search box, add button and record count */}
       <div className="admin__toolbar">
         <SearchInput placeholder="Search commissions or police stations…" value={search} onChange={setSearch} />
         <button type="button" className="btn-gold" onClick={() => startEdit(null)}>+ Add commission</button>
@@ -148,7 +131,6 @@ export default function ConsumerJurisdictionAdmin() {
         </span>
       </div>
 
-      {/* Error shown when the directory could not be loaded */}
       {error && !directory && (
         <p className="admin__hint admin__hint--error">
           {error} <button type="button" className="btn-outline btn-outline--sm" onClick={reload}>Retry</button>
@@ -156,7 +138,6 @@ export default function ConsumerJurisdictionAdmin() {
       )}
 
       <div className="admin__table-wrap">
-        {/* Commissions table */}
         <table className="admin__table">
           <thead>
             <tr>
@@ -186,7 +167,6 @@ export default function ConsumerJurisdictionAdmin() {
       </div>
       <SeeMore remaining={rowsRemaining} onClick={showMoreRows} />
 
-      {/* Add / edit dialog */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...overlayHandlers}>

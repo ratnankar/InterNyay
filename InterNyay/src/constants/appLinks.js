@@ -1,6 +1,3 @@
-// The InterNyay mobile apps shown on the landing page.
-// Paste links here: playStore / appStore once published, apk for a direct Android download until then.
-// An empty link shows "coming soon" instead of a button.
 export const MOBILE_APPS = [
   {
     id: 'calendar', name: 'InterNyay Calendar', icon: 'calendar',

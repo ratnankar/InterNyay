@@ -7,42 +7,30 @@ import {
 } from '../../utils/dateUtils'
 
 import Icon from './Icon'
-// Weekday headers for the popover calendar
-const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-// Popover size in px, used to keep it inside the window
+import Chevron from './Chevron'
+import { WEEKDAYS } from '../../utils/text'
 const POPOVER_W = 296
 const POPOVER_H = 360
 
-// Date field for the next hearing, with a calendar popup
 export default function HearingDateInput({
   value,
   onChange,
   placeholder = 'Select date',
   clearable = true,
-  className = '',
-  // Case the date is for: it does not count against the limit of its own date
   caseId = null,
 }) {
-  // Dates the user crossed out as no-hearing days, and the daily hearing limit
   const { noHearingDates, noHearingReasons, isDayFull, dayFullProblem, hearingLimitFor, hearingCountsByDate } = useApp()
 
-  // Whether the calendar popover is open
   const [open, setOpen] = useState(false)
-  // Month currently shown in the popover
   const [view, setView] = useState(() => startOfMonth(value))
-  // Screen position of the popover (it is placed relative to the field)
   const [pos, setPos] = useState({ top: 0, left: 0 })
 
-  // The field button and the popover itself, used for outside-click checks and positioning
   const fieldRef = useRef(null)
   const popRef = useRef(null)
 
-  // Today's date as a formatted string
   const todayStr = formatDate(new Date())
-  // Message if the chosen date is not allowed (for example a full day); marks the field invalid
   const problem = hearingDateProblem(value, ds => dayFullProblem(ds, caseId))
 
-  // Position the popover under the field, or above it if there isn't room below, and keep it inside the window width
   function place() {
     const el = fieldRef.current
     if (!el) return
@@ -58,7 +46,6 @@ export default function HearingDateInput({
     setPos({ top, left })
   }
 
-  // Open or close the popover; when opening, jump to the selected month and position it
   function toggle() {
     if (!open) {
       setView(startOfMonth(value))
@@ -67,16 +54,13 @@ export default function HearingDateInput({
     setOpen(o => !o)
   }
 
-  // While open: click outside or Escape closes it, and it follows the field on resize or scroll
   useEffect(() => {
     if (!open) return undefined
 
-    // Close the popup when the click lands outside it
     function onDown(e) {
       if (popRef.current?.contains(e.target) || fieldRef.current?.contains(e.target)) return
       setOpen(false)
     }
-    // Escape closes only this popup
     function onKey(e) {
       if (e.key === 'Escape') {
         e.stopPropagation()
@@ -97,18 +81,16 @@ export default function HearingDateInput({
     }
   }, [open])
 
-  // Year and month of the month being displayed
   const year = view.getFullYear()
   const month = view.getMonth()
 
-  // Choose a date, hand it to the parent and close the popover
   function pick(ds) {
     onChange(ds)
     setOpen(false)
   }
 
   return (
-    <div className={`hdi ${className}`.trim()}>
+    <div className="hdi">
       <div className="hdi__row">
       <button
         type="button"
@@ -148,15 +130,15 @@ export default function HearingDateInput({
           style={{ top: pos.top, left: pos.left, width: POPOVER_W }}
         >
           <div className="hdi__head">
-            <button type="button" className="hdi__nav" onClick={() => setView(new Date(year, month - 1, 1))} aria-label="Previous month">‹</button>
+            <button type="button" className="hdi__nav" onClick={() => setView(new Date(year, month - 1, 1))} aria-label="Previous month"><Chevron dir="left" /></button>
             <span className="hdi__month">
               {view.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
             </span>
-            <button type="button" className="hdi__nav" onClick={() => setView(new Date(year, month + 1, 1))} aria-label="Next month">›</button>
+            <button type="button" className="hdi__nav" onClick={() => setView(new Date(year, month + 1, 1))} aria-label="Next month"><Chevron dir="right" /></button>
           </div>
 
           <div className="hdi__grid">
-            {DAYS.map((d, i) => (
+            {WEEKDAYS.map((d, i) => (
               <div key={d} className={`hdi__dow${i === 0 ? ' hdi__dow--sunday' : ''}`}>{d}</div>
             ))}
 
@@ -167,9 +149,8 @@ export default function HearingDateInput({
               const ds = formatDate(new Date(year, month, day))
               const sunday = isSunday(ds)
               const crossed = noHearingDates.has(ds)
-              // A day that already holds its daily limit; the limit can be raised from the dashboard calendar
               const full = ds !== value && isDayFull(ds, caseId)
-              
+
               const cls = [
                 'hdi__day',
                 ds === value ? 'hdi__day--selected' : '',
@@ -211,7 +192,6 @@ export default function HearingDateInput({
   )
 }
 
-// First day of the selected month (or this month if nothing is selected)
 function startOfMonth(value) {
   const d = value ? parseIsoDate(value) : new Date()
   return new Date(d.getFullYear(), d.getMonth(), 1)

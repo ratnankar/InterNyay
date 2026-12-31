@@ -6,12 +6,9 @@ import ErrorMessage from '../common/ErrorMessage'
 import Dropdown from '../common/Dropdown'
 import { discountPercent } from '../../constants/plans'
 import useSessionState from '../../hooks/useSessionState'
+import Chevron from '../common/Chevron'
+import { numberOrNull } from '../../utils/text'
 
-// A blank price field is saved as no price (null), not as 0
-const priceOrNull = v => (v === '' || v === null || v === undefined ? null : Number(v))
-
-// Returns an error message when the discount price is not usable, otherwise ''
-// (label is '' for the monthly price and 'yearly ' for the yearly one, only used in the messages)
 function discountError(price, discountPrice, label = '') {
   if (discountPrice === '' || discountPrice === null || discountPrice === undefined) return ''
   if (Number(discountPrice) < 0) return `The ${label}discount price must be 0 or more, or left blank`
@@ -28,7 +25,6 @@ const isBlank = v => v === '' || v === null || v === undefined
 const isZero = v => !isBlank(v) && Number(v) === 0
 const hasPositivePrice = v => !isBlank(v) && Number(v) > 0
 
-// A plan that is free for the year is free by the month too: whenever the yearly side turns free, the monthly side follows
 function monthlyFreeToo(plan) {
   const m = PERIOD_FIELDS.month
   return { [m.free]: true, ...(hasPositivePrice(plan[m.price]) ? { [m.discount]: '0' } : {}) }
@@ -59,24 +55,20 @@ function yearlyFreeError(plan) {
   return plan.freeYearly && !hasPositivePrice(plan.priceYearly) ? 'Enter a yearly price before making the yearly plan free' : ''
 }
 
-// Shows the automatically calculated discount for the values typed so far
-function DiscountPreview({ price, discountPrice, label = 'Discount %' }) {
+function DiscountPreview({ price, discountPrice }) {
   const pct = discountPercent(price, discountPrice)
   return (
-    <div className="form-group"><label className="form-label">{label}</label>
+    <div className="form-group"><label className="form-label">Discount %</label>
       <input className="form-input" readOnly tabIndex={-1} value={pct ? `${pct}% off` : '—'} title="Calculated automatically" /></div>
   )
 }
 
-
-// One tick box, same height as the inputs next to it
 const Toggle = ({ checked, onChange, children, title, disabled = false }) => (
   <label className="plans-admin__free plans-admin__toggle" title={title}>
     <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} /> <span>{children}</span>
   </label>
 )
 
-// Price, discount and free tick for one billing period
 function PricingRow({ title, unit, v, period, patch }) {
   const f = PERIOD_FIELDS[period]
   return (
@@ -91,7 +83,6 @@ function PricingRow({ title, unit, v, period, patch }) {
             onChange={e => patch(discountPatch(v, period, e.target.value))} /></div>
         <DiscountPreview price={v[f.price]} discountPrice={v[f.discount]} />
         <div className="form-group"><label className="form-label">Free</label>
-          {/* The monthly plan cannot be switched off while the yearly plan is free: yearly free means monthly free */}
           <Toggle
             checked={!!v[f.free] || (period === 'month' && !!v.freeYearly)}
             disabled={period === 'month' && !!v.freeYearly}
@@ -102,7 +93,6 @@ function PricingRow({ title, unit, v, period, patch }) {
   )
 }
 
-// Fields shared by the "New plan" form and every plan card, laid out in the same groups
 function PlanFields({ v, patch, isNew, canDisable }) {
   return (
     <>
@@ -155,16 +145,13 @@ function PlanFields({ v, patch, isNew, canDisable }) {
   )
 }
 
-// Moves every advocate on one plan to another plan: Check shows who would move, then Move all confirms it
-// One-line price shown on a collapsed plan card
 function priceSummary(p) {
   if (p.freeMonthly || p.freeYearly) return 'Free'
   const raw = p.discountPrice !== '' && p.discountPrice != null ? p.discountPrice : p.priceMonthly
   if (raw === '' || raw == null) return 'Contact us'
-  return Number(raw) <= 0 ? 'Free' : `₹${raw}/month`
+  return Number(raw) <= 0 ? 'Free' : `₹${Number(raw).toLocaleString('en-IN')}/month`
 }
 
-// Label for a plan in a list: its name, with the code added only when another plan has the same name
 function planLabel(p, plans) {
   return plans.filter(x => x.name === p.name).length > 1 ? `${p.name} (${p.code})` : p.name
 }
@@ -177,7 +164,6 @@ function MovePlanUsers({ plans, onMoved }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Changing either plan clears the earlier check
   const pick = (setter) => (e) => { setter(e.target.value); setPreview(null); setError('') }
   const nameOf = code => plans.find(p => p.code === code)?.name || code
 
@@ -257,62 +243,48 @@ function MovePlanUsers({ plans, onMoved }) {
   )
 }
 
-// Admin screen for editing the subscription plans
 export default function PlansAdmin() {
   const { addToast } = useApp()
   const [plans, setPlans] = useState([])
   const [loading, setLoading] = useState(true)
-  // Catalog of app features a plan can unlock
   const [catalog, setCatalog] = useState({})
 
-  // The "Add plan" form: null while closed, otherwise the fields being typed
   const [adding, setAdding] = useState(null)
   const [addError, setAddError] = useState('')
   const [creating, setCreating] = useState(false)
-  // Plan cards that are expanded, by code; cards start collapsed so the page stays short
   const [openCodes, setOpenCodes] = useSessionState('admin_plans_open', {})
   const toggleOpen = code => {
     setOpenCodes(o => ({ ...o, [code]: !o[code] }))
-    // Collapsing a card also cancels a half-finished "Remove plan" confirmation on it
     setConcorporateId(null)
   }
-  // Plan waiting for a "Yes, remove" click, and the one being removed
   const [concorporateId, setConcorporateId] = useState(null)
   const [removingId, setRemovingId] = useState(null)
-  // Plan the accounts of the plan being removed are moved to
   const [moveTo, setMoveTo] = useState('')
 
-  // Plans are listed by their display order; plans with the same order keep the order they came in
   const bySortOrder = list => [...list].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
 
-  // Loads the plans (also used to refresh the account counts after a move)
   const loadPlans = () => api.admin.plans.list()
     .then(list => setPlans(bySortOrder(list.map(p => ({ ...p, featuresText: (p.features || []).join('\n') })))))
     .catch(e => addToast(getErrorMessage(e, 'Could not load plans'), 'error'))
     .finally(() => setLoading(false))
 
-  // Load the feature catalog and the plans once on mount
   useEffect(() => {
     api.admin.plans.catalog().then(setCatalog).catch(() => {})
     loadPlans()
   }, [])
 
-  // Merges changes into one plan in local state
   const change = (code, patch) => setPlans(ps => ps.map(p => (p.code === code ? { ...p, ...patch } : p)))
 
-  // Two plans are shown to the same people when their audience is the same or either one is BOTH
   const sameAudience = (a, b) => {
     const x = a || 'ADVOCATE'
     const y = b || 'ADVOCATE'
     return x === y || x === 'BOTH' || y === 'BOTH'
   }
 
-  // After a plan becomes "Most popular", the other plans shown to the same people lose the badge (the backend does the same)
   const clearOtherPopular = saved => setPlans(ps => ps.map(x =>
     x.id !== saved.id && x.mostPopular && sameAudience(x.audience, saved.audience)
       ? { ...x, mostPopular: false } : x))
 
-  // Saves one plan to the backend and refreshes it from the response
   async function save(p) {
     const dErr = discountError(p.priceMonthly, p.discountPrice) || discountError(p.priceYearly, p.discountPriceYearly, 'yearly ')
     if (dErr) return addToast(dErr, 'error')
@@ -322,10 +294,10 @@ export default function PlansAdmin() {
       const saved = await api.admin.plans.update(p.id, {
         name: p.name,
         tagline: p.tagline || '',
-        priceMonthly: priceOrNull(p.priceMonthly),
-        discountPrice: priceOrNull(p.discountPrice),
-        priceYearly: priceOrNull(p.priceYearly),
-        discountPriceYearly: priceOrNull(p.discountPriceYearly),
+        priceMonthly: numberOrNull(p.priceMonthly),
+        discountPrice: numberOrNull(p.discountPrice),
+        priceYearly: numberOrNull(p.priceYearly),
+        discountPriceYearly: numberOrNull(p.discountPriceYearly),
         comingSoon: !!p.comingSoon,
         freeMonthly: !!p.freeMonthly,
         freeYearly: !!p.freeYearly,
@@ -338,9 +310,7 @@ export default function PlansAdmin() {
         sortOrder: Number(p.sortOrder),
       })
       change(p.code, { ...saved, usersCount: p.usersCount, featuresText: (saved.features || []).join('\n') })
-      // A changed display order moves the card to its new position
       setPlans(bySortOrder)
-      // Only one plan per audience keeps the Most popular badge, so the others lose it here as well
       if (saved.mostPopular) clearOtherPopular(saved)
       addToast(`${saved.name} plan saved`)
     } catch (e) {
@@ -348,13 +318,11 @@ export default function PlansAdmin() {
     }
   }
 
-  // Opens the Add plan form with empty fields (an already open form keeps what was typed)
   const openAdd = () => {
     setAdding(a => a ?? { code: '', name: '', priceMonthly: '', discountPrice: '', priceYearly: '', discountPriceYearly: '', comingSoon: false, freeMonthly: false, freeYearly: false, enabled: true, audience: 'ADVOCATE', mostPopular: false, associateLimit: '0', tagline: '' })
     setAddError('')
   }
 
-  // Creates the plan, then shows it as a normal card so its features can be set right away
   async function create() {
     if (creating) return
 
@@ -377,10 +345,10 @@ export default function PlansAdmin() {
         code,
         name: adding.name.trim(),
         tagline: adding.tagline.trim(),
-        priceMonthly: priceOrNull(adding.priceMonthly),
-        discountPrice: priceOrNull(adding.discountPrice),
-        priceYearly: priceOrNull(adding.priceYearly),
-        discountPriceYearly: priceOrNull(adding.discountPriceYearly),
+        priceMonthly: numberOrNull(adding.priceMonthly),
+        discountPrice: numberOrNull(adding.discountPrice),
+        priceYearly: numberOrNull(adding.priceYearly),
+        discountPriceYearly: numberOrNull(adding.discountPriceYearly),
         comingSoon: !!adding.comingSoon,
         freeMonthly: !!adding.freeMonthly,
         freeYearly: !!adding.freeYearly,
@@ -390,7 +358,6 @@ export default function PlansAdmin() {
         associateLimit: Number(adding.associateLimit),
         features: [],
         featureKeys: [],
-        // One after the highest display order, so the new plan always lands at the end
         sortOrder: plans.reduce((m, x) => Math.max(m, Number(x.sortOrder) || 0), 0) + 1,
       })
       setPlans(ps => [...ps, { ...saved, featuresText: (saved.features || []).join('\n') }]
@@ -399,7 +366,6 @@ export default function PlansAdmin() {
       setAdding(null)
       setOpenCodes(o => ({ ...o, [saved.code]: true }))
       addToast(`${saved.name} plan added. Set its features on its card at the end of the list and save.`)
-      // The new card is the last one in the list: bring it into view
       setTimeout(() => document.getElementById(`plan-${saved.code}`)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }), 50)
     } catch (e) {
       setAddError(getErrorMessage(e, 'Could not add the plan'))
@@ -408,10 +374,8 @@ export default function PlansAdmin() {
     }
   }
 
-  // Opens the remove confirmation for a plan
   const askRemove = p => { setConcorporateId(p.id); setMoveTo('') }
 
-  // Removes a plan. Advocates on it are first moved to the chosen plan; the backend refuses the last plan left
   async function remove(p) {
     if (removingId) return
     if (p.usersCount > 0 && !moveTo) return addToast('Choose a plan to move its accounts to', 'error')
@@ -431,17 +395,14 @@ export default function PlansAdmin() {
     }
   }
 
-  // Loading placeholder
   if (loading) return <p>Loading plans…</p>
 
   return (
     <div className="plans-layout">
-      {/* Add plan sits in the empty space to the right of the plan cards */}
       <div className="plans-layout__side">
         <button type="button" className="btn-gold plans-layout__add" onClick={openAdd}>+ Add plan</button>
       </div>
       <div className="plans-admin">
-        {/* New plan form, opened by the Add plan button; the plan is added last */}
         {adding && (
           <div className="plans-admin__card plans-admin__card--new">
             <h3 className="u-mt-0">New plan</h3>
@@ -457,21 +418,18 @@ export default function PlansAdmin() {
           </div>
         )}
 
-        {/* One editable card per plan */}
         {plans.map(p => (
           <div className="plans-admin__card" key={p.code} id={`plan-${p.code}`}>
             <div className="plans-admin__head">
-              {/* Click the title to expand or collapse the card */}
               <button type="button" className="plans-admin__toggle-head" onClick={() => toggleOpen(p.code)}
                 aria-expanded={!!openCodes[p.code]} aria-controls={`plan-body-${p.code}`}>
-                <span className="plans-admin__chevron" aria-hidden="true">▸</span>
+                <span className="plans-admin__chevron" aria-hidden="true"><Chevron dir="right" /></span>
                 <h3 className="u-m-0">{p.code}{p.enabled === false ? ' (disabled)' : ''}</h3>
                 <span className="plans-admin__summary">
                   {p.name} · {priceSummary(p)} · {p.usersCount ?? 0} {p.usersCount === 1 ? 'account' : 'accounts'}
                   {p.comingSoon ? ' · Coming soon' : ''}{p.mostPopular ? ' · Most popular' : ''}
                 </span>
               </button>
-              {/* Every plan can be removed except the last one left; the button only shows once the card is expanded */}
               {openCodes[p.code] && plans.length > 1 && (concorporateId === p.id ? (
                 <div className="plans-admin__confirm">
                   <span>
@@ -499,11 +457,9 @@ export default function PlansAdmin() {
               <div className="plans-admin__body" id={`plan-body-${p.code}`}>
               <PlanFields v={p} patch={patch => change(p.code, patch)} canDisable />
 
-              {/* Features shown on the plan card, one per line */}
               <div className="form-group"><label className="form-label">Features (one per line)</label>
                 <textarea aria-label="Features (one per line)" className="form-input" rows={6} value={p.featuresText} onChange={e => change(p.code, { featuresText: e.target.value })} /></div>
 
-              {/* Checkboxes for which app features this plan unlocks */}
               <div className="form-group"><label className="form-label">Unlocked app features (what this plan can actually use)</label>
                 <div className="plans-admin__checks">
                   {Object.entries(catalog).map(([key, label]) => {
@@ -518,7 +474,6 @@ export default function PlansAdmin() {
                 </div>
               </div>
 
-              {/* Saves this plan only, kept at the right edge of the card */}
               <div className="plans-admin__actions">
                 <button type="button" className="btn-gold" onClick={() => save(p)}>Save Plan</button>
               </div>
@@ -527,7 +482,6 @@ export default function PlansAdmin() {
           </div>
         ))}
 
-        {/* Move-all sits after the plan cards */}
         <MovePlanUsers plans={plans} onMoved={loadPlans} />
       </div>
     </div>

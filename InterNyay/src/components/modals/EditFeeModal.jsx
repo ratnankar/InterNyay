@@ -6,9 +6,7 @@ import { caseHasCorporatePanel } from '../../utils/caseClients'
 
 import Icon from '../common/Icon'
 import ModalPortal from '../../components/common/ModalPortal'
-// Popup to edit only the fee side of a case
 export default function EditFeeModal() {
-  // Fee-only editing state and handlers come from AppContext
   const {
     feeOnlyCaseId,
     feeOnlyForm,
@@ -24,24 +22,20 @@ export default function EditFeeModal() {
     clients,
   } = useApp()
 
-  // How the fee form looked when it was opened, to know whether anything was changed since
   const feeSignature = JSON.stringify(feeOnlyForm)
   const feeBaseline = useRef(null)
   useEffect(() => { feeBaseline.current = feeOnlyCaseId ? feeSignature : null }, [feeOnlyCaseId])
 
-  // Clicking outside never closes the form; the cross asks to save or discard unsaved fee details
   const { requestClose, dialog, overlayHandlers } = useUnsavedGuard({
     dirty: !!feeOnlyCaseId && !feeOnlyReadOnly && feeBaseline.current !== null && feeSignature !== feeBaseline.current,
     onSave: handleSaveFeeOnly,
     onDiscard: closeFeeOnly,
   })
 
-  // Nothing to show when no case is being edited
   if (!feeOnlyCaseId) {
     return null
   }
 
-  // The case whose fees are being edited
   const c = cases.find(item => item.id === feeOnlyCaseId)
 
   return (

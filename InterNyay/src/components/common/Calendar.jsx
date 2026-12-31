@@ -9,13 +9,11 @@ import HearingLimitModal from '../modals/HearingLimitModal'
 import { confirmDialog } from '../../utils/confirmDialog'
 import Linkify from './Linkify'
 import NoHearingReasonModal from '../modals/NoHearingReasonModal'
-// Weekday headers for the month grid, starting on Sunday
-const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+import Chevron from './Chevron'
+import { WEEKDAYS } from '../../utils/text'
 
-// getDay() returns 0 for Sunday
 const SUNDAY = 0
 
-// Month calendar with holidays and hearing counts, picking a day selects that date
 export default function Calendar() {
   const {
     cases, holidays, hearingCountsByDate,
@@ -23,38 +21,27 @@ export default function Calendar() {
     noHearingDates, noHearingReasons, toggleNoHearingDate, updateNoHearingReason, hearingLimitFor,
   } = useApp()
 
-  // Whether the upcoming-holidays list is expanded
   const [holidaysOpen, setHolidaysOpen] = useSessionState('calendar_holidays_open', false)
-  // Whether the daily hearing limit window is open
   const [limitOpen, setLimitOpen] = useState(false)
-  // Reason window: 'mark' when crossing a date out, 'edit' to change the reason of a crossed date, null when closed
   const [reasonMode, setReasonMode] = useState(null)
 
-  // Month currently being viewed in the grid (not necessarily the selected date)
   const year  = calendarViewDate.getFullYear()
   const month = calendarViewDate.getMonth()
-  // Dates are compared as formatted strings, same format as the hearing dates on cases
   const todayStr    = formatDate(new Date())
   const selectedStr = formatDate(calendarDate)
 
-  // Month navigation only changes the viewed month, not the selected date
   const prevMonth = () => setCalendarViewDate(new Date(year, month - 1, 1))
   const nextMonth = () => setCalendarViewDate(new Date(year, month + 1, 1))
 
-  // Lookup so each day cell can check for a holiday quickly
   const holidayByDate = new Map((holidays || []).map(h => [h.date, h]))
 
-  // Holiday (if any) that falls on the selected date
   const selectedHoliday = holidayByDate.get(selectedStr)
 
-  // True if the user has marked this date as a no-hearing day
   const selectedIsCrossed = noHearingDates.has(selectedStr)
   const selectedReason = noHearingReasons.get(selectedStr) || ''
 
-  // Limit that applies to the selected date, null when there is none
   const selectedLimit = hearingLimitFor(selectedStr)
 
-  // Mark or unmark a day as no-hearing; confirm first if cases are already listed on it
   async function toggleCross() {
     const listed = cases.filter(c => c.nextHearing === selectedStr).length
     if (!selectedIsCrossed && listed > 0) {
@@ -68,12 +55,10 @@ export default function Calendar() {
       })
       if (!ok) return
     }
-    // Crossing a date out asks for the reason first; removing the cross needs none
     if (selectedIsCrossed) toggleNoHearingDate(selectedStr)
     else setReasonMode('mark')
   }
 
-  // Next three holidays from today, shown in the side list
   const upcomingHolidays = (holidays || [])
     .filter(h => h.date >= todayStr)
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -86,13 +71,13 @@ export default function Calendar() {
           {calendarViewDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
         </span>
         <div className="calendar__nav">
-          <button type="button" className="btn-outline calendar__nav-btn" onClick={prevMonth}>‹</button>
-          <button type="button" className="btn-outline calendar__nav-btn" onClick={nextMonth}>›</button>
+          <button type="button" className="btn-outline calendar__nav-btn" onClick={prevMonth}><Chevron dir="left" /></button>
+          <button type="button" className="btn-outline calendar__nav-btn" onClick={nextMonth}><Chevron dir="right" /></button>
         </div>
       </div>
 
       <div className="calendar__dow-grid">
-        {DAYS.map((d, i) => (
+        {WEEKDAYS.map((d, i) => (
           <div
             key={d}
             className={`calendar__dow${i === SUNDAY ? ' calendar__dow--sunday' : ''}`}
@@ -243,8 +228,8 @@ export default function Calendar() {
             aria-expanded={holidaysOpen}
             onClick={() => setHolidaysOpen(o => !o)}
           >
-            <span>UPCOMING HOLIDAYS ({upcomingHolidays.length})</span>
-            <span className="calendar__upcoming-caret">{holidaysOpen ? '▾' : '▸'}</span>
+            <span>Upcoming holidays ({upcomingHolidays.length})</span>
+            <span className="calendar__upcoming-caret"><Chevron open={holidaysOpen} /></span>
           </button>
           {holidaysOpen && upcomingHolidays.map(h => (
             <div key={h.id} className="calendar__upcoming-row">

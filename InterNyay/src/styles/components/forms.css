@@ -1,4 +1,3 @@
-/* Legal forms grid and form cards */
 .form-template-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
@@ -54,8 +53,6 @@
   min-width: 0;
   text-align: center;
 }
-
-/* Form field group and action buttons */
 .form-field-group {
   display: flex;
   flex-direction: column;
@@ -70,8 +67,6 @@
   padding-top: 1rem;
   border-top: var(--border-default);
 }
-
-/* Hearing date input */
 .hdi__row {
   position: relative;
 }
@@ -83,7 +78,7 @@
   gap: 0.5rem;
   text-align: left;
   cursor: pointer;
-  padding-right: 3.875rem;   
+  padding-right: 3.875rem;
 }
 
 .hdi__field--open { border-color: var(--color-gold); }
@@ -123,7 +118,7 @@
 
 .hdi__pop {
   position: fixed;
-  z-index: 400;          
+  z-index: 400;
   background: var(--color-surface);
   border: var(--border-default);
   border-radius: var(--border-radius-lg);
@@ -203,8 +198,6 @@
 }
 
 .hdi__day--crossed:disabled { color: var(--color-text-faint); }
-
-/* A day that already holds its daily limit of hearings */
 .hdi__day--full:disabled {
   color: var(--color-text-faint);
   text-decoration: line-through;
@@ -228,8 +221,6 @@
   font-size: var(--cal-note-fs);
   color: var(--color-text-muted);
 }
-
-/* Fill a legal form: case picker, PDF window and page */
 .legal-fill__case {
   display: flex;
   align-items: center;
@@ -239,7 +230,7 @@
 }
 
 .legal-fill__search {
-  flex: 1 1 20rem;      
+  flex: 1 1 20rem;
   min-width: 0;
 }
 .legal-fill__search .form-input { width: 100%; padding-right: 2rem; box-sizing: border-box; }
@@ -259,9 +250,9 @@
 
 .modal.pdf-modal.pdf-modal--fill {
   --fill-h: 96vh;
-  --fill-h: 96dvh;           
-  --fill-chrome: 7.812rem;      
-  --viewer-bar: 3.5rem;        
+  --fill-h: 96dvh;
+  --fill-chrome: 7.812rem;
+  --viewer-bar: 3.5rem;
   --page-zoom: 1.1;
   width: 98vw;
   max-width: 112.5rem;
@@ -280,7 +271,7 @@
   flex: 1 1 0;
   min-height: 0;
   display: flex;
-  background: transparent;   
+  background: transparent;
   overflow: hidden;
 }
 .pdf-form { position: relative; display: flex; flex-direction: column; min-height: 0; }
@@ -291,8 +282,6 @@
 .pdf-form__page .annotationLayer { position: absolute; inset: 0; }
 .pdf-form__page .annotationLayer .textWidgetAnnotation input,
 .pdf-form__page .annotationLayer .textWidgetAnnotation textarea { background: rgba(255, 244, 179, 0.55); }
-/* The text in the boxes is sized by pdf.js to the form page (inline font-size times --scale-factor), so it shrinks and grows
-   with the page. Keep the page's own padding/line-height/text-size-adjust rules off it so no global input rule resizes it. */
 .pdf-form__page .annotationLayer :is(input, textarea) {
   box-sizing: border-box;
   max-width: none;
@@ -308,8 +297,6 @@
   min-height: 0;
   background: #fff;
 }
-/* Phones: a case picker and buttons that fit. The boxes keep the size of the form's own fields (no minimum height,
-   which pushed small fields out of line with the page); the zoom buttons make them bigger when needed */
 @media (max-width: 640px) {
   .pdf-form__page .annotationLayer .textWidgetAnnotation input,
   .pdf-form__page .annotationLayer .textWidgetAnnotation textarea { touch-action: manipulation; }
@@ -331,8 +318,6 @@
   --fill-h: calc(100dvh - 0.75rem);
   max-width: none;
 }
-
-/* Date field with a clear (×) button, used wherever a date is filled in */
 .date-clear { position: relative; display: block; flex: 1 1 auto; width: 100%; min-width: 0; }
 .date-clear > input { width: 100%; box-sizing: border-box; }
 .date-clear__input { padding-right: 2.875rem; }

@@ -1,5 +1,4 @@
 import ClearableDateInput from '../common/ClearableDateInput'
-// From and till date inputs with a 'further order' checkbox for entries with no end date
 export default function ValidityFields({ form, onChange, error }) {
   return (
     <div className="validity-fields">
@@ -7,18 +6,17 @@ export default function ValidityFields({ form, onChange, error }) {
         <label className="form-label">From date</label>
         <ClearableDateInput aria-label="From date"
           className="form-input"
-          
+
           value={form.fromDate}
           onChange={e => onChange({ fromDate: e.target.value })}
         />
       </div>
 
       <div className="form-group u-mb-0">
-        {/* Till date is cleared and disabled when 'further order' is ticked */}
         <label className="form-label">Till date</label>
         <ClearableDateInput aria-label="Till date"
           className={`form-input${error ? ' form-input--error' : ''}`}
-          
+
           value={form.furtherOrder ? '' : form.tillDate}
           min={form.fromDate || undefined}
           disabled={form.furtherOrder}

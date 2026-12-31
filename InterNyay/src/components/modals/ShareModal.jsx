@@ -5,9 +5,7 @@ import Icon from '../common/Icon'
 import ModalPortal from '../common/ModalPortal'
 import { loadShareChoices, saveShareChoices, shareMessage } from '../../utils/shareText'
 
-// Lets the user tick what to send, shows the exact message, and hands it to an app
 export default function ShareModal({ title, fields, onClose }) {
-  // Saved choices by field name. A field never ticked or unticked keeps its default
   const [choices, setChoices] = useState(loadShareChoices)
   const overlay = useOverlayClose(onClose)
 
@@ -23,7 +21,6 @@ export default function ShareModal({ title, fields, onClose }) {
     saveShareChoices(next)
   }
 
-  // The phone's own share sheet (Telegram, SMS, etc). Closing the sheet is not an error
   const shareMore = () => navigator.share({ title, text }).catch(() => {})
 
   return (

@@ -3,7 +3,7 @@ import useSessionState from '../../hooks/useSessionState'
 import { useBusyPath } from '../../utils/busyStore'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
-import { formatDate, formatDisplayDate, formatTimestamp } from '../../utils/dateUtils'
+import { formatDate, formatDisplayDate, formatTimestamp, hourLabel } from '../../utils/dateUtils'
 import { getErrorMessage } from '../../utils/errorMessages'
 import ClearableDateInput from '../common/ClearableDateInput'
 import '../../styles/admin/cause-relay.css'
@@ -19,13 +19,6 @@ function tomorrow() {
   return formatDate(d)
 }
 
-// "5 PM" for an hour of the day (0-23)
-function hourLabel(h) {
-  const twelve = h % 12 === 0 ? 12 : h % 12
-  return `${twelve} ${h < 12 ? 'AM' : 'PM'}`
-}
-
-// "5 PM to 11 PM" when the hours are one unbroken stretch, otherwise the list
 function hoursText(hours = []) {
   if (!hours.length) return 'no hours set'
   const consecutive = hours.every((h, i) => i === 0 || h === hours[i - 1] + 1)
@@ -51,9 +44,7 @@ const STATUS_TONE = {
   ABANDONED: 'muted',
 }
 
-// How a line of the session log is coloured
 function levelOf(text) {
-  // A zero count ("0 failed", "0 need a CAPTCHA typed") is good news and must not turn the line red
   const t = text.toLowerCase()
     .replace(/\b0 (?:court room\(s\) )?(?:failed|need a captcha typed|not found)/g, '')
     .replace(/[^;|]*(?:nothing to look up|no cause list published|skipped by the admin)[^;|]*/g, '')
@@ -81,12 +72,11 @@ export default function CauseListRelay() {
   })
   const setRefreshAll = value => {
     setRefreshAllState(value)
-    try { localStorage.setItem(refreshKey, String(value)) } catch { /* storage unavailable */ }
+    try { localStorage.setItem(refreshKey, String(value)) } catch {}
   }
   const [step, setStep] = useState(null)
   const [captcha, setCaptcha] = useState('')
   const [workingNow, setBusy] = useState(false)
-  // The relay's calls the server is still running (also after a page refresh or a switch to another tab)
   const relayRunning = useBusyPath('/admin/cause-list-relay')
   const busy = workingNow || relayRunning
   const [log, setLog] = useState([])
@@ -109,7 +99,6 @@ export default function CauseListRelay() {
     setLog(prev => [...list.map(text => ({ time, text, level: levelOf(text) })).reverse(), ...prev])
   }, [])
 
-  // Scheduler card and run history
   const loadRuns = useCallback(async () => {
     try {
       const [sched, list] = await Promise.all([api.admin.causeListRelay.schedule(), api.admin.causeListRelay.runs(runLimit)])
@@ -133,7 +122,6 @@ export default function CauseListRelay() {
 
   useEffect(() => { loadRuns() }, [loadRuns])
 
-  // While an automatic run is going the history follows it
   const anyRunning = runs.some(r => r.status === 'RUNNING') || !!schedule?.running
   useEffect(() => {
     if (!anyRunning) return undefined
@@ -153,7 +141,6 @@ export default function CauseListRelay() {
       let next = await action()
       if (closed.current) return
       apply(next)
-      // The server reads CAPTCHAs by itself for a while per request, then asks to be called again
       while (next.status === 'WORKING' && !closed.current) {
         next = await api.admin.causeListRelay.next()
         if (closed.current) return
@@ -191,8 +178,6 @@ export default function CauseListRelay() {
     }
   }
 
-  // The automatic lookup has its own date (the one its next run is for, set in Admin > Schedulers). It does not follow the
-  // date picker below, which belongs to Start and Refresh High Court numbers
   const autoDate = schedule?.nextRunFor || tomorrow()
 
   const runAuto = async () => {

@@ -7,10 +7,8 @@ import Icon from '../common/Icon'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { enterKey } from '../../utils/enterKey'
 import ModalPortal from '../../components/common/ModalPortal'
-// Word the user must type to confirm permanent deletion
 const CONFIRM_WORD = 'DELETE'
 
-// Title, button label and warning text for each action, with separate wording for advocates and associates
 const COPY = {
   deactivate: {
     title: 'Deactivate account',
@@ -32,31 +30,24 @@ const COPY = {
   },
 }
 
-// Confirmation popup to deactivate or delete the account, mode picks which one
 export default function AccountActionModal({ mode, onClose }) {
-  // Account handlers come from AppContext; isAssociate picks the wording
   const { isAssociate, handleDeactivateAccount, handleDeleteAccount } = useApp()
 
-  // Password for re-confirming the action, the typed confirm word, and busy and error state
   const [password, setPassword] = useState('')
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Delete asks for the confirm word as well as the password
   const isDelete = mode === 'delete'
   const copy = COPY[mode]
-  // Needs a password, and for delete the exact confirm word, and no request in flight
   const canSubmit = !busy && password.length > 0 && (!isDelete || typed.trim() === CONFIRM_WORD)
 
-  // Block closing while the request is running
   function close() {
     if (!busy) onClose()
   }
 
   const overlayHandlers = useOverlayClose(close)
 
-  // Run deactivate or delete; on success the app signs the user out, on failure show the error
   async function submit() {
     if (!canSubmit) return
 

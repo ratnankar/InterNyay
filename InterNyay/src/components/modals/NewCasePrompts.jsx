@@ -7,39 +7,26 @@ import { useBusyPath } from '../../utils/busyStore'
 import api from '../../services/api'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { relationText } from '../../utils/clientMatch'
+import { cleanCnr } from '../../utils/text'
 
-// How many recently added clients are suggested before anything is typed
 const SUGGESTION_COUNT = 5
 
-// Newest clients first; falls back to the id (ids grow with every new client) when there is no created date
 function newestFirst(a, b) {
   const byDate = String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
   return byDate !== 0 ? byDate : Number(b.id) - Number(a.id)
 }
 
-// A CNR number is 16 letters and digits; spaces and dashes typed between them are ignored
-const cleanCnr = text => String(text || '').toUpperCase().replace(/[\s-]/g, '')
 const validCnr = text => /^[A-Z0-9]{16}$/.test(cleanCnr(text))
 
-// Step 1 popup: how is the case added? By CNR (the details come from eCourts) or manually.
-// By CNR: the CNR is typed (or comes from a scanned QR) and the case is read at once when the CAPTCHA of eCourts could be
-// read automatically; otherwise eCourts shows the CAPTCHA and the case is read once it is typed.
-//  onFetched(detail, token) - the case was read; token ties the form to that lookup
-//  onFailed(cnr, message)   - eCourts could not give the case: the form opens empty to be filled by hand
-//  hasCnr(cnr)              - the advocate already has a case with this CNR
-//  initialCnr               - a CNR read from a scanned QR; the lookup starts straight away
 export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClose, initialCnr = '' }) {
-  // 'choose': the two options. 'cnr': asking for the CNR number. 'captcha': asking for the CAPTCHA of eCourts
   const [step, setStep] = useState(initialCnr ? 'cnr' : 'choose')
   const [cnr, setCnr] = useState(initialCnr)
   const [working, setBusy] = useState(!!initialCnr)
-  // An eCourts lookup the server is still running (also after closing this window or refreshing the page)
   const lookupRunning = useBusyPath('/cases/cnr')
   const busy = working || lookupRunning
   const [problem, setProblem] = useState('')
   const [session, setSession] = useState({ id: '', image: '' })
   const [captcha, setCaptcha] = useState('')
-  // A CNR that came from a scanned QR: the CNR box is not shown for it, only a short "contacting" note while it is looked up
   const [scanned, setScanned] = useState(!!initialCnr)
   const startedFor = useRef('')
   const closed = useRef(false)
@@ -73,15 +60,13 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
     return () => document.removeEventListener('keydown', onKey, true)
   })
 
-  // Shows the CAPTCHA image of a step answer
-  function showCaptcha(answer, note = '') {
+  function showCaptcha(answer) {
     setSession({ id: answer.sessionId, image: answer.captchaImage })
     setCaptcha('')
-    setProblem(note || answer.message || '')
+    setProblem(answer.message || '')
     setStep('captcha')
   }
 
-  // Asks eCourts for a CAPTCHA for the CNR
   async function startLookup(raw) {
     const clean = cleanCnr(raw)
     if (!validCnr(clean)) { setProblem('Enter the 16-character CNR number'); setStep('cnr'); setBusy(false); return }
@@ -106,14 +91,12 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
     }
   }
 
-  // A scanned CNR goes straight to the CAPTCHA
   useEffect(() => {
     if (!initialCnr || startedFor.current === initialCnr) return
     startedFor.current = initialCnr
     startLookup(initialCnr)
   }, [initialCnr])
 
-  // Sends the typed CAPTCHA
   async function submitCaptcha() {
     if (!captcha.trim()) { setProblem('Type the CAPTCHA shown in the picture'); return }
 
@@ -134,7 +117,6 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
     }
   }
 
-  // A new picture, when the CAPTCHA cannot be read
   async function newCaptcha() {
     setBusy(true)
     const id = ++attempt.current
@@ -261,10 +243,7 @@ export function CaseAddModePrompt({ onFetched, onFailed, hasCnr, onManual, onClo
   )
 }
 
-// Popup opened by the Add button of the client section: add a saved client, or someone who is not a client
 export function AddPartyTypePrompt({ ourLabel, hasClient, onClient, onNonClient, onClose }) {
-
-  // Escape closes this window only, not the New Case form underneath it
   useEffect(() => {
     const onKey = e => {
       if (e.key !== 'Escape') return
@@ -306,19 +285,15 @@ export function AddPartyTypePrompt({ ourLabel, hasClient, onClient, onNonClient,
   )
 }
 
-// Step 2 popup: search for the client, with the most recently added clients suggested first
 export function ClientSearchPrompt({ onClose }) {
   const { clients, caseClients, selectClient, setShowAddClient } = useApp()
   const [query, setQuery] = useState('')
 
-  // Attach the client and close the window
   const choose = c => { selectClient(c); onClose() }
-  // Close this window first so the Add Client form is not hidden behind it
   const addNew = () => { onClose(); setShowAddClient('fromCase') }
 
   const q = query.trim().toLowerCase()
 
-  // Escape closes this window only, not the New Case form underneath it
   useEffect(() => {
     const onKey = e => {
       if (e.key !== 'Escape') return
@@ -329,12 +304,10 @@ export function ClientSearchPrompt({ onClose }) {
     return () => document.removeEventListener('keydown', onKey, true)
   }, [onClose])
 
-  // Clients not yet on the case: the newest few when nothing is typed, otherwise the matches
   const { list, hasMatches, onCaseMatch, allAdded } = useMemo(() => {
     const chosen = new Set(caseClients.map(c => Number(c.id)))
     const available = [...clients].filter(c => !chosen.has(Number(c.id))).sort(newestFirst)
 
-    // Every client is already on this case: say so instead of showing an empty window
     if (!q) {
       return {
         list: available.slice(0, SUGGESTION_COUNT),
@@ -354,14 +327,12 @@ export function ClientSearchPrompt({ onClose }) {
 
     const matches = available.filter(matchesQuery)
 
-    // The typed client exists but is already on the case, so it must not be called "not found" or offered as a new (duplicate) client
     const onCaseMatch = matches.length === 0 &&
       clients.some(c => chosen.has(Number(c.id)) && matchesQuery(c))
 
     return { list: matches.slice(0, 8), hasMatches: matches.length > 0, onCaseMatch, allAdded: false }
   }, [clients, caseClients, q])
 
-  // Rendered on document.body: inside the Add Case window its backdrop was clipped to that window's box and stopped part-way down
   return createPortal(
     <div className="overlay overlay--stacked">
       <div className="modal modal--md" onClick={e => e.stopPropagation()}>
@@ -373,7 +344,6 @@ export function ClientSearchPrompt({ onClose }) {
           </button>
         </div>
 
-        {/* Add Client sits beside the search box: it is the natural next step when the person is not in the list */}
         <div className="client-search-row">
           <input aria-label="Search client by name, email or phone…"
             className="form-input"

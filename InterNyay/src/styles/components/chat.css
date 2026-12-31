@@ -1,4 +1,3 @@
-/* Chat assistant: launcher button, panel, header, welcome prompts, messages and typing indicator */
 .chat__launcher {
   position: fixed;
   right: 1.5rem;
@@ -211,32 +210,10 @@
 .chat__list li + li {
   margin-top: 0.25rem;
 }
-
-.chat__typing {
-  display: flex;
-  align-items: center;
-  gap: 0.3125rem;
-  padding: 0.875rem 1rem;
-}
-
-.chat__typing span {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--color-text-faint);
-  animation: chat-bounce 1.2s infinite ease-in-out;
-}
-
-.chat__typing span:nth-child(2) { animation-delay: 0.15s; }
-.chat__typing span:nth-child(3) { animation-delay: 0.3s; }
-
-/* Typing dots animation */
 @keyframes chat-bounce {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
   30% { transform: translateY(-0.3125rem); opacity: 1; }
 }
-
-/* Notice inside the chat */
 .chat__notice {
   padding: 0.625rem 0.875rem;
   font-size: var(--fs-sm);
@@ -306,30 +283,17 @@
     right: 1rem;
     bottom: 1rem;
   }
-
-  .chat__panel {
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100vh;
-    max-height: 100dvh;
-  }
 }
-
-/* Hide the chat when printing */
 @media print {
   .chat__launcher,
   .chat__panel {
     display: none;
   }
 }
-
-/* Action button in a chat message */
 .chat__action {
   margin-top: var(--space-md);
   align-self: flex-start;
 }
-
-/* Row wrapping an avatar icon and a message bubble */
 .chat__row {
   display: flex;
   align-items: flex-end;
@@ -339,8 +303,6 @@
 
 .chat__row--user { align-self: flex-end; flex-direction: row-reverse; }
 .chat__row--bot  { align-self: flex-start; align-items: flex-start; }
-
-/* Column holding the bot bubble with the copy / rating tools underneath it */
 .chat__col {
   display: flex;
   flex-direction: column;
@@ -351,8 +313,6 @@
 .chat__col > .chat__msg { max-width: 100%; }
 
 .chat__row > .chat__msg { align-self: auto; min-width: 0; }
-
-/* Small round icon beside each message */
 .chat__avatar {
   flex: 0 0 auto;
   width: 1.625rem;
@@ -365,8 +325,6 @@
 
 .chat__avatar--bot  { background: var(--color-navy); color: var(--color-gold); }
 .chat__avatar--user { background: #dbe6fb; color: #16386f; }
-
-/* Links in assistant and user messages */
 .chat__link {
   color: var(--color-navy-mid);
   text-decoration: underline;

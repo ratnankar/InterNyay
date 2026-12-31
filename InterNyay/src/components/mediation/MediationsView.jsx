@@ -114,9 +114,7 @@ export default function MediationsView({ showAdd, setShowAdd }) {
       const rows = results.flatMap(r => r?.content || []).filter((r, i, all) => all.findIndex(x => x.id === r.id) === i)
       setItems(rows)
       setOpened(prev => (prev ? rows.find(r => r.id === prev.id) || prev : prev))
-    } catch {
-      return
-    }
+    } catch {}
   }, [search, status, outcome])
   useEffect(() => onLiveRefresh(() => { loadCounts(); if (!loading) refreshQuietly() }), [refreshQuietly, loading, loadCounts])
 

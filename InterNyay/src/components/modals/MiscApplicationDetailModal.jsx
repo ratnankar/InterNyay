@@ -4,7 +4,7 @@ import api from '../../services/api'
 import { MISC_OUTCOMES, MISC_TYPE_MANUAL } from '../../constants/data'
 import { confirmDialog } from '../../utils/confirmDialog'
 import { getErrorMessage } from '../../utils/errorMessages'
-import { formatDate, formatDisplayDate } from '../../utils/dateUtils'
+import { formatDate, formatDay, formatDisplayDate } from '../../utils/dateUtils'
 import {
   APPLICATION_CHOICES, docIcon, isDisposed, isValidCnr, resolveApplicationType, splitApplicationType, statusSlug,
 } from '../misc/miscUtils'
@@ -20,12 +20,10 @@ import ModalPortal from '../common/ModalPortal'
 import MiscHearingPanel from '../misc/MiscHearingPanel'
 import ClearableDateInput from '../common/ClearableDateInput'
 import SearchPick from '../misc/SearchPick'
+import Chevron from '../common/Chevron'
+import { cleanCnr } from '../../utils/text'
+import { KEY_SEP, roomKey } from '../../utils/roomKey'
 
-// A court no. in the dropdown is identified by building, floor and number, because the same number can be used in several buildings
-const KEY_SEP = '\u0001'
-const roomKey = (building, floor, courtNo) => [building || '', floor || '', courtNo || ''].join(KEY_SEP)
-
-// One document of the application with its Open, Download and Delete buttons
 function DocRow({ doc, onView, onDownload, onDelete }) {
   return (
     <div className="doc-row">
@@ -35,7 +33,7 @@ function DocRow({ doc, onView, onDownload, onDelete }) {
         <p className="doc-row__meta">
           {doc.size}
           {' • '}
-          <span className="u-nowrap">Uploaded {doc.date ? String(doc.date).slice(0, 10) : 'Unknown date'}</span>
+          <span className="u-nowrap">{doc.date ? `Uploaded ${formatDay(doc.date)}` : 'Upload date unknown'}</span>
         </p>
       </div>
       <div className="doc-row__actions">
@@ -47,9 +45,7 @@ function DocRow({ doc, onView, onDownload, onDelete }) {
   )
 }
 
-// A titled block of documents with an upload button; `children` are the rows
-// collapsible: the block starts closed and its title opens it (the upload button stays in view); count is shown in the title
-function DocBlock({ title, hint, empty, uploadLabel, onPick, multiple = false, disabled = false, busy, children, hasRows, collapsible = false, count = 0 }) {
+function DocBlock({ title, hint, empty, uploadLabel, onPick, multiple = false, busy, children, hasRows, collapsible = false, count = 0 }) {
   const input = useRef(null)
   const [open, setOpen] = useState(!collapsible)
   return (
@@ -57,7 +53,7 @@ function DocBlock({ title, hint, empty, uploadLabel, onPick, multiple = false, d
       <div className="misc-docblock__head">
         {collapsible ? (
           <button type="button" className="hearing-history__toggle" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-            <span className={`hearing-history__caret${open ? ' hearing-history__caret--open' : ''}`}>▸</span>
+            <span className={`hearing-history__caret${open ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
             {title}{count > 0 ? ` (${count})` : ''}
           </button>
         ) : (
@@ -66,22 +62,17 @@ function DocBlock({ title, hint, empty, uploadLabel, onPick, multiple = false, d
             {hint && <p className="doc-group__meta">{hint}</p>}
           </div>
         )}
-        {!disabled && (
-          <>
-            <input ref={input} type="file" className="u-hidden" multiple={multiple}
-              onChange={e => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) onPick(files) }} />
-            <button type="button" className="btn-outline btn-outline--sm" disabled={busy} onClick={() => input.current?.click()}>
-              <Icon name="folder" /> {busy ? 'Uploading…' : uploadLabel}
-            </button>
-          </>
-        )}
+        <input ref={input} type="file" className="u-hidden" multiple={multiple}
+          onChange={e => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) onPick(files) }} />
+        <button type="button" className="btn-outline btn-outline--sm" disabled={busy} onClick={() => input.current?.click()}>
+          <Icon name="folder" /> {busy ? 'Uploading…' : uploadLabel}
+        </button>
       </div>
       {open && (hasRows ? children : <p className="doc-group__evidence-empty"><Icon name="inbox" /> {empty}</p>)}
     </div>
   )
 }
 
-// Window for one application: its case, details, status, order (only while disposing off and once disposed off) and documents
 export default function MiscApplicationDetailModal({ app, onChange, onDeleted, onClose }) {
   const { addToast, bumpHearings, handleViewDocument, handleDownloadDocument, cases, clients, setCases } = useApp()
   const { courtNames, highCourts } = useCourts()
@@ -92,14 +83,12 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
   const [busy, setBusy] = useState('')
   const [disposing, setDisposing] = useState(false)
   const [disposedOn, setDisposedOn] = useState(formatDate(new Date()))
-  // Allowed, Disallowed or Withdrawn, chosen when the application is disposed off
   const [outcome, setOutcome] = useState('')
   const [orderFile, setOrderFile] = useState(null)
   const [linkOpen, setLinkOpen] = useState(false)
 
   const disposed = isDisposed(app)
 
-  // Court rooms (with the judge sitting in each) of the court and district being edited, for the Court No. / Judge field
   const [courtNumbers, setCourtNumbers] = useState([])
   const [judgesLoading, setJudgesLoading] = useState(false)
   const roomCourt = editing ? draft?.court : ''
@@ -121,7 +110,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
 
   const courtNoGroups = useMemo(() => getCourtNosByBuilding(roomCourt, roomDistrict), [roomCourt, roomDistrict, courtNumbers])
 
-  // "Court No." and the number, then the judge(s) sitting in that room
   function roomLabel(g, r) {
     const names = [...new Set(
       judgesForRoom(courtNumbers, { courtNo: r.courtNo, building: g.building, floor: r.floor })
@@ -131,7 +119,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     return names.length ? `Court No. ${r.courtNo} — ${names.join(' / ')}` : `Court No. ${r.courtNo}`
   }
 
-  // Runs one request: shows what is happening, hands the answer to the page, and reports a failure
   async function run(label, fn, failure) {
     setBusy(label)
     try {
@@ -146,13 +133,11 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     }
   }
 
-  // Cases to move an application to: the open ones first, then the others
   const caseChoices = useMemo(() => {
     const isOpen = c => !['Decided', 'Withdrawn'].includes(c.status)
     return [...cases].sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)))
   }, [cases])
 
-  // An application added with a new case edits that case's details; one filed in an existing case can be moved to another case
   const ownCase = !!app.caseCreatedHere
   const portal = !!app.portalSynced
 
@@ -166,6 +151,7 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
       clientId: app.clientId ? Number(app.clientId) : null,
       caseTitle: app.caseTitle || '',
       caseNo: app.caseNo || '',
+      fileNo: app.fileNo || '',
       cnrNo: app.cnrNo || '',
       court: app.court || '',
       district: app.district || '',
@@ -183,7 +169,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     if (ownCase) {
       if (!draft.clientId) { addToast('Choose the client', 'error'); return }
       if (!draft.caseTitle.trim()) { addToast('Enter the case title', 'error'); return }
-      // An application read from eCourts always has its CNR; for the others it is optional
       if (portal && !draft.cnrNo.trim()) { addToast('Enter the 16-character CNR number', 'error'); return }
       if (draft.cnrNo.trim() && !isValidCnr(draft.cnrNo)) { addToast('The CNR number must be 16 characters', 'error'); return }
       if (!draft.court) { addToast('Choose the court', 'error'); return }
@@ -195,18 +180,16 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     const updated = await run('save', () => api.miscApplications.update(app.id, {
       applicationType,
       filingDate: draft.filingDate || null,
-      // The hearing date has its own Update button, so it is sent back as it is
       hearingDate: app.hearingDate || null,
       ...(ownCase
         ? {
             caseTitle: draft.caseTitle.trim(),
-            // Empty clears them: the case number and CNR are optional
             caseNo: draft.caseNo.trim(),
+            fileNo: draft.fileNo.trim(),
             cnrNo: draft.cnrNo.trim(),
             clientId: draft.clientId,
             court: draft.court,
             district: draft.district,
-            // Empty clears the court room
             courtNo: draft.courtNo || '',
             building: draft.building || '',
             floor: draft.floor || '',
@@ -217,18 +200,12 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     if (updated) {
       setEditing(false)
       if (ownCase) await refreshCase(updated)
-      // Hearing lists show the case, so they are read again when the case changed
       if (Number(updated.caseId) !== Number(app.caseId) || ownCase) bumpHearings(updated.caseId)
       addToast('Application updated')
-      // A CNR added later makes the application read its hearing history from eCourts: fill it in right away
-      // (also when the CNR of an application that already reads from eCourts was changed)
-      const cnrOf = v => String(v || '').replace(/[\s-]/g, '').toUpperCase()
-      if (ownCase && updated.portalSynced && (!portal || cnrOf(updated.cnrNo) !== cnrOf(app.cnrNo))) await refreshFromEcourts(updated)
+      if (ownCase && updated.portalSynced && (!portal || cleanCnr(updated.cnrNo) !== cleanCnr(app.cnrNo))) await refreshFromEcourts(updated)
     }
   }
 
-  // Reads the next hearing date, hearing history and status from eCourts (asks for the CAPTCHA when it cannot be read by itself),
-  // then loads the application again so the history shows
   async function refreshFromEcourts(updated) {
     setBusy('ecourts')
     try {
@@ -251,7 +228,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     addToast(caseId ? 'Linked to the case' : 'Link removed')
   }
 
-  // Reads the case again after its details were edited here, so the case list shows the new details
   async function refreshCase(updated) {
     try {
       const res = await api.cases.list({ search: updated.caseNo || updated.caseTitle, size: 10 })
@@ -259,10 +235,9 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
       if (found) {
         setCases(prev => prev.map(c => (Number(c.id) === Number(found.id) ? { ...found, documents: found.documents || c.documents || [] } : c)))
       }
-    } catch { /* the case shows its new details the next time the app loads its data */ }
+    } catch {}
   }
 
-  // Disposes the application off, then stores the order when one was chosen (the order is optional and can come later)
   async function confirmDispose() {
     if (!outcome) { addToast('Choose whether the application was allowed, disallowed or withdrawn', 'error'); return }
 
@@ -307,7 +282,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     setBusy('delete')
     try {
       await api.miscApplications.remove(app.id)
-      // Its hearing dates leave the calendar counts
       bumpHearings(app.caseId)
       onDeleted(app.id)
       addToast('Application deleted')
@@ -348,7 +322,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
             <button type="button" aria-label="Close" title="Close" className="btn-icon" onClick={onClose}><Icon name="close" /></button>
           </div>
 
-          {/* The case the application is filed in */}
           <div className="misc-casebox">
             <p className="misc-casebox__title">{app.caseTitle}</p>
             <p className="misc-casebox__meta">
@@ -362,13 +335,13 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
             <ShareButton title={app.caseTitle} getFields={() => miscShareFields(app)} />
           </div>
 
-          {/* Details: read-only until Edit is pressed */}
           {!editing && (
             <div className="misc-details">
               <div><p className="misc-details__label">Application</p><p>{app.applicationType || '—'}</p></div>
               <div><p className="misc-details__label">Filing date</p><p>{app.filingDate ? formatDisplayDate(app.filingDate) : '—'}</p></div>
               <div><p className="misc-details__label">Case title</p><p>{app.caseTitle || '—'}</p></div>
               <div><p className="misc-details__label">Case number</p><p>{app.caseNo || '—'}</p></div>
+              <div><p className="misc-details__label">File number</p><p>{app.fileNo || '—'}</p></div>
               <div><p className="misc-details__label">CNR number</p><p>{app.cnrNo || '—'}</p></div>
               <div><p className="misc-details__label">Client</p><p>{app.clientName || '—'}</p></div>
               <div><p className="misc-details__label">Court</p><p>{app.court || '—'}</p></div>
@@ -456,7 +429,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
                   onChange={e => setDraft(d => ({ ...d, filingDate: e.target.value }))} />
               </div>
 
-              {/* Filed in an existing case: the case can be changed */}
               {!ownCase && (
                 <div className="misc-grid__wide">
                   <SearchPick
@@ -474,7 +446,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
                 </div>
               )}
 
-              {/* Added together with a new case: the details of that case can be edited */}
               {ownCase && (
                 <>
                   <div className="misc-grid__wide">
@@ -500,6 +471,11 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
                     <label className="form-label">Case number</label>
                     <input aria-label="Case number" className="form-input" maxLength={255} placeholder="e.g. CC 1234/2026" value={draft.caseNo}
                       onChange={e => setDraft(d => ({ ...d, caseNo: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="form-label">File number</label>
+                    <input aria-label="File number" className="form-input" maxLength={255} placeholder="No file number" autoComplete="off" value={draft.fileNo}
+                      onChange={e => setDraft(d => ({ ...d, fileNo: e.target.value }))} />
                   </div>
                   <div>
                     <label className="form-label">CNR number{portal && <Req />}</label>
@@ -541,7 +517,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
                   </div>
                   <div className="misc-grid__wide">
                     <label className="form-label">Court No. / Judge</label>
-                    {/* Court rooms come from the court table for the chosen court and district; each shows the judge sitting there */}
                     <Dropdown className="form-input"
                       value={roomKey(draft.building, draft.floor, draft.courtNo)}
                       disabled={!draft.court}
@@ -550,7 +525,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
                         setDraft(d => ({ ...d, courtNo, building, floor }))
                       }}>
                       <option value={roomKey('', '', '')}>{draft.court ? (judgesLoading ? 'Loading court nos. and judges…' : 'Select Court No. / Judge') : 'Select a court first'}</option>
-                      {/* A court no. the case already holds that is not in the table stays selectable so it is not lost */}
                       {draft.courtNo && !courtNoGroups.some(g => g.rooms.some(r => roomKey(g.building, r.floor, r.courtNo) === roomKey(draft.building, draft.floor, draft.courtNo))) && (
                         <option value={roomKey(draft.building, draft.floor, draft.courtNo)}>Court No. {draft.courtNo}</option>
                       )}
@@ -579,7 +553,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
             </div>
           )}
 
-          {/* Status: pending applications can be disposed off, and the order is added then */}
           <div className="misc-section">
             {!disposed && !disposing && (
               <button type="button" className="btn-gold" onClick={() => setDisposing(true)}>Mark as Disposed Off</button>
@@ -630,7 +603,6 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
               </div>
             )}
 
-            {/* Once disposed off, the order sits right under the status */}
             {disposed && orderBlock}
 
             {disposed && (
@@ -638,12 +610,10 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
             )}
           </div>
 
-          {/* Hearing history of this application, apart from the case's own: next hearing date, edit and delete live here */}
           <div className="misc-docblock">
             <MiscHearingPanel app={app} onChange={onChange} />
           </div>
 
-          {/* Documents */}
           <DocBlock
             title="Application"
             hint="The application as filed in court."

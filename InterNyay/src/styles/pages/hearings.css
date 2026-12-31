@@ -1,5 +1,3 @@
-
-/* Hearing history list on a case */
 .hearing-history {
   margin-top: 1rem;
   cursor: default;
@@ -9,15 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
   margin-bottom: 0.5rem;
-}
-
-.hearing-history__next {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .hearing-history__next-label {
@@ -61,8 +51,6 @@
   padding: 0.625rem 0;
 }
 .hearing-history__empty--error { color: var(--color-critical); }
-
-/* One hearing entry in the history */
 .hearing-entry {
   display: flex;
   align-items: flex-start;
@@ -147,7 +135,6 @@
 .hearing-entry__order-icon { font-size: var(--fs-base); }
 
 .hearing-entry__order-name {
-  flex: 1;
   min-width: 7.5rem;
   font-size: var(--fs-xs);
   font-weight: 500;
@@ -174,12 +161,9 @@
   line-height: var(--lh-base);
   color: var(--color-text-faint);
 }
-
-/* Order actions of a hearing with no order yet: fetch from eCourts, or attach a PDF by hand */
 .hearing-entry__order-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
@@ -187,8 +171,6 @@
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
 }
-
-/* Dashboard: Refresh is just the symbol, a square button the height of its neighbours */
 .hearing-history__refresh-btn {
   width: 2.25rem; min-width: 2.25rem; padding-left: 0; padding-right: 0;
 }
@@ -196,15 +178,9 @@
 .hearing-history__refresh-icon--spin { animation: hearing-refresh-spin 0.9s linear infinite; }
 @keyframes hearing-refresh-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .hearing-history__refresh-icon--spin { animation: none; } }
-
-/* The order box (file name, Open, Replace, remove) spans the full width of the hearing entry, with the buttons at its right end */
 .hearing-entry__order { align-self: stretch; width: 100%; box-sizing: border-box; }
-/* On narrow screens an entry stacks its date above its body, and the body was only as wide as its content (so the order box ended
-   after the Open button); it now takes the whole width */
 .hearing-entry__body { align-self: stretch; }
 .hearing-entry__order-name { flex: 1 1 0; }
-
-/* Closed case: only Refresh + Update at the right of the header, same height and spacing */
 .hearing-history__next--actions { margin-left: auto; }
 .hearing-history__header { min-width: 0; }
 .hearing-history__toggle { text-align: left; }

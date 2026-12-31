@@ -1,15 +1,9 @@
 import { Fragment } from 'react'
 
-// Web addresses (http(s):// or www.) and e-mail addresses inside plain text
 const LINK_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"']+|[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}\b/gi
-// Same, plus bare addresses without http:// such as courts.delhi.gov.in/path (only for the common endings, so file names are left alone)
 const BARE_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:gov\.in|nic\.in|co\.in|ac\.in|org\.in|in|com|org|net|edu)(?:\/[^\s<>"']*)?(?![a-z0-9@-])|[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}\b/gi
-// Punctuation that ends a sentence, not the address
 const TRAILING = /[.,;:!?)\]}]+$/
 
-// Shows plain text with every web address and e-mail address turned into a link (web addresses open in a new tab,
-// e-mail addresses open the mail app). Clicks and key presses on a link do not reach the card or row around it,
-// so a notification or list row does not open as well. Use it for any free text that people type or the server sends.
 export default function Linkify({ text, className = 'qa-link notif-link', bare = false }) {
   const value = String(text ?? '')
   const parts = []

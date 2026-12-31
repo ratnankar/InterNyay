@@ -7,7 +7,6 @@ const MAX_ZOOM = 3
 const PAGE_GAP = 10
 const SIDE_PAD = 8
 
-// pdf.js asks a link service for a few things when it draws links inside a form; links just open in a new tab here
 const linkService = {
   externalLinkEnabled: true,
   eventBus: { dispatch() {}, on() {}, off() {} },
@@ -24,9 +23,6 @@ const linkService = {
   isPageCached() { return true },
 }
 
-// Text size of the typing boxes. pdf.js draws a box's text at the smaller of its font size and what fits the box height, so boxes
-// with the same font size but different heights (or a size left on "auto") showed different text sizes. Every text box now gets
-// the font size set for it in the form (10, the field editor's default, when it is on auto), whatever its height.
 const AUTO_FIELD_FONT = 10
 
 function evenOutFieldSizes(layerDiv, annotations) {
@@ -39,7 +35,6 @@ function evenOutFieldSizes(layerDiv, annotations) {
   }
 }
 
-// Puts the typed digits into a date layout such as dd/mm/yyyy ("1203" becomes "12/03")
 function applyDateFormat(digits, format) {
   let out = ''
   let used = 0
@@ -51,7 +46,6 @@ function applyDateFormat(digits, format) {
   return out
 }
 
-// One page of the form: the picture of the page with the typing boxes laid over it
 function FormPage({ pdf, lib, number, width }) {
   const canvasRef = useRef(null)
   const layerRef = useRef(null)
@@ -72,15 +66,12 @@ function FormPage({ pdf, lib, number, width }) {
         const viewport = page.getViewport({ scale })
         setHeight(Math.floor(viewport.height))
 
-        // Sharper picture on high density screens
         const dpr = canvasDensity(width, viewport.height)
         const sharp = page.getViewport({ scale: scale * dpr })
         canvas.width = Math.floor(sharp.width)
         canvas.height = Math.floor(sharp.height)
         canvas.style.width = `${width}px`
         canvas.style.height = `${Math.floor(viewport.height)}px`
-        // ENABLE_FORMS (2): the picture leaves the form boxes out, because the typing boxes laid over it draw their values;
-        // otherwise every filled value is drawn twice and overlaps itself
         task = page.render({
           canvasContext: canvas.getContext('2d'),
           viewport: sharp,
@@ -89,7 +80,6 @@ function FormPage({ pdf, lib, number, width }) {
         await task.promise
         if (cancelled) return
 
-        // The typing boxes (they keep what was typed in the document's annotation storage)
         const annotations = await page.getAnnotations({ intent: 'display' })
         if (cancelled) return
         layerDiv.replaceChildren()
@@ -122,7 +112,7 @@ function FormPage({ pdf, lib, number, width }) {
     })()
     return () => {
       cancelled = true
-      if (task) { try { task.cancel() } catch { /* ignore */ } }
+      if (task) { try { task.cancel() } catch {} }
     }
   }, [pdf, lib, number, width])
 
@@ -134,9 +124,6 @@ function FormPage({ pdf, lib, number, width }) {
   )
 }
 
-// A fillable PDF form: the pages are drawn with their boxes so values can be typed straight in.
-// url: blob URL of the PDF. dateFormats: { fieldName: 'dd/mm/yyyy' } so the separators appear while typing.
-// The parent can call ref.getBytes() to get the PDF with everything typed into it.
 const PdfFormViewer = forwardRef(function PdfFormViewer({ url, dateFormats, title, className = '' }, ref) {
   const scrollRef = useRef(null)
   const pdfRef = useRef(null)
@@ -148,11 +135,9 @@ const PdfFormViewer = forwardRef(function PdfFormViewer({ url, dateFormats, titl
   const [fitWidth, setFitWidth] = useState(() => Math.max(240, Math.min((typeof window === 'undefined' ? 800 : window.innerWidth) - 48, 860)))
 
   useImperativeHandle(ref, () => ({
-    // The PDF as bytes, with the typed values saved into it
     getBytes: async () => (pdfRef.current ? pdfRef.current.saveDocument() : null),
   }), [])
 
-  // Open the PDF behind the blob URL
   useEffect(() => {
     if (!url) return undefined
     let cancelled = false
@@ -186,12 +171,11 @@ const PdfFormViewer = forwardRef(function PdfFormViewer({ url, dateFormats, titl
     return () => {
       cancelled = true
       pdfRef.current = null
-      if (task) { try { task.destroy() } catch { /* ignore */ } }
-      if (doc) { try { doc.destroy() } catch { /* ignore */ } }
+      if (task) { try { task.destroy() } catch {} }
+      if (doc) { try { doc.destroy() } catch {} }
     }
   }, [url])
 
-  // Fit the pages to the width of the window, and follow it when the window changes
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return undefined
@@ -206,7 +190,6 @@ const PdfFormViewer = forwardRef(function PdfFormViewer({ url, dateFormats, titl
     return () => ro.disconnect()
   }, [status])
 
-  // Date boxes get their separators while typing: 12032025 becomes 12/03/2025
   const onInput = useCallback(e => {
     const t = e.target
     if (typing.current || !(t instanceof HTMLInputElement)) return
@@ -215,7 +198,6 @@ const PdfFormViewer = forwardRef(function PdfFormViewer({ url, dateFormats, titl
     const next = applyDateFormat(t.value.replace(/\D/g, ''), format)
     if (next === t.value) return
     t.value = next
-    // Tell pdf.js about the new text so it is saved with the form
     typing.current = true
     t.dispatchEvent(new Event('input', { bubbles: true }))
     typing.current = false

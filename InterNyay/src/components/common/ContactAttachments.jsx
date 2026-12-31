@@ -8,7 +8,6 @@ import { attachmentKind, formatFileSize } from '../../constants/contact'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { useApp } from '../../context/AppContext'
 
-// Video popup for an attached video
 function VideoModal({ video, onClose }) {
   const overlayHandlers = useOverlayClose(onClose)
   return (
@@ -26,8 +25,6 @@ function VideoModal({ video, onClose }) {
   )
 }
 
-// Files attached to a message: a chip for each one. Clicking opens a photo or PDF in the app's viewer (PDFs with Print)
-// and a video in a player popup. loadBlob(id) returns a blob URL for the file
 export default function ContactAttachments({ attachments, loadBlob }) {
   const { addToast } = useApp()
   const pdf = usePdfViewer()
@@ -36,7 +33,6 @@ export default function ContactAttachments({ attachments, loadBlob }) {
 
   if (!attachments || attachments.length === 0) return null
 
-  // Downloads the file and shows it
   async function open(a) {
     if (busyId) return
     setBusyId(a.id)
@@ -54,7 +50,6 @@ export default function ContactAttachments({ attachments, loadBlob }) {
     }
   }
 
-  // Closes the player and frees the file from memory
   function closeVideo() {
     if (video) URL.revokeObjectURL(video.url)
     setVideo(null)

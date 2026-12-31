@@ -5,18 +5,15 @@ import { SwitchIcon } from '../common/CameraCaptureHost'
 import { isDesktop } from '../../utils/isDesktop'
 import { extractCnr } from '../../utils/cnrScan'
 
-// Camera frames are checked this often (ms); a QR does not need every frame
 const SCAN_EVERY_MS = 150
-// Pictures picked from the device are shrunk to this width before reading
 const MAX_IMAGE_SIDE = 1600
 
-// Reads a QR from an image source (video frame or picture). Uses the browser's own detector when it has one, jsQR otherwise
 async function readQr(source, width, height, canvas, detector) {
   if (detector) {
     try {
       const found = await detector.detect(source)
       if (found.length) return found[0].rawValue
-    } catch { /* fall through to jsQR */ }
+    } catch {}
   }
   canvas.width = width
   canvas.height = height
@@ -27,14 +24,13 @@ async function readQr(source, width, height, canvas, detector) {
   return hit ? hit.data : null
 }
 
-// Window that scans a QR code (camera, or a picture of it) and hands back the CNR number it holds
 export default function CnrScannerModal({ onScan, onClose }) {
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
   const fileRef = useRef(null)
   const streamRef = useRef(null)
   const doneRef = useRef(false)
-  const [status, setStatus] = useState('starting') // starting | scanning | unavailable
+  const [status, setStatus] = useState('starting')
   const [problem, setProblem] = useState('')
   const [desktop] = useState(isDesktop)
   const [facing, setFacing] = useState(desktop ? 'user' : 'environment')
@@ -44,7 +40,6 @@ export default function CnrScannerModal({ onScan, onClose }) {
     streamRef.current = null
   }, [])
 
-  // A code was read: only a CNR is accepted, anything else keeps scanning
   const handleText = useCallback(text => {
     const cnr = extractCnr(text)
     if (!cnr) {
@@ -58,7 +53,6 @@ export default function CnrScannerModal({ onScan, onClose }) {
     return true
   }, [onScan, stopCamera])
 
-  // Camera: start it and read frames until a CNR is found
   useEffect(() => {
     let stopped = false
     let timer = 0
@@ -93,7 +87,7 @@ export default function CnrScannerModal({ onScan, onClose }) {
                 if (handleText(text)) return
                 lastBad = text
               }
-            } catch { /* a bad frame is skipped */ }
+            } catch {}
           }
           timer = window.setTimeout(tick, SCAN_EVERY_MS)
         }
@@ -115,7 +109,6 @@ export default function CnrScannerModal({ onScan, onClose }) {
     }
   }, [handleText, stopCamera, facing])
 
-  // Escape closes this window only
   useEffect(() => {
     const onKey = e => {
       if (e.key !== 'Escape') return
@@ -126,7 +119,6 @@ export default function CnrScannerModal({ onScan, onClose }) {
     return () => document.removeEventListener('keydown', onKey, true)
   }, [onClose])
 
-  // A picture of the QR picked from the device
   async function onPickImage(e) {
     const file = e.target.files?.[0]
     e.target.value = ''

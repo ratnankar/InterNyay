@@ -4,7 +4,7 @@ import api from '../../services/api'
 import { MEDIATION_OUTCOMES } from '../../constants/data'
 import { confirmDialog } from '../../utils/confirmDialog'
 import { getErrorMessage } from '../../utils/errorMessages'
-import { formatDate, formatDisplayDate } from '../../utils/dateUtils'
+import { formatDate, formatDay, formatDisplayDate } from '../../utils/dateUtils'
 import useOverlayClose from '../../hooks/useOverlayClose'
 import ClearableDateInput from '../common/ClearableDateInput'
 import Icon from '../common/Icon'
@@ -13,6 +13,7 @@ import Req from '../common/Req'
 import { docIcon, statusSlug } from '../misc/miscUtils'
 import { CasePick } from './AddMediationModal'
 import { formatDateTime, isDateReached, isMediationDisposed, validateUpdate } from './mediationUtils'
+import Chevron from '../common/Chevron'
 
 const emptyUpdate = mediation => ({
   mediatorName: mediation.mediatorName || '',
@@ -30,7 +31,7 @@ function DocRow({ doc, disabled, onView, onDownload, onDelete }) {
         <p className="doc-row__meta">
           {doc.size}
           {' • '}
-          <span className="u-nowrap">Uploaded {doc.date ? String(doc.date).slice(0, 10) : 'Unknown date'}</span>
+          <span className="u-nowrap">{doc.date ? `Uploaded ${formatDay(doc.date)}` : 'Upload date unknown'}</span>
         </p>
       </div>
       <div className="doc-row__actions">
@@ -147,7 +148,7 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
     for (const file of list) {
       try {
         latest = await api.mediations.uploadDoc(m.id, file)
-      } catch (e) {
+      } catch {
         failed += 1
       }
     }
@@ -396,7 +397,7 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
             <div className="hearing-history">
               <div className="hearing-history__header">
                 <button type="button" className="hearing-history__toggle" aria-expanded={historyOpen} onClick={() => setHistoryOpen(v => !v)}>
-                  <span className={`hearing-history__caret${historyOpen ? ' hearing-history__caret--open' : ''}`}>▸</span>
+                  <span className={`hearing-history__caret${historyOpen ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
                   Hearing History{hearings.length > 0 ? ` (${hearings.length})` : ''}
                 </button>
                 {!disposed && (
@@ -468,7 +469,7 @@ export default function MediationDetailModal({ mediation: m, onChange, onDeleted
           <div className="misc-docblock">
             <div className="misc-docblock__head">
               <button type="button" className="hearing-history__toggle" aria-expanded={documentsOpen} onClick={() => setDocumentsOpen(v => !v)}>
-                <span className={`hearing-history__caret${documentsOpen ? ' hearing-history__caret--open' : ''}`}>▸</span>
+                <span className={`hearing-history__caret${documentsOpen ? ' hearing-history__caret--open' : ''}`}><Chevron dir="right" /></span>
                 Documents{documents.length > 0 ? ` (${documents.length})` : ''}
               </button>
               <input type="file" id="mediation-documents" className="u-hidden" multiple onChange={uploadDocuments} />

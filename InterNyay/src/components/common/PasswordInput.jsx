@@ -1,10 +1,7 @@
 import { useState } from 'react'
 
 import Icon from './Icon'
-// Password field with a show/hide toggle.
-// showToggle={false} hides the toggle: used for the "new password" field, whose confirm field keeps it
 export default function PasswordInput({ className = '', showToggle = true, ...rest }) {
-  // Whether the password is visible as plain text
   const [shown, setShown] = useState(false)
 
   return (

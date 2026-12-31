@@ -7,19 +7,15 @@ import HearingDateInput from '../common/HearingDateInput'
 import Icon from '../common/Icon'
 import { isJuvenileBoardCase } from '../../constants/courts'
 import ModalPortal from '../../components/common/ModalPortal'
-// Finds the case being updated and shows its next hearing form
 export default function NextHearingModal() {
   const { cases, nextHearingCaseId } = useApp()
 
-  // Case whose hearing is being updated
   const c = cases.find(item => item.id === nextHearingCaseId)
   if (!c) return null
 
-  // Keyed by case id so the form state resets for each case
   return <NextHearingForm key={c.id} caseItem={c} />
 }
 
-// Form to log the hearing just held and set the next hearing date
 function NextHearingForm({ caseItem: c }) {
   const { closeNextHearing, handleSaveNextHearing } = useApp()
 
@@ -27,10 +23,8 @@ function NextHearingForm({ caseItem: c }) {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
-  // Can save once a date is chosen and nothing is being saved
   const canSave = !saving && !!nextHearing
 
-  // Save the hearing record and next date, then close the modal
   async function save() {
     setSaving(true)
     try {
@@ -46,7 +40,6 @@ function NextHearingForm({ caseItem: c }) {
     }
   }
 
-  // Clicking outside never closes the form; the cross asks to save or discard a chosen date
   const { requestClose, dialog, overlayHandlers } = useUnsavedGuard({
     dirty: !!nextHearing || !!note.trim(),
     onSave: save,

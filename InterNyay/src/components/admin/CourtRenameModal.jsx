@@ -14,9 +14,6 @@ const LEVEL_TEXT = {
   floor:    { title: 'Rename floor',    label: 'Floor',         max: 50 },
 }
 
-// Renames a court, district, building or floor of the court table. Everything that uses the name changes with it:
-// cases, judges and their court history, the rosters, judges on leave, district PDFs and the police directory.
-// target = { level, court, district, building, floor }: which one (the place it sits in and its current name)
 export default function CourtRenameModal({ target, onClose, onRenamed }) {
   const { addToast } = useApp()
   const text = LEVEL_TEXT[target.level]

@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext'
 import { copyText } from '../../utils/clipboard'
 import Icon from './Icon'
 
-export function hearingHref(value) {
+function hearingHref(value) {
   const text = String(value || '').trim()
   if (!text) return ''
   if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return text
@@ -18,7 +18,7 @@ function hostOf(url) {
   }
 }
 
-export default function HearingLink({ href, empty = '—' }) {
+export default function HearingLink({ href }) {
   const { addToast } = useApp()
   const [copied, setCopied] = useState(false)
   const timer = useRef(null)
@@ -26,7 +26,7 @@ export default function HearingLink({ href, empty = '—' }) {
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  if (!url) return <span className="qa-muted">{empty}</span>
+  if (!url) return <span className="qa-muted">—</span>
 
   async function handleCopy(e) {
     e.stopPropagation()

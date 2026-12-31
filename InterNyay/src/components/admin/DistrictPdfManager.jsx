@@ -5,33 +5,26 @@ import { useCourts, isOwnDistrict } from '../../constants/courts'
 import { PDF_SECTIONS } from '../../constants/pdfSections'
 import usePdfViewer from '../../hooks/usePdfViewer'
 import PdfViewerModal from '../common/PdfViewerModal'
-import { formatIsoDate } from '../../utils/rosterUtils'
 
 import Icon from '../common/Icon'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { confirmDialog } from '../../utils/confirmDialog'
-// Turns a file size in bytes into a KB or MB label
+import { formatDay } from '../../utils/dateUtils'
 const sizeLabel = bytes => {
   if (!bytes) return ''
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-// Upload, view and delete one PDF per district for a given section
 export default function DistrictPdfManager({ section }) {
   const { courtNames, districtNames, hierarchy } = useCourts()
   const { addToast } = useApp()
-  // Label and value for this section, from PDF_SECTIONS
   const meta = PDF_SECTIONS[section]
 
-  // Uploaded PDFs keyed by district
   const [pdfs, setPdfs] = useState({})
-  // District that currently has an upload or delete running
   const [busy, setBusy] = useState('')
-  // Refs to the hidden file inputs, one per district
   const fileInputs = useRef({})
   const viewer = usePdfViewer()
 
-  // Fetches the uploaded PDFs for this section and keys them by district
   const load = useCallback(async () => {
     try {
       const res = await api.districtPdfs.list(meta.value)
@@ -45,7 +38,6 @@ export default function DistrictPdfManager({ section }) {
 
   useEffect(() => { load() }, [load])
 
-  // Uploads a PDF for a district, then reloads the list
   async function upload(district, file) {
     if (!file) return
     setBusy(district)
@@ -61,7 +53,6 @@ export default function DistrictPdfManager({ section }) {
     }
   }
 
-  // Deletes a district's PDF after confirmation
   async function remove(district) {
     if (!await confirmDialog(`Remove the ${meta.label} PDF for ${district}?`)) return
     setBusy(district)
@@ -76,7 +67,6 @@ export default function DistrictPdfManager({ section }) {
     }
   }
 
-  // Opens a district's PDF in the viewer
   async function view(district) {
     try {
       await viewer.open(() => api.districtPdfs.fileUrl(meta.value, district), `${meta.label} — ${district}`)
@@ -85,11 +75,9 @@ export default function DistrictPdfManager({ section }) {
     }
   }
 
-  // Number of districts that already have a PDF
   const uploaded = Object.keys(pdfs).length
 
   return (
-    // Collapsible panel with the uploaded count in its header
     <details className="district-pdfs">
       <summary className="district-pdfs__summary">
         <Icon name="pdf" /> {meta.label} PDFs — one for each district
@@ -101,7 +89,6 @@ export default function DistrictPdfManager({ section }) {
       </p>
 
       <div className="district-pdfs__rows">
-        {/* Rows grouped by court, with a PDF slot per district */}
         {courtNames.map(court => (
           <div key={court}>
             <div className="district-pdfs__court">{court}</div>
@@ -116,7 +103,7 @@ export default function DistrictPdfManager({ section }) {
                   </span>
                   <span className="district-pdfs__file">
                     {p
-                      ? `${p.fileName || 'PDF'}${p.sizeBytes ? ` · ${sizeLabel(p.sizeBytes)}` : ''}${p.updatedAt ? ` · ${formatIsoDate(p.updatedAt)}` : ''}`
+                      ? `${p.fileName || 'PDF'}${p.sizeBytes ? ` · ${sizeLabel(p.sizeBytes)}` : ''}${p.updatedAt ? ` · ${formatDay(p.updatedAt)}` : ''}`
                       : 'No PDF uploaded'}
                   </span>
 
@@ -153,7 +140,6 @@ export default function DistrictPdfManager({ section }) {
         ))}
       </div>
 
-      {/* Viewer shown when a PDF is opened */}
       <PdfViewerModal viewer={viewer.viewer} onClose={viewer.close} />
     </details>
   )

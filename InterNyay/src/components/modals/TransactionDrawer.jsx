@@ -6,9 +6,7 @@ import { feeTypeLabel } from '../../utils/feeUtils'
 
 import Icon from '../common/Icon'
 import ModalPortal from '../../components/common/ModalPortal'
-// Side drawer with the fees and payments of one case
 export default function TransactionDrawer() {
-  // Cases and the fee actions come from AppContext
   const {
     cases,
     transactionCaseId,
@@ -21,16 +19,12 @@ export default function TransactionDrawer() {
     whatsappBusy,
   } = useApp()
 
-  // Close the drawer
   const close = () => setTransactionCaseId(null)
-  // Closes the drawer when the backdrop is clicked
   const overlayHandlers = useOverlayClose(close)
 
-  // Case whose fees are shown; nothing renders if it isn't found
   const c = cases.find(item => item.id === transactionCaseId)
   if (!c) return null
 
-  // Fee totals and payment status for this case
   const fees = getCaseFeeSummary(c)
 
   return (
@@ -98,7 +92,7 @@ export default function TransactionDrawer() {
                     <tfoot>
                       <tr>
                         <td>Total</td>
-                        <td></td>
+                        <td />
                         <td>{formatCurrency(fees.total)}</td>
                         <td className={fees.due > 0 ? 'fee-summary__due' : 'fee-summary__clear'}>
                           {fees.due > 0 ? `Due ${formatCurrency(fees.due)}` : 'Fully Paid'}

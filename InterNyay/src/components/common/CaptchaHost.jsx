@@ -5,10 +5,7 @@ import { ApiError, getErrorMessage } from '../../utils/errorMessages'
 import ModalPortal from './ModalPortal'
 import Icon from './Icon'
 
-// Mounted once at the app root. Shows the "Type the CAPTCHA" window whenever a button that reads eCourts could not have its
-// CAPTCHA read automatically (see utils/captchaDesk.js), then lets that button carry on with its own work
 export default function CaptchaHost() {
-  // The request on screen: { challenge, resolve, reject }, or null; waiting ones queue behind it
   const [current, setCurrent] = useState(null)
   const currentRef = useRef(null)
   const queueRef = useRef([])
@@ -30,7 +27,6 @@ export default function CaptchaHost() {
     else show(item)
   })), [show])
 
-  // Ends the request on screen and shows the next waiting one
   const finish = useCallback(settle => {
     const item = currentRef.current
     if (!item) return
@@ -49,7 +45,6 @@ export default function CaptchaHost() {
       const res = await api.captcha.answer(current.challenge.challengeId, text.trim())
 
       if (res && res.needsCaptcha === true) {
-        // Wrong CAPTCHA: a new picture to type
         const next = { ...current, challenge: res }
         currentRef.current = next
         setCurrent(next)
@@ -88,7 +83,6 @@ export default function CaptchaHost() {
     finish(i => i.reject(new ApiError('CAPTCHA was not entered, nothing was changed')))
   }, [finish])
 
-  // Escape closes only this window
   useEffect(() => {
     if (!current) return undefined
     const onKey = e => {

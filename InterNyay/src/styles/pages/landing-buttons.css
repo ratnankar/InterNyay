@@ -1,6 +1,3 @@
-/* Phones only (760px and narrower, the landing page's own phone breakpoint): landing page buttons use the
-   application size (2.375rem tall, 0.625rem corners, 0.875rem semibold text). Desktop and tablet keep their original sizes.
-   Colours, gold gradient and hover effects are unchanged. Loaded last so it wins over landing, small-screen and touch rules. */
 @media (max-width: 760px) {
   :is(.lx, body) .lp-btn.lp-btn,
   :is(.lx, body) .lp-btn.lp-btn.lp-btn--lg,
@@ -22,8 +19,6 @@
     letter-spacing: 0;
     white-space: nowrap;
   }
-
-  /* Nav "Sign in" text button lines up with the "Get started" button next to it (no display rule here: it stays hidden on phones, where the menu button takes over) */
   .lx .lx-textbtn {
     box-sizing: border-box;
     min-height: var(--ctl-h);
@@ -32,12 +27,8 @@
     font-size: var(--fs-base);
     white-space: nowrap;
   }
-
-  /* Continue with Google */
   .auth-google { height: var(--ctl-h); border-radius: var(--ctl-radius); }
   .auth-google__face { font-size: var(--fs-base); }
   .auth-google__hit > div { transform: scaleY(0.95); }
-
-  /* Landing menu (hamburger) button: same height as the buttons beside it */
   .lx .lx-menubtn { width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--ctl-radius); }
 }

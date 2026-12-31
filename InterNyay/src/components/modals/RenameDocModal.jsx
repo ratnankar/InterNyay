@@ -5,16 +5,12 @@ import Icon from '../common/Icon'
 import ModalPortal from '../common/ModalPortal'
 import { documentTypeLabel } from '../../utils/documentUtils'
 
-// Details popup of a document of any kind (case, client, advocate or evidence). Opened from the "i" beside its name it shows
-// the original file name, type, size, date and the name; opened from the pencil it is ready for typing a new name.
-// Only the name shown changes; the file and its type stay as they are
 export default function RenameDocModal() {
   const { renameDocTarget, setRenameDocTarget, handleRenameDocument } = useApp()
   const [name, setName] = useState('')
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  // Starts from the current name each time a document is picked
   useEffect(() => {
     setName(renameDocTarget?.name || '')
     setEditing(!!renameDocTarget?._edit)

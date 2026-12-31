@@ -21,7 +21,6 @@ import Linkify from '../common/Linkify'
 import { telLink } from '../../utils/jurisdiction'
 import usePersistedState from '../../hooks/usePersistedState'
 
-// Status filters for the message list
 const FILTERS = [
   { value: 'ALL',      label: 'All' },
   { value: 'NEW',      label: 'New' },
@@ -29,57 +28,45 @@ const FILTERS = [
   { value: 'RESOLVED', label: 'Resolved' },
 ]
 
-// Display name for a sender's role
 const roleLabel = role => (role === 'ADVOCATE' ? 'Advocate' : role === 'ASSOCIATE' ? 'Associate' : role === 'VISITOR' ? 'Visitor' : role || '—')
 
-// Where a reply was delivered, and a note if the email failed
 function deliveryLabel(r) {
   const channel = r.channel || 'BOTH'
   const base = REPLY_CHANNEL_TAGS[channel] || channel
   return channel !== 'ACCOUNT' && r.emailed === false ? `${base} (email failed)` : base
 }
 
-// Toast text shown after a reply is sent, by delivery channel
 const SENT_TOAST = {
   EMAIL:   'Reply emailed',
   ACCOUNT: 'Reply posted to their account',
   BOTH:    'Reply posted to their account and emailed',
 }
 
-// Admin inbox for contact messages from users and landing page visitors, with replies
 export default function ContactMessagesAdmin({ onLoaded }) {
   const { addToast } = useApp()
-  // Latest onLoaded callback, kept in a ref so a new function from the parent never re-triggers the load
   const onLoadedRef = useRef(onLoaded)
   onLoadedRef.current = onLoaded
 
-  // Messages, loading flag, and which source tab is showing (account users or landing page)
   const [rows, setRows]       = useState([])
   const [loading, setLoading] = useState(true)
   const [source, setSource]   = useSessionState('admin_contact_source', 'ACCOUNT')
-  // Status filter and search text
   const [filter, setFilter]   = usePersistedState('admin_contact_filter', 'ALL')
   const [search, setSearch]   = useSessionState('admin_contact_search', '')
-  // Message open in the dialog, the reply being written, its delivery channel and the sending flag
   const [openId, setOpenId]   = useSessionState('admin_contact_open', null)
   const [draft, setDraft]     = useState('')
   const [channel, setChannel] = useState('BOTH')
   const [sending, setSending] = useState(false)
 
-  // Closes the message dialog and resets the reply box
   const closeDialog = () => { setOpenId(null); setDraft(''); setChannel('BOTH') }
   const overlayHandlers = useOverlayClose(closeDialog, { backdrop: false })
 
-  // The message currently open in the dialog
   const open = useMemo(() => rows.find(r => r.id === openId) || null, [rows, openId])
 
-  // Fetches all contact messages
   const load = useCallback(async () => {
     setLoading(true)
     try {
       const list = await api.admin.contactMessages.list()
       setRows(list)
-      // Tell the Admin page which messages the admin has now been shown, so the Overview alert can clear
       if (Array.isArray(list)) onLoadedRef.current?.(list)
     } catch (e) {
       addToast(getErrorMessage(e, 'Could not load messages'), 'error')
@@ -90,29 +77,23 @@ export default function ContactMessagesAdmin({ onLoaded }) {
 
   useEffect(() => { load() }, [load])
 
-  // Landing page messages come from visitors or have no account
   const isLanding = r => r.role === 'VISITOR' || r.accountId == null
-  // Messages for the selected source tab
   const sourceRows = useMemo(
     () => rows.filter(r => (source === 'LANDING' ? isLanding(r) : !isLanding(r))),
     [rows, source]
   )
-  // Count of new messages for each source, shown on the tabs
   const newBySource = useMemo(() => ({
     ACCOUNT: rows.filter(r => !isLanding(r) && r.status === 'NEW').length,
     LANDING: rows.filter(r => isLanding(r) && r.status === 'NEW').length,
   }), [rows])
-  // Landing page messages cannot be resolved, so that filter is hidden for them
   const filters = source === 'LANDING' ? FILTERS.filter(f => f.value !== 'RESOLVED') : FILTERS
 
-  // Counts for each status filter button
   const counts = useMemo(() => {
     const c = { ALL: sourceRows.length, NEW: 0, READ: 0, RESOLVED: 0 }
     sourceRows.forEach(r => { if (c[r.status] !== undefined) c[r.status] += 1 })
     return c
   }, [sourceRows])
 
-  // Rows after the status filter and search
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return sourceRows.filter(r => {
@@ -123,20 +104,16 @@ export default function ContactMessagesAdmin({ onLoaded }) {
     })
   }, [sourceRows, filter, search])
 
-
-  // Show the rows a page at a time; starts again when the search or filter changes
   const rowsStep = 25
   const {
     visible: visibleRows,
     remaining: rowsRemaining,
     showMore: showMoreRows,
   } = useSeeMore(visible, `${filter}|${search}`, rowsStep)
-  // Swaps in an updated message from the server
   function replaceRow(updated) {
     setRows(rs => rs.map(r => (r.id === updated.id ? updated : r)))
   }
 
-  // Changes a message's status (new, read or resolved)
   async function setStatus(row, status) {
     try {
       replaceRow(await api.admin.contactMessages.setStatus(row.id, status))
@@ -145,7 +122,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
     }
   }
 
-  // Opens a message and marks it as read if it was new
   function openMessage(row) {
     setOpenId(row.id)
     setDraft('')
@@ -153,7 +129,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
     if (row.status === 'NEW') setStatus(row, 'READ')
   }
 
-  // Sends the reply by email or to the user's account. Landing page visitors can only be emailed
   async function sendReply() {
     const text = draft.trim()
     if (!open || !text || sending) return
@@ -178,7 +153,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
     }
   }
 
-  // Deletes a message and its replies after confirmation
   async function remove(row) {
     if (!await confirmDialog(`Delete the message "${row.subject}" from ${row.name}, including its replies? This cannot be undone.`)) return
     try {
@@ -193,7 +167,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
 
   return (
     <>
-      {/* Tabs to switch between account messages and landing page queries (same look as the other admin sub tabs) */}
       <div className="contact-subbar">
       <div className="admin__subtabs">
         <button aria-pressed={!!(source === 'ACCOUNT')}
@@ -209,7 +182,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
           Landing page queries{newBySource.LANDING > 0 ? ` (${newBySource.LANDING} new)` : ''}
         </button>
       </div>
-        {/* Reloads the messages from the server (new messages and replies from other devices) */}
         <button type="button" className="btn-outline btn-outline--sm contact-subbar__refresh"
           onClick={load} disabled={loading} aria-busy={loading}>
           <span className="admin__refresh-label">
@@ -219,7 +191,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
         </button>
       </div>
 
-      {/* Search box, status filters and message count */}
       <div className="admin__toolbar">
         <SearchInput placeholder="Search messages…" value={search} onChange={setSearch} />
         <div className="contact-filters">
@@ -239,7 +210,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
       </div>
 
       <div className="admin__table-wrap">
-        {/* Messages table */}
         <table className="admin__table">
           <thead>
             <tr>
@@ -290,7 +260,6 @@ export default function ContactMessagesAdmin({ onLoaded }) {
       </div>
       <SeeMore remaining={rowsRemaining} onClick={showMoreRows} />
 
-      {/* Message dialog with the conversation and reply form */}
       {open && (
         <ModalPortal>
           <div className="overlay" {...overlayHandlers}>

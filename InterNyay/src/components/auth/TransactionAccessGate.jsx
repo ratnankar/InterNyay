@@ -8,19 +8,13 @@ import GoogleButton, { googleEnabled } from './GoogleButton'
 import Icon from '../common/Icon'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { enterKey } from '../../utils/enterKey'
-// Asks for the 4-digit Transactions PIN before the Transactions page is shown.
-// A user with no PIN yet creates one here with no password, and a forgotten PIN is reset with the password.
-// Google sign-ups have no password: they reset a forgotten PIN by confirming with Google
 export default function TransactionAccessGate() {
   const { currentUser, unlockTransactions, updateCurrentUser } = useApp()
 
-  // Has this user created a PIN yet
   const pinSet = currentUser?.txnPinSet === true
 
-  // True when the user chose "Forgot PIN?" on the PIN screen
   const [forgot, setForgot] = useState(false)
 
-  // Form state
   const [pin, setPin] = useState('')
   const [pinKey, setPinKey] = useState(0)
   const [password, setPassword] = useState('')
@@ -29,17 +23,13 @@ export default function TransactionAccessGate() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Accounts created with Google have no password, so no password is asked for their PIN
   const noPassword = currentUser?.passwordSet === false
 
-  // Which screen to show: enter the PIN, or create / reset it
   const view = !pinSet ? 'create' : forgot ? 'reset' : 'enter'
 
-  // A forgotten PIN is confirmed with the password, or with Google for accounts that have no password. A first PIN needs neither
   const needsPassword = view === 'reset' && !noPassword
   const needsGoogleConfirm = view === 'reset' && noPassword
 
-  // Check the PIN with the backend and unlock the page if it's right
   async function submitPin(code) {
     if (busy || code.length !== 4) return
 
@@ -51,7 +41,6 @@ export default function TransactionAccessGate() {
       unlockTransactions()
     } catch (e) {
       setError(getErrorMessage(e, 'Incorrect PIN'))
-      // Clear the boxes and put the cursor back in the first one
       setPin('')
       setPinKey(k => k + 1)
     } finally {
@@ -59,8 +48,6 @@ export default function TransactionAccessGate() {
     }
   }
 
-  // Create the first PIN (no password needed) or reset a forgotten one. A reset is confirmed with the password,
-  // or with a fresh Google sign-in (googleIdToken) for accounts that have no password
   async function submitNewPin(googleIdToken) {
     if (busy) return
 
@@ -86,7 +73,6 @@ export default function TransactionAccessGate() {
     }
   }
 
-  // Go back from the reset screen to the PIN screen
   function backToPin() {
     setForgot(false)
     setPassword('')
@@ -95,7 +81,6 @@ export default function TransactionAccessGate() {
     setError('')
   }
 
-  // Normal case: enter the PIN
   if (view === 'enter') {
     return (
       <div className="txn-gate">
@@ -141,7 +126,6 @@ export default function TransactionAccessGate() {
     )
   }
 
-  // First time (create): just a new PIN typed twice. Forgotten PIN (reset): confirmed as set up above
   const creating = view === 'create'
 
   return (

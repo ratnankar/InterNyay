@@ -27,12 +27,9 @@ import ClearableDateInput from '../common/ClearableDateInput'
 import PlaceGroupedGrid, { sortByPlace } from './PlaceGroupedGrid'
 import { nameSearchMatches } from '../../utils/judgeMatch'
 import usePersistedState from '../../hooks/usePersistedState'
-// Patterns used to check the court email and the virtual court link
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const LINK_PATTERN = /^https?:\/\/\S+$/
 
-// Text inputs of the listing form: key, label, whether required and input type.
-// The judge's name and photo are not here, they belong to the judge (Judges section)
 const TEXT_FIELDS = [
   { key: 'designation',       label: 'Designation',                  required: true },
   { key: 'courtCode',         label: 'Court code' },
@@ -43,7 +40,6 @@ const TEXT_FIELDS = [
   { key: 'courtReaderPhone', label: 'Court reader mobile number',   type: 'tel' },
 ]
 
-// Blank form for a new listing
 function emptyForm() {
   const form = {
     court: getCourtNames()[0] || '',
@@ -58,7 +54,6 @@ function emptyForm() {
   return form
 }
 
-// Checks required fields, the email, the hearing link and the court reader's mobile number
 function validate(form) {
   const errors = {}
 
@@ -80,31 +75,24 @@ function validate(form) {
   return errors
 }
 
-// Admin screen for the listings of the Judges List: a listing is a court seat (court, building, court no., contacts,
-// jurisdiction) that always has a judge. Add or edit listings, change the judge of a listing, remove a listing (history is kept)
 export default function ListingAdmin({ open, onOpened, onFinished }) {
   useCourts()
   const { addToast } = useApp()
 
-  // Judges, loading flag, search text and court filter
   const [judges,   setJudges]   = useState([])
   const [loading,  setLoading]  = useState(false)
   const [search,   setSearch]   = useSessionState('admin_listing_search', '')
   const [courtFilter, setCourtFilter] = usePersistedState('admin_listing_court', '')
-  // Judges (name and photo), which listings to show (all / judge holds more than one court) and the listing whose judge is being changed
   const [profiles, setProfiles] = useState([])
   const [view, setView] = useSessionState('admin_listing_view', 'all')
   const [changing, setChanging] = useState(null)
-  // Judge being edited (null when closed), its validation errors and the saving flag
   const [editing,  setEditing]  = useState(null)
   const [errors,   setErrors]   = useState({})
   const [saving,   setSaving]   = useState(false)
 
-  // Closes the editor, also when the backdrop is clicked
   const closeEditor = useCallback(() => setEditing(null), [])
   const overlayHandlers = useOverlayClose(closeEditor, { backdrop: false })
 
-  // Fetches the Judges List
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -123,7 +111,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
 
   useEffect(() => { load() }, [load])
 
-  // Judges matching the court filter and the search text
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
 
@@ -139,15 +126,12 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
     }))
   }, [judges, search, courtFilter, view])
 
-  // The courts that have a listing, for the court filter
   const courtOptions = useMemo(
     () => [...new Set(judges.map(j => j.court).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     [judges],
   )
 
-  // Show the rows a page at a time; starts again when the search or filter changes
   const rowsStep = 18
-  // Opens the editor with a blank form or the selected judge's values
   function startEdit(row, at) {
     const form = emptyForm()
 
@@ -160,7 +144,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
       form.courtRoomNo = row.courtRoomNo || ''
       form.jurisdiction = row.jurisdiction || ''
     } else if (at) {
-      // A new listing for a particular court room
       Object.assign(form, { court: at.court, district: at.district, building: at.building, floor: at.floor, courtRoomNo: at.courtRoomNo })
     }
 
@@ -170,34 +153,28 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
       isNew: !row,
       form,
       baseline: JSON.stringify(form),
-      // Judge of a new listing: an existing judge (picked) or a new one (name and photo)
       judgeMode: 'existing',
       picked: null,
       newJudgeName: '',
       newJudgePhoto: '',
-      // The judge of an existing listing, shown read only
       judgeName: row?.name || '',
       originalCourtNo: row?.courtRoomNo || '',
       originalBuilding: row?.building || '',
       originalFloor: row?.floor || '',
-      // Ticked when the change fixes a wrongly saved place instead of moving the judge
       correction: false,
-      // Court and district as saved: the past court number records belong to these
       savedCourt: row?.court || '',
       savedDistrict: row?.district || '',
       history: row?.courtNoHistory || [],
     })
   }
 
-  // True while the editor was opened from Missing info: closing it (saved or cancelled) goes back there
   const fromMissing = useRef(false)
   useEffect(() => {
     if (editing || !fromMissing.current) return
     fromMissing.current = false
     onFinished()
-  }, [editing]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [editing])
 
-  // Opens what Missing info asked for, once the listings are here
   useEffect(() => {
     if (!open) return
     if (open.place) startEdit(null, open.place)
@@ -208,40 +185,33 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
     }
     fromMissing.current = true
     onOpened()
-  }, [open, judges]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, judges])
 
-  // Updates one form field and clears its error
   function setField(key, value) {
     setEditing(s => ({ ...s, form: { ...s.form, [key]: value } }))
     setErrors(errs => ({ ...errs, [key]: undefined }))
   }
 
-  // Updates the court and district together
-  // Changing the court or district clears the building and court number, they belong to the old place
   function setCourtFields(fields) {
     setEditing(s => ({ ...s, form: { ...s.form, ...fields, building: '', floor: '', courtRoomNo: '' } }))
   }
 
-  // Updates the building and court number picked from the court table
   function setPlaceFields(fields) {
     setEditing(s => ({ ...s, form: { ...s.form, ...fields } }))
     setErrors(errs => ({ ...errs, courtRoomNo: undefined }))
   }
 
-  // Lets the admin crop the judge's photo before saving
   const { pick: pickJudgePhoto, cropper } = useImageCrop({
     shape: 'portrait',
     title: 'Adjust judge photo',
     onError: msg => addToast(msg, 'error'),
   })
 
-  // Stores the cropped photo on the new judge of the listing being added
   function pickPhoto(file) {
     pickJudgePhoto(file, dataUrl =>
       setEditing(s => ({ ...s, newJudgePhoto: dataUrl })))
   }
 
-  // The judge's court, district, building or court number differs from what is saved (new judges have nothing to compare to)
   const placeDiffers = !!editing && !editing.isNew && (
     editing.form.courtRoomNo.trim() !== editing.originalCourtNo
     || (editing.form.building || '') !== editing.originalBuilding
@@ -249,8 +219,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
     || editing.form.court !== editing.savedCourt
     || editing.form.district !== editing.savedDistrict
   )
-  // Only the district was filled in for a court room that had none: that completes the place, it is not a move,
-  // so there is no effective date to ask for
   const onlyDistrictFilled = !!editing && !editing.isNew && editing.savedDistrict === '' && editing.form.district !== ''
     && editing.form.court === editing.savedCourt
     && editing.form.courtRoomNo.trim() === editing.originalCourtNo
@@ -258,7 +226,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
     && (editing.form.floor || '') === editing.originalFloor
   const courtNoChanged = placeDiffers && !onlyDistrictFilled
 
-  // Closing with unsaved changes asks Save / Discard / Cancel
   const { requestClose, dialog } = useUnsavedGuard({
     dirty: !!editing && (JSON.stringify(editing.form) !== editing.baseline
       || !!editing.picked || !!editing.newJudgeName.trim() || !!editing.newJudgePhoto),
@@ -266,7 +233,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
     onDiscard: closeEditor,
   })
 
-  // Validates, then sends the judge as form data (with the photo only if it changed)
   async function save() {
     if (!editing) return
 
@@ -277,7 +243,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
       return
     }
 
-    // A new listing always has a judge, a court and (for a court with districts) a district
     if (editing.isNew) {
       if (!editing.form.court) {
         addToast('Choose the court of this listing', 'error')
@@ -327,7 +292,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
     }
   }
 
-  // Removes a listing after confirmation. The listing is switched off, its court history is kept
   async function remove(judge) {
     const where = `${courtDistrictLabel(judge.court, judge.district)}${judge.courtRoomNo ? `, Court No. ${judge.courtRoomNo}` : ''}`
     const message = judge.vacant
@@ -345,12 +309,9 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
 
   return (
     <>
-      {/* Photo cropper dialog */}
       {cropper}
-      {/* Upload area for the district Judges List PDFs */}
       <DistrictPdfManager section="JUDGES_LIST" />
 
-      {/* Search box, court filter, add button and judge count */}
       <div className="admin__toolbar">
         <SearchInput placeholder="Search…" value={search} onChange={setSearch} />
         <Dropdown className="form-input" wrapperClassName="u-maxw-200" value={courtFilter} onChange={e => setCourtFilter(e.target.value)}>
@@ -401,7 +362,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
           />
         )}
 
-      {/* Change the judge of a listing */}
       {changing && (
         <ChangeJudgeModal
           listing={changing}
@@ -412,7 +372,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
         />
       )}
 
-      {/* Add / edit dialog */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...overlayHandlers}>
@@ -420,7 +379,6 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
               <h3 className="section-title">{editing.isNew ? 'Add listing' : 'Edit listing'}</h3>
 
               <div className="admin__form">
-                {/* The judge of the listing: picked or added when the listing is new, read only afterwards */}
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">Judge *</label>
                   {editing.isNew ? (
@@ -502,7 +460,7 @@ export default function ListingAdmin({ open, onOpened, onFinished }) {
                         <label className="form-label admin__subfield-label">Court number effective from</label>
                         <ClearableDateInput aria-label="Court number effective from"
                           className="form-input"
-                          
+
                           value={editing.form.courtNoFrom}
                           onChange={e => setField('courtNoFrom', e.target.value)}
                         />

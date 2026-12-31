@@ -5,32 +5,25 @@ import useOverlayClose from '../../hooks/useOverlayClose'
 import Icon from '../common/Icon'
 import ModalPortal from '../../components/common/ModalPortal'
 import UploadNameField from '../common/UploadNameField'
-// Popup to upload one of the advocate's own documents
 export default function UploadAdvocateDocModal() {
-  // Upload state and handler come from AppContext
   const {
     uploadDocAdvocate, setUploadDocAdvocate,
     advocateDocName, setAdvocateDocName,
     advocateFileRef, handleUploadAdvocateDoc,
   } = useApp()
 
-  // Real name of the file that was chosen (the document name below can be changed)
   const [pickedFile, setPickedFile] = useState('')
   useEffect(() => { if (!uploadDocAdvocate) setPickedFile('') }, [uploadDocAdvocate])
 
-  // Closes the modal when the backdrop is clicked
   const overlayHandlers = useOverlayClose(close)
 
-  // Nothing to show unless the upload was opened
   if (!uploadDocAdvocate) return null
 
-  // Close and clear the document name
   function close() {
     setUploadDocAdvocate(false)
     setAdvocateDocName('')
   }
 
-  // Upload needs a document name
   const canUpload = !!pickedFile && !!advocateDocName.trim()
 
   return (

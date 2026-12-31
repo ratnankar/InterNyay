@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import useOverlayClose from '../../hooks/useOverlayClose'
 import useUnsavedGuard from '../../hooks/useUnsavedGuard'
-import { CLIENT_TYPES, CLIENT_LABELS, STATUS_COLORS } from '../../constants/data'
+import { CLIENT_TYPES, CLIENT_LABELS, clientTypeLabel, STATUS_COLORS } from '../../constants/data'
 import { formatDisplayDate } from '../../utils/dateUtils'
 import useImageCrop from '../../hooks/useImageCrop'
 import { caseHasClient, caseClientSubType } from '../../utils/caseClients'
@@ -20,20 +20,11 @@ import DocInfoButton from '../common/DocInfoButton'
 import { confirmDialog } from '../../utils/confirmDialog'
 import ModalPortal from '../../components/common/ModalPortal'
 import { telLink } from '../../utils/jurisdiction'
-import { relationText, RELATION_TYPES, cleanOtherNames } from '../../utils/clientMatch'
-// Edit form inputs as [label, field name, input type, placeholder]
-const FIELDS = [
-  ['Full Name *',      'name',            'text', "Client's full legal name"],
-  ['Email',            'email',           'email', 'client@email.com'],
-  ['WhatsApp Phone',   'whatsappPhone',   'tel',  '+91 XXXXX XXXXX'],
-  ['Additional Phone', 'additionalPhone', 'tel',  '+91 XXXXX XXXXX'],
-  ['Address',          'address',         'text', 'Full address'],
-]
+import { relationText, RELATION_TYPES, cleanOtherNames, CLIENT_FIELDS } from '../../utils/clientMatch'
+import Chevron from '../common/Chevron'
 
-// Popup with a client's details, cases and documents, where the client can be edited or deleted
 export default function ClientDetailModal() {
   useCourts()
-  // Selected client, cases and all the client actions come from AppContext
   const {
     selectedClient, setSelectedClient,
     cases, handleUpdateClient, handleDeleteClient,
@@ -44,42 +35,32 @@ export default function ClientDetailModal() {
     clientEditRequest, setClientEditRequest,
   } = useApp()
 
-  // Whether the modal is in edit mode
   const [isEditing, setIsEditing] = useState(false)
-  // True while the client's photo is open full size
   const [viewPhoto, setViewPhoto] = useState(false)
-  // Draft values while editing (null when not editing)
   const [form, setForm] = useState(null)
-  // Which collapsible sections (documents, evidence) are expanded
   const [openSections, setOpenSections] = useState({ documents: false, evidence: false })
 
-  // Expand or collapse a section without triggering the parent click
   function toggleSection(e, section) {
     e.stopPropagation()
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }))
   }
 
-  // Draft as it was when editing started, to know whether anything was changed
   const [formBaseline, setFormBaseline] = useState(null)
 
-  // While the edit form is open, clicking outside does nothing and the cross asks to save or discard
   const { requestClose, dialog } = useUnsavedGuard({
     dirty: isEditing && !!form && formBaseline !== null && JSON.stringify(form) !== formBaseline,
     onSave: async () => { saveEdit(); close() },
     onDiscard: close,
   })
 
-  // In view mode a click outside closes the window; in edit mode it never does
   const overlayHandlers = useOverlayClose(close, { backdrop: !isEditing })
 
-  // Lets the user crop a new profile photo before saving
   const { pick, cropper } = useImageCrop({
     shape: 'circle',
     title: 'Adjust client photo',
     onError: msg => addToast(msg, 'error'),
   })
 
-  // Opened from a reminder that needs a WhatsApp number: go straight to the edit form
   useEffect(() => {
     if (selectedClient && clientEditRequest != null && String(clientEditRequest) === String(selectedClient.id)) {
       startEdit()
@@ -96,15 +77,11 @@ export default function ClientDetailModal() {
     setOpenSections({ documents: false, evidence: false })
   }, [selectedClient])
 
-  // Nothing to show when no client is selected
   if (!selectedClient) return null
 
-  // Short alias for the selected client
   const cl = selectedClient
-  // Cases linked to this client
   const clientCases = cases.filter(c => caseHasClient(c, cl.id))
 
-  // Copy the client's current values into the draft and switch to edit mode
   function startEdit() {
     const draft = {
       name: cl.name || '',
@@ -116,7 +93,6 @@ export default function ClientDetailModal() {
       relationName: cl.relationName || '',
       otherNames: [...(cl.otherNames || [])],
       type: cl.type || 'INDIVIDUAL',
-      // The Blacklisted label has been removed, so it is dropped when the client is edited
       customLabel: cl.customLabel === 'Blacklisted' ? '' : (cl.customLabel || ''),
     }
     setForm(draft)
@@ -124,13 +100,11 @@ export default function ClientDetailModal() {
     setIsEditing(true)
   }
 
-  // Discard the draft
   function cancelEdit() {
     setIsEditing(false)
     setForm(null)
   }
 
-  // Save the draft and leave edit mode
   function saveEdit() {
     handleUpdateClient(cl.id, {
       ...form,
@@ -142,12 +116,10 @@ export default function ClientDetailModal() {
     setForm(null)
   }
 
-  // Open the case in a window over these client details, which stay open behind it
   function openCaseDetails(c) {
     openCaseWindow(c, { stay: true })
   }
 
-  // Close the modal and reset edit and section state
   function close() {
     setSelectedClient(null)
     setIsEditing(false)
@@ -161,7 +133,6 @@ export default function ClientDetailModal() {
     openAddCaseForClient(client)
   }
 
-  // Ask for confirmation (mentioning linked cases if any) before deleting the client
   async function confirmDelete() {
     const linkedCount = clientCases.length
     const msg = linkedCount > 0
@@ -173,7 +144,6 @@ export default function ClientDetailModal() {
     }
   }
 
-  // Contact details to show, skipping any that are empty
   const infoItems = [
     ['Son of / Daughter of', relationText(cl)],
     ['Other names',      (cl.otherNames || []).join(', ')],
@@ -183,7 +153,6 @@ export default function ClientDetailModal() {
     ['Address',          cl.address],
   ].filter(([, value]) => value)
 
-  // Crop the chosen photo and save it as the client's profile picture
   function onPhotoSelected(e) {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -196,7 +165,6 @@ export default function ClientDetailModal() {
       <div className="overlay" {...overlayHandlers}>
         <div className={`modal ${isEditing ? 'modal--md' : 'modal--lg modal--client'}`} onClick={e => e.stopPropagation()}>
           {cropper}
-          {/* Full-size view of the client's photo */}
           {viewPhoto && cl.profilePicture && (
             <ImageViewer
               src={cl.profilePicture}
@@ -225,7 +193,7 @@ export default function ClientDetailModal() {
                 <div>
                   <p className="client-detail__name">{cl.name}</p>
                   <span className={`badge badge--${cl.type === 'COMPANY' || cl.type === 'INDIVIDUAL' ? (cl.type === 'INDIVIDUAL' ? 'individual' : 'corporate') : 'corporate'}`}>
-                    {cl.type}
+                    {clientTypeLabel(cl.type)}
                   </span>
                   {cl.customLabel && <span className="badge badge--case-type">{cl.customLabel}</span>}
                   {cl.profilePicture && (
@@ -264,7 +232,7 @@ export default function ClientDetailModal() {
           ) : (
             <>
               <div className="client-form">
-                {FIELDS.map(([label, key, type, ph]) => (
+                {CLIENT_FIELDS.map(([label, key, type, ph]) => (
                   <Fragment key={key}>
                   <div>
                     <label className="form-label">{starLabel(label)}</label>
@@ -400,7 +368,7 @@ export default function ClientDetailModal() {
                   <div
                     key={c.id}
                     className="client-case-row u-pointer"
-                  
+
                     role="button"
                     tabIndex={0}
                     title="Open case details"
@@ -418,13 +386,7 @@ export default function ClientDetailModal() {
                         {c.caseNo ? `Case No: ${c.caseNo} • ` : ''}{caseCourtLabel(c)}
                       </p>
                       <div className="case-card__meta-row u-mt-4">
-                        <span
-                          className="badge"
-                          style={{
-                            background: (STATUS_COLORS[c.status] || '#999') + '18',
-                            color: STATUS_COLORS[c.status] || '#999'
-                          }}
-                        >
+                        <span className="case-card__status" style={{ '--case-accent': STATUS_COLORS[c.status] || '#666' }}>
                           {c.status}
                         </span>
                         {caseClientSubType(c, cl.id) && (
@@ -478,7 +440,7 @@ export default function ClientDetailModal() {
                       {generalDocs.length} file{generalDocs.length !== 1 ? 's' : ''}
                     </p>
                   </div>
-                  <span className="exp-card__arrow">{openSections.documents ? '▲' : '▼'}</span>
+                  <span className="exp-card__arrow"><Chevron open={openSections.documents} /></span>
                 </button>
 
                 {openSections.documents && (
@@ -563,7 +525,7 @@ export default function ClientDetailModal() {
                       {evidence.length} item{evidence.length !== 1 ? 's' : ''}
                     </p>
                   </div>
-                  <span className="exp-card__arrow">{openSections.evidence ? '▲' : '▼'}</span>
+                  <span className="exp-card__arrow"><Chevron open={openSections.evidence} /></span>
                 </button>
 
                 {openSections.evidence && (

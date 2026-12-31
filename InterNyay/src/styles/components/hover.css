@@ -1,15 +1,3 @@
-/* Lift cards slightly on hover. Only on devices that can really hover (mouse, trackpad),
-   so a tap on a phone does not leave the card stuck in its hover state */
-.case-card,
-.client-card,
-.todo-item,
-.judge-card,
-.qa-pd-card,
-.notif-card,
-.calc-info-card {
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-out, ease-out);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .case-card:hover,
   .client-card:hover,
@@ -23,15 +11,11 @@
     transform: translateY(-0.125rem);
   }
 }
-
-/* Tappable cards: a small press so touch users get feedback the moment the finger lands */
 .case-card[role="button"]:active,
 .client-card:active {
   transform: scale(0.99);
   transition-duration: 0.1s;
 }
-
-/* Turn off the hover and press motion for people who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .case-card:hover,
   .client-card:hover,
@@ -53,8 +37,6 @@
     box-shadow: var(--shadow-sm);
   }
 }
-
-/* Stat cards only show numbers, so they stay still and keep an even row */
 .stat-card:hover { transform: none; box-shadow: none; border-color: #dde4ee; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -63,7 +45,6 @@
     box-shadow: var(--sk-card-shadow);
   }
 }
-
 
 .exp-card__body .hearing-entry,
 .exp-card__body .case-detail__doc-row {
@@ -82,19 +63,15 @@
   background-color: #f7f9fd;
   box-shadow: inset 0 0 0 1px #c3cfe6;
 }
-
-/* Hearing history rows inside an opened hearing card use the same navy hover */
 .hearing-card__detail .hearing-entry {
   transition: background 0.15s ease, box-shadow 0.15s ease;
   border-radius: var(--border-radius-md);
-  /* Room between the text and the highlight border (the row used to have none, so the date touched the edge) */
   padding-left: 0.5rem;
   padding-right: 0.5rem;
   margin-left: -0.5rem;
   margin-right: -0.5rem;
 }
 @media (max-width: 640px) {
-  /* The card's own side padding can be zero here, so the room stays inside the row instead of pulling it outward */
   .hearing-card__detail .hearing-entry { margin-left: 0; margin-right: 0; }
 }
 .hearing-card__detail .hearing-entry:hover {
@@ -113,10 +90,6 @@
 .exp-card__body .case-detail__doc-row + .case-detail__doc-row {
   border-top: var(--border-default);
 }
-
-
-/* Hearing cards: a calm navy hover instead of the gold border.
-   The card gets a soft blue wash, the left accent bar grows, and the caret nudges forward. */
 .hearing-card:not(.hearing-card--expanded) {
   transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 }

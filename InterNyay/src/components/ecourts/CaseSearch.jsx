@@ -24,7 +24,6 @@ export default function CaseSearch({ picked, onTab }) {
     setMode('cnr')
   }
 
-  // Return to the search the CNR card was opened from; its results are still there
   const goBack = back => {
     if (back.tab) onTab(back.tab)
     else setMode(back.mode)

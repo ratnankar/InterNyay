@@ -92,7 +92,7 @@
 
 .ecs-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.875rem; }
 .ecs-head__main { min-width: 0; flex: 1 1 18rem; }
-.ecs-head__action { flex-shrink: 0; }
+.ecs-head__action { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ecs-title { font-size: var(--fs-lg); margin: 0; overflow-wrap: anywhere; }
 .ecs-head__main .ecs-title { font-size: var(--fs-xl); margin-top: 0.5rem; }
 .ecs-sub { font-size: var(--fs-md); margin: 1.25rem 0 0.5rem; color: var(--color-text-mid); }

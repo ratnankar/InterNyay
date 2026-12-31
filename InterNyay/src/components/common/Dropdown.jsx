@@ -2,14 +2,12 @@ import { Children, isValidElement, useEffect, useMemo, useRef, useState } from '
 import FloatingList, { inFloatingList } from './FloatingList'
 import useFieldToggle from '../../hooks/useFieldToggle'
 import Icon from './Icon'
+import Chevron from './Chevron'
 
-// An <option> written with several parts, like {name} ({code}), gives React an array; String() would put commas between the parts
 function optionText(children) {
   return Array.isArray(children) ? children.map(c => c ?? '').join('') : children
 }
 
-// An <option data-icon="name"> shows that icon before its words, in the list and in the closed field.
-// Reads the <option> and <optgroup> children and flattens them into a list, so this can replace a native select
 function collectOptions(children) {
   const flat = []
 
@@ -44,7 +42,6 @@ function collectOptions(children) {
   return flat
 }
 
-// Next option in the given direction, skipping disabled ones; stays put at either end
 function nextEnabledIndex(options, from, dir) {
   let i = from
   for (let step = 0; step < options.length; step++) {
@@ -55,7 +52,6 @@ function nextEnabledIndex(options, from, dir) {
   return from
 }
 
-// True on phones and tablets (touch screens), where a typing box would pop the keyboard up over the list
 function useTouchScreen() {
   const query = '(pointer: coarse)'
   const [touch, setTouch] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(query).matches)
@@ -69,12 +65,6 @@ function useTouchScreen() {
   return touch
 }
 
-// Custom dropdown list used instead of the browser select.
-// searchable (default): the list can be searched by typing, for long lists.
-//   - Computer: the field itself is a typing box.
-//   - Phone / tablet: tapping shows the list first with no keyboard; a "Search" row at the top of the list opens the typing box.
-//   - touchSearch={false} removes that Search row on phones / tablets only (computers keep the typing box)
-// searchable={false}: a plain select for short lists (click to choose, no typing box, no keyboard)
 export default function Dropdown({
   value,
   onChange,
@@ -89,35 +79,23 @@ export default function Dropdown({
   touchSearch = true,
   'aria-label': ariaLabel,
 }) {
-  // Whether the option list is open
   const [open, setOpen] = useState(false)
-  // Search text typed while the list is open
   const [query, setQuery] = useState('')
-  // Phone / tablet only: whether the search box inside the list has been opened
   const [searching, setSearching] = useState(false)
-  // Highlighted option index for keyboard navigation
   const [active, setActive] = useState(-1)
   const boxRef = useRef(null)
-  // Letters typed quickly in a row on a plain select, used to jump to a matching option
   const typeBuf = useRef({ text: '', timer: null })
   const touch = useTouchScreen()
-  // Typing happens in the field itself (computer) or in a search box inside the list (touch screens)
   const inlineTyping = searchable && !touch
   const listSearch = searchable && touch && touchSearch
-  // Click toggles the list open and closed
   const toggleProps = useFieldToggle(open, setOpen, disabled)
 
-  // Flat option list rebuilt only when the children change
   const options = useMemo(() => collectOptions(children), [children])
-  // The select's value as a string (empty when none is set)
   const currentValue = value === undefined || value === null ? '' : String(value)
-  // Option matching the current value, used for the displayed label
   const selected = options.find(o => o.value === currentValue)
 
-  // While open, a click outside closes the list
   useEffect(() => {
     if (!open) return undefined
-    // Close the list when the click lands outside the dropdown
     const onDown = e => {
       if (boxRef.current && !boxRef.current.contains(e.target) && !inFloatingList(e.target)) setOpen(false)
     }
@@ -125,29 +103,24 @@ export default function Dropdown({
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [open])
 
-  // Reset the search text and highlight whenever the list closes
   useEffect(() => {
     if (!open) { setQuery(''); setActive(-1); setSearching(false) }
   }, [open])
 
-  // Clear the type-ahead timer on unmount
   useEffect(() => () => clearTimeout(typeBuf.current.timer), [])
 
-  // Options filtered by the search text (a plain select always lists everything)
   const shown = useMemo(() => {
     const q = searchable ? query.trim().toLowerCase() : ''
     if (!q) return options
     return options.filter(o => String(o.label ?? '').toLowerCase().includes(q))
   }, [options, query, searchable])
 
-  // Choose an option and call onChange with a select-style event so existing handlers keep working
   function pick(option) {
     if (!option || option.disabled) return
     onChange?.({ target: { value: option.value } })
     setOpen(false)
   }
 
-  // Arrow keys move through options, Enter picks, Space opens, Escape or Tab closes
   function onKeyDown(e) {
     if (disabled) return
     if (e.key === 'Escape') { setOpen(false); return }
@@ -169,7 +142,6 @@ export default function Dropdown({
       e.preventDefault()
       setOpen(true)
     } else if (!inlineTyping && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      // Field that cannot be typed in: letters typed quickly jump to the first option starting with them
       e.preventDefault()
       const buf = typeBuf.current
       clearTimeout(buf.timer)
@@ -181,7 +153,6 @@ export default function Dropdown({
     }
   }
 
-  // Keys inside the list's search box (touch screens): arrows move, Enter picks, Escape closes
   function onSearchKeyDown(e) {
     if (e.key === 'Escape') { setOpen(false); return }
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(i => nextEnabledIndex(shown, i, 1)) }
@@ -193,7 +164,6 @@ export default function Dropdown({
     }
   }
 
-  // Options plus group headers in display order
   const rows = []
   let lastGroup = null
   shown.forEach((o, i) => {
@@ -202,7 +172,6 @@ export default function Dropdown({
     rows.push({ kind: 'option', option: o, index: i, key: `${o.group || ''}::${o.value}::${i}` })
   })
 
-  // A field you can type in shows the typed text while open; otherwise the selected label
   const displayValue = inlineTyping && open ? query : String(selected?.label ?? (currentValue === '' ? '' : currentValue))
 
   return (
@@ -229,11 +198,10 @@ export default function Dropdown({
         {...toggleProps}
         onKeyDown={onKeyDown}
       />
-      <span className="dropdown__chevron" aria-hidden="true">▾</span>
+      <span className="dropdown__chevron" aria-hidden="true"><Chevron /></span>
 
       {open && !disabled && (
         <FloatingList className="picker__list dropdown__list" role="listbox">
-          {/* Touch screens: the list comes first; a Search row opens the typing box */}
           {listSearch && (
             <div className="dropdown__search">
               {searching ? (

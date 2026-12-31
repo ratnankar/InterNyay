@@ -1,5 +1,3 @@
-// Mounted once for the whole app: any picture upload offers "Take photo" or "Choose file".
-// The front camera is mirrored in both the preview and the saved photo.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
@@ -9,19 +7,18 @@ import '../../styles/components/camera.css'
 const takesPictures = input => /image\//.test(input.accept || '')
 
 export default function CameraCaptureHost() {
-  const [input, setInput] = useState(null) // the file input that was pressed
+  const [input, setInput] = useState(null)
   const [live, setLive] = useState(false)
   const [desktop] = useState(isDesktop)
   const [facing, setFacing] = useState(desktop ? 'user' : 'environment')
   const [ready, setReady] = useState(false)
   const [problem, setProblem] = useState('')
-  const [shot, setShot] = useState(null) // the photo waiting for "Use photo"
+  const [shot, setShot] = useState(null)
   const videoRef = useRef(null)
   const passRef = useRef(false)
 
   const close = useCallback(() => { setInput(null); setLive(false); setReady(false); setProblem(''); setShot(null) }, [])
 
-  // Free the preview picture when it is replaced or the window closes
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot.url) }, [shot])
 
   useEffect(() => {
@@ -36,7 +33,6 @@ export default function CameraCaptureHost() {
     return () => document.removeEventListener('click', onClick, true)
   }, [])
 
-  // Escape closes this window only, not the one under it
   useEffect(() => {
     if (!input) return undefined
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close() } }
@@ -75,7 +71,6 @@ export default function CameraCaptureHost() {
     close()
   }
 
-  // Freeze the frame so it can be checked before it is used
   function capture() {
     const video = videoRef.current
     const canvas = document.createElement('canvas')
@@ -93,7 +88,6 @@ export default function CameraCaptureHost() {
     }, 'image/jpeg', 0.92)
   }
 
-  // Hand the photo to the upload that asked, as if it had been picked from the device
   function usePhoto() {
     const data = new DataTransfer()
     data.items.add(new File([shot.blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' }))

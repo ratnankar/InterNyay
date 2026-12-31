@@ -9,7 +9,6 @@ import { printPdfUrl } from '../../utils/printPdf'
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i
 
-// Tells whether the file behind a viewer is a picture: the file name decides at once, otherwise the file's type is read
 function useIsImage(url, name) {
   const byName = IMAGE_EXT.test(name || '')
   const [sniffed, setSniffed] = useState(false)
@@ -27,16 +26,11 @@ function useIsImage(url, name) {
   return byName || sniffed
 }
 
-// The app's one PDF viewer popup: every PDF in the app opens here, with Print, Download and Open in new tab.
-// viewer is { url, title }. stacked shows it above other popups; top shows it above even the full-screen
-// important notification popup. fileName is the name used by Download.
 export default function PdfViewerModal({ viewer, onClose, stacked = false, top = false, fileName }) {
-  // Closes the viewer when the dark backdrop is clicked
   const overlayHandlers = useOverlayClose(onClose)
 
   const isImage = useIsImage(viewer?.url, fileName || viewer?.title)
 
-  // Nothing to show while no PDF is open
   if (!viewer) return null
 
   return (

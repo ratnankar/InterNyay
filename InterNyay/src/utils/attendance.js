@@ -1,3 +1,5 @@
+import { pad2 } from './text'
+
 export const ATTENDANCE_STATUSES = [
   { key: 'PRESENT', label: 'Present', short: 'P', tone: 'present' },
   { key: 'HALF_DAY', label: 'Half day', short: 'H', tone: 'half' },
@@ -9,9 +11,8 @@ const BY_KEY = Object.fromEntries(ATTENDANCE_STATUSES.map(s => [s.key, s]))
 
 export const statusInfo = key => BY_KEY[key] || null
 
-const pad = n => String(n).padStart(2, '0')
 
-export const monthKeyOf = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}`
+export const monthKeyOf = date => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`
 
 export function shiftMonth(key, delta) {
   const [y, m] = key.split('-').map(Number)
@@ -26,7 +27,7 @@ export function monthLabel(key) {
 export function daysOfMonth(key) {
   const [y, m] = key.split('-').map(Number)
   const count = new Date(y, m, 0).getDate()
-  return Array.from({ length: count }, (_, i) => `${key}-${pad(i + 1)}`)
+  return Array.from({ length: count }, (_, i) => `${key}-${pad2(i + 1)}`)
 }
 
 export function weekdayOf(dateStr) {
@@ -61,7 +62,7 @@ export function summarize(records) {
 export function addDays(dateStr, delta) {
   const [y, m, d] = dateStr.split('-').map(Number)
   const next = new Date(y, m - 1, d + delta)
-  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`
+  return `${next.getFullYear()}-${pad2(next.getMonth() + 1)}-${pad2(next.getDate())}`
 }
 
 export function initials(name) {

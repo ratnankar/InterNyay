@@ -8,12 +8,9 @@ import Icon from '../common/Icon'
 import ModalPortal from '../../components/common/ModalPortal'
 import UploadNameField from '../common/UploadNameField'
 import SearchInput from '../common/SearchInput'
-// Categories that must be linked to a specific client or case
 const NEEDS_TARGET = ['Client', 'Case']
 
-// Popup to upload evidence against a case or a client
 export default function UploadEvidenceModal() {
-  // Upload state and handler come from AppContext
   const {
     cases = [], clients = [],
     showUploadEvidence, setShowUploadEvidence,
@@ -23,17 +20,13 @@ export default function UploadEvidenceModal() {
     evidenceFileRef, handleUploadEvidence,
   } = useApp()
 
-  // Closes the modal when the backdrop is clicked
   const overlayHandlers = useOverlayClose(close)
 
-  // Text typed when searching for the client or case to attach the evidence to
   const [targetSearch, setTargetSearch] = useState('')
 
-  // Real name of the file that was chosen (the evidence name below can be changed)
   const [pickedFile, setPickedFile] = useState('')
   useEffect(() => { if (!showUploadEvidence) { setPickedFile(''); setTargetSearch('') } }, [showUploadEvidence])
 
-  // Up to 8 clients or cases matching the search; cases match on title, number or client name
   const targetMatches = useMemo(() => {
     const q = targetSearch.trim().toLowerCase()
     if (!q) return []
@@ -60,10 +53,8 @@ export default function UploadEvidenceModal() {
     return []
   }, [targetSearch, evidenceCategory, clients, cases])
 
-  // True when the chosen category needs a client or case
   const needsTarget = NEEDS_TARGET.includes(evidenceCategory)
 
-  // Display name of the client or case already chosen
   const targetLabel = useMemo(() => {
     if (!needsTarget || !evidenceTargetId) return ''
     const list = evidenceCategory === 'Client' ? clients : cases
@@ -72,10 +63,8 @@ export default function UploadEvidenceModal() {
     return evidenceCategory === 'Client' ? match.name : (match.title || match.caseNo || `Case #${match.id}`)
   }, [needsTarget, evidenceTargetId, evidenceCategory, clients, cases])
 
-  // Nothing to show unless the upload was opened
   if (!showUploadEvidence) return null
 
-  // Close and clear the form
   function close() {
     setShowUploadEvidence(false)
     setEvidenceCategory('')
@@ -84,19 +73,16 @@ export default function UploadEvidenceModal() {
     setTargetSearch('')
   }
 
-  // Link the evidence to the chosen client or case
   function pickTarget(id) {
     setEvidenceTargetId(id)
     setTargetSearch('')
   }
 
-  // Remove the chosen client or case so another can be searched
   function clearTarget() {
     setEvidenceTargetId(null)
     setTargetSearch('')
   }
 
-  // Needs a name, a category, and a target when the category requires one
   const canUpload =
     !!pickedFile &&
     !!evidenceName.trim() &&

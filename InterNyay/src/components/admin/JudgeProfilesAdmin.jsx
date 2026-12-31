@@ -16,19 +16,14 @@ import PlaceGroupedGrid, { sortByPlace } from './PlaceGroupedGrid'
 import { nameSearchMatches } from '../../utils/judgeMatch'
 import usePersistedState from '../../hooks/usePersistedState'
 
-// Admin screen for the judges themselves: name and photo only.
-// Where a judge sits (court, building, court no., contacts ...) is managed in the Listing section
 export default function JudgeProfilesAdmin() {
   const { addToast } = useApp()
 
   const [judges,  setJudges]  = useState([])
   const [loading, setLoading] = useState(false)
   const [search,  setSearch]  = useSessionState('admin_profiles_search', '')
-  // all / free (not holding a court) / multi (more than one court)
   const [view,    setView]    = useSessionState('admin_judge_profiles_view', 'all')
-  // Only the judges who hold a seat in this court ('' = all courts)
   const [courtFilter, setCourtFilter] = usePersistedState('admin_profiles_court', '')
-  // Judge being added or edited (null when closed)
   const [editing, setEditing] = useState(null)
   const [error,   setError]   = useState('')
   const [saving,  setSaving]  = useState(false)
@@ -61,14 +56,11 @@ export default function JudgeProfilesAdmin() {
     })
   }, [judges, search, view, courtFilter])
 
-  // The courts that have a judge, for the court filter
   const courtOptions = useMemo(
     () => [...new Set(judges.flatMap(j => j.courtNames || []))].sort((a, b) => a.localeCompare(b)),
     [judges],
   )
 
-  // One entry per court a judge holds (a judge in two courts shows under both), sorted court, building, court no.
-  // A judge with no court goes last. With a court picked only the seats in that court are shown
   const entries = useMemo(() => {
     const list = []
     visible.forEach(j => {
@@ -101,7 +93,6 @@ export default function JudgeProfilesAdmin() {
     })
   }
 
-  // Closing with unsaved changes asks Save / Discard / Cancel
   const { requestClose, dialog } = useUnsavedGuard({
     dirty: !!editing && (editing.name !== editing.origName || editing.photoChanged),
     onSave: () => save(),

@@ -1,12 +1,7 @@
-
-
-/* Badge */
 .badge {
   display: inline-block;
   font-size: var(--fs-xs);
 }
-
-/* Buttons: gold, outline, danger and icon */
 .btn-gold {
   cursor: pointer;
 }
@@ -34,8 +29,6 @@
   font-size: var(--fs-xl);
   color: var(--color-text-muted);
 }
-
-/* Form fields: labels, inputs, prefix and suffix inputs, password field and grid layouts */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -68,7 +61,6 @@
   left: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
-  font-weight: 600;
   color: var(--color-text-muted);
   font-size: var(--fs-base);
   pointer-events: none;
@@ -82,8 +74,6 @@
   width: 100%;
   padding-right: 2.875rem !important;
 }
-
-/* No toggle button, so the input doesn't need room on the right for it */
 .password-field--no-toggle .password-field__input.form-input { padding-right: 0.75rem !important; }
 .password-field--no-toggle .password-field__input.auth-input { padding-right: 0.875rem !important; }
 
@@ -115,8 +105,6 @@
 .form-grid-full {
   grid-column: 1 / -1;
 }
-
-/* Popup backdrop and modal box */
 .overlay {
   position: fixed;
   inset: 0;
@@ -130,8 +118,6 @@
 .overlay--stacked {
   z-index: 130;
 }
-
-/* Above the important notification popup (z-index 500), so its PDF opens in front of it */
 .overlay--top {
   z-index: 600;
 }
@@ -158,9 +144,6 @@
 .modal__title {
   font-size: var(--fs-2xl);
 }
-
-/* Toast notifications */
-/* Sits above the assistant button (56px button + 24px gap from the edge + 16px space) so the two never overlap */
 .toast-container {
   position: fixed;
   bottom: calc(1.5rem + 3.5rem + 1rem);
@@ -172,8 +155,6 @@
   z-index: 999;
   pointer-events: none;
 }
-
-/* While the assistant panel is open it fills the bottom-right, so toasts move to its left */
 body:has(.chat__panel) .toast-container {
   bottom: 1.5rem;
   right: calc(1.5rem + 25rem + 1rem);
@@ -181,12 +162,10 @@ body:has(.chat__panel) .toast-container {
 
 @media (max-width: 520px) {
   .toast-container { bottom: calc(1rem + 3.5rem + 0.75rem); right: 1rem; left: 1rem; }
-  /* The panel is full screen on phones, so toasts go to the top instead */
   body:has(.chat__panel) .toast-container { right: 1rem; left: 1rem; }
 }
 
 @media (min-width: 521px) and (max-width: 900px) {
-  /* Narrow screens have no room beside the open panel, so toasts go to the top */
   body:has(.chat__panel) .toast-container { top: 1rem; bottom: auto; right: 1.5rem; }
 }
 
@@ -213,8 +192,6 @@ body:has(.chat__panel) .toast-container {
   from { transform: translateX(110%); opacity: 0; }
   to   { transform: translateX(0);    opacity: 1; }
 }
-
-/* Stat card, section title and empty state */
 .stat-card {
   padding: 1.25rem;
   display: flex;
@@ -236,18 +213,12 @@ body:has(.chat__panel) .toast-container {
   padding: 4rem;
   color: var(--color-text-faint);
 }
-
-.empty-state__icon  { margin-bottom: 1rem; }
 .empty-state__title { margin-bottom: 0.375rem; }
 .empty-state__desc  { font-size: var(--fs-sm); }
-
-/* Stat colours and case form spacing */
 .stat--navy    { color: var(--color-navy);    }
 .stat--active  { color: var(--color-active);  }
 
 .form-grid-2--case { margin-bottom: 1rem; }
-
-/* Expandable card: header, body and open state */
 .exp-card {
   margin-bottom: 0.5rem;
   overflow: hidden;
@@ -326,15 +297,11 @@ body:has(.chat__panel) .toast-container {
   }
 
   .modal {
-    max-height: 100%;
     padding: 1.25rem;
     padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
     padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   }
-
 }
-
-/* Required field star and case modal status spacing */
 .req-star {
   color: #e5484d;
   font-weight: 700;
@@ -343,8 +310,6 @@ body:has(.chat__panel) .toast-container {
 }
 
 .case-modal-status { margin-bottom: 1rem; }
-
-/* Fallback "See more" button for browsers without scroll detection (see AutoLoad.jsx) */
 .see-more {
   display: flex;
   justify-content: center;

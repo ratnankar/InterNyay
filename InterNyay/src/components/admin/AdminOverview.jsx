@@ -1,17 +1,19 @@
 import { STATUS_COLORS } from '../../constants/data'
 
-// Turn a year-month like 2026-03 into 'Mar 26'
+const count = n => Number(n).toLocaleString('en-IN')
+
 function monthLabel(ym) {
   const [y, m] = String(ym).split('-').map(Number)
   if (!y || !m) return ym
   return `${new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short' })} ${String(y).slice(2)}`
 }
 
-// Horizontal bar chart card. Shows the top rows and adds the rest together as 'Others'
-function BarList({ title, data, colors, limit = 8 }) {
+const BAR_LIMIT = 8
+
+function BarList({ title, data, colors }) {
   const rows = Object.entries(data || {})
-  const shown = rows.slice(0, limit)
-  const rest = rows.slice(limit).reduce((sum, [, n]) => sum + n, 0)
+  const shown = rows.slice(0, BAR_LIMIT)
+  const rest = rows.slice(BAR_LIMIT).reduce((sum, [, n]) => sum + n, 0)
   if (rest > 0) shown.push(['Others', rest])
 
   const max = Math.max(1, ...shown.map(([, n]) => n))
@@ -31,26 +33,21 @@ function BarList({ title, data, colors, limit = 8 }) {
               style={{ width: `${(n / max) * 100}%`, background: colors?.[label] }}
             />
           </span>
-          <span className="admin-bar__count">{n}</span>
+          <span className="admin-bar__count">{count(n)}</span>
         </div>
       ))}
     </div>
   )
 }
 
-// Overview tab: count cards, bar charts and a 6 month chart of new cases and clients
 export default function Overview({ stats, plans, newMessages, loading, onOpenTab }) {
-
-  // Stats failed to load
   if (!stats && !loading) {
     return <p className="admin-chart__empty">Could not load the overview. Try refreshing.</p>
   }
 
-  // Monthly figures, and the biggest value so the bars scale to it
   const monthly = stats?.monthly || []
   const monthMax = Math.max(1, ...monthly.flatMap(m => [m.cases, m.clients]))
 
-  // Things the admin should look at; the block is hidden when there is nothing to do
   const attention = []
   if (newMessages > 0) {
     attention.push({ key: 'msgs', tab: 'contact', text: `${newMessages} new contact ${newMessages === 1 ? 'message' : 'messages'} waiting for a reply` })
@@ -81,12 +78,10 @@ export default function Overview({ stats, plans, newMessages, loading, onOpenTab
         </div>
       )}
 
-      {/* Count cards */}
       <div className="admin__stats">
         <Stat label="Advocates"        value={stats ? stats.users - stats.admins - (stats.associates || 0) : undefined} />
         <Stat label="Associates"       value={stats?.associates} />
         <Stat label="Admins"           value={stats?.admins} />
-        {/* Keep showing the last known count while refreshing; the dash is only for the very first load */}
         <Stat label="Pricing plans"    value={loading && !plans?.length ? undefined : plans?.length} />
         <Stat label="Total cases"      value={stats?.totalCases} />
         <Stat label="Total clients"    value={stats?.totalClients} />
@@ -98,18 +93,15 @@ export default function Overview({ stats, plans, newMessages, loading, onOpenTab
         <Stat label="Police stations"           value={stats?.totalPoliceStations} />
       </div>
 
-      {/* Analytics charts */}
       <h2 className="admin-section-title">Analytics</h2>
 
       <div className="admin-analytics">
         <BarList title="Cases by status" data={stats?.casesByStatus} colors={STATUS_COLORS} />
         <BarList title="Cases by nature" data={stats?.casesByType} />
         <BarList title="Cases by court"  data={stats?.casesByCourt} />
-        {/* Accounts on each plan, in the plan display order */}
         <BarList title="Accounts by plan" data={Object.fromEntries((plans || []).map(p => [p.name || p.code, p.usersCount ?? 0]))} />
 
-        {/* Bars for new cases and clients in each of the last 6 months */}
-        <div className="card admin-chart">
+        <div className="card admin-chart admin-chart--wide">
           <h3 className="admin-chart__title">New cases &amp; clients · last 6 months</h3>
 
           <div className="admin-months">
@@ -146,12 +138,11 @@ export default function Overview({ stats, plans, newMessages, loading, onOpenTab
   )
 }
 
-// Count card, showing a dash when there is no value yet
 function Stat({ label, value }) {
   return (
     <div className="stat-card">
       <p className="admin__stat-label">{label}</p>
-      <p className="admin__stat-value">{value ?? '—'}</p>
+      <p className="admin__stat-value">{value == null ? '—' : count(value)}</p>
     </div>
   )
 }

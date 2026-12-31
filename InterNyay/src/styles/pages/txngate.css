@@ -1,4 +1,3 @@
-/* Locked state shown for the transaction history */
 .txn-gate {
   display: flex;
   align-items: center;
@@ -28,8 +27,6 @@
 .txn-gate__card .profile-note {
   margin-top: 0.35rem;
 }
-
-/* ---------- 4-digit PIN boxes (Transactions gate and Profile) ---------- */
 .pin-input {
   display: flex;
   gap: 0.6rem;
@@ -59,10 +56,6 @@
 
 .pin-input__box--filled { border-color: var(--color-gold-border); }
 .pin-input__box:disabled { opacity: 0.6; cursor: not-allowed; }
-
-/* Show / hide (seen / unseen) button beside the PIN boxes.
-   It sits just outside the right edge of the boxes (absolute), so it never shifts them:
-   every PIN row, with or without the eye, has its four boxes in exactly the same place */
 .pin-input {
   position: relative;
   align-items: center;
@@ -92,17 +85,11 @@
 .pin-input__toggle:hover { color: var(--color-navy); }
 .pin-input__toggle:disabled { opacity: 0.6; cursor: not-allowed; }
 .pin-input__toggle .icon { margin: 0; width: 1.2em; height: 1.2em; }
-
-/* Gate: PIN boxes sit in the middle of the card */
 .txn-gate__pin { margin-top: 1.25rem; }
 .txn-gate__card .txn-gate__pin-field { text-align: center; }
-/* Gate: the password label and field line up with the centred PIN labels */
 .txn-gate__card .txn-gate__password-field { text-align: center; }
 .txn-gate__card .txn-gate__password-field .form-input { text-align: left; }
-/* Two classes so it beats `.txn-gate__card .profile-note` (margin-top: 0.35rem), which was pulling "Forgot your PIN?" right up against the Unlock button */
 .txn-gate__card .txn-gate__link { margin-top: 1.5rem; }
-
-/* Profile: label above the boxes, both centred in the card */
 .pin-field { margin-top: 1rem; text-align: center; }
 .pin-field .form-label { display: block; margin-bottom: 0.4rem; }
 .pin-field--password { max-width: 26.25rem; margin-inline: auto; }

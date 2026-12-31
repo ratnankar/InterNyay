@@ -5,7 +5,6 @@ import Icon from '../common/Icon'
 import { enterKey } from '../../utils/enterKey'
 import ModalPortal from '../../components/common/ModalPortal'
 
-// Popup opened from Edit Profile: step 1 asks for the new email and current password, step 2 for the emailed 6-digit code
 export default function EmailChangeModal() {
   const {
     currentUser,
@@ -26,7 +25,6 @@ export default function EmailChangeModal() {
 
   if (!isChangingEmail) return null
 
-  // Google sign-ups need a password before they can change their email
   const noPassword = currentUser?.passwordSet === false
 
   return (

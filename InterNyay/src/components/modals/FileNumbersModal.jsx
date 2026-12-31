@@ -5,17 +5,13 @@ import useOverlayClose from '../../hooks/useOverlayClose'
 import Icon from '../common/Icon'
 import { getErrorMessage } from '../../utils/errorMessages'
 import ModalPortal from '../../components/common/ModalPortal'
-// Popup listing the file numbers already used, so the advocate can pick one
 export default function FileNumbersModal({ onClose, onPick, selected }) {
-  // Released file numbers fetched from the API, with loading and error state
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Closes the modal when the backdrop is clicked
   const overlayHandlers = useOverlayClose(onClose)
 
-  // Load the file numbers once; "alive" avoids updating state after the modal closes
   useEffect(() => {
     let alive = true
 
@@ -27,7 +23,6 @@ export default function FileNumbersModal({ onClose, onPick, selected }) {
     return () => { alive = false }
   }, [])
 
-  // File numbers that were freed up and can be reused
   const released = data?.released || []
 
   return (

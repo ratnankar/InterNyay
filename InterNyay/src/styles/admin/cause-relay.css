@@ -23,7 +23,7 @@
 }
 
 .relay__progress {
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--color-text-muted);
 }
 
@@ -50,11 +50,9 @@
 .relay__log {
   margin: 0;
   padding-left: 1.125rem;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--color-text-mid);
 }
-
-/* Automatic lookup card, progress bar, session log and run history */
 .relay__card--wide {
   max-width: 47.5rem;
 }

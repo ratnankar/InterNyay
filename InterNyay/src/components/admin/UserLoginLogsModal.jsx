@@ -2,7 +2,6 @@ import useOverlayClose from '../../hooks/useOverlayClose'
 import ModalPortal from '../common/ModalPortal'
 import LoginLogAdmin from './LoginLogAdmin'
 
-// Popup with the sign-in history of one account only (sign-ins, failed sign-ins, sign-outs), opened from the account's profile
 export default function UserLoginLogsModal({ user, onClose }) {
   const overlayHandlers = useOverlayClose(onClose, { backdrop: false })
 

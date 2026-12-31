@@ -1,10 +1,8 @@
 import { forwardRef } from 'react'
 import Icon from './Icon'
 
-// One search box used everywhere: magnifier on the left, clear (×) button on the right once there is text.
-// className / wrapperClassName let a page size the box; every other prop (and the ref) goes to the <input>.
 const SearchInput = forwardRef(function SearchInput(
-  { value, onChange, placeholder = 'Search…', className = '', wrapperClassName = '', ...rest },
+  { value, onChange, placeholder = 'Search…', wrapperClassName = '', ...rest },
   ref
 ) {
   return (
@@ -14,7 +12,7 @@ const SearchInput = forwardRef(function SearchInput(
         ref={ref}
         type="text"
         autoComplete="off"
-        className={`form-input doc-search-input${className ? ` ${className}` : ''}`}
+        className="form-input doc-search-input"
         placeholder={placeholder}
         value={value}
         onChange={e => onChange(e.target.value)}

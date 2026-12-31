@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
 import { useCourts, getCourtNames } from '../../constants/courts'
-import { validityError, formatIsoDate } from '../../utils/rosterUtils'
-import { formatDate } from '../../utils/dateUtils'
+import { validityError } from '../../utils/rosterUtils'
+import { formatDate, formatDay } from '../../utils/dateUtils'
 import ArchiveTree from '../common/ArchiveTree'
 import SeeMoreList from '../common/SeeMoreList'
 import useOverlayClose from '../../hooks/useOverlayClose'
@@ -23,7 +23,6 @@ import useSessionState from '../../hooks/useSessionState'
 
 const issuedDate = row => row.issuedOn
 
-// Blank form for a new bail roster entry, starting on the first court
 function emptyForm() {
   return {
     issuedOn: formatDate(new Date()),
@@ -39,7 +38,6 @@ function emptyForm() {
   }
 }
 
-// Checks the form: at least one officer or link, two different link judges, and valid dates
 function validate(form) {
   const errors = {}
 
@@ -59,13 +57,11 @@ function validate(form) {
   return errors
 }
 
-// Hint shown when a linked judge has no virtual court link in the Judges List
 const linkHint = judge =>
   judge && !judge.virtualCourtLink
     ? `${judge.name} has no virtual court hearing link in the Judges List yet — add it there and it shows up here automatically.`
     : undefined
 
-// Table cell showing a judge's name, designation and a warning if they have no hearing link
 function JudgeCell({ judge }) {
   if (!judge) return '—'
   return (
@@ -77,25 +73,20 @@ function JudgeCell({ judge }) {
   )
 }
 
-// Admin screen to manage the bail roster: list, search, add, edit and delete entries
 export default function BailRosterAdmin() {
   useCourts()
   const { addToast } = useApp()
 
-  // Roster rows, loading flag and search text
   const [rows,    setRows]    = useState([])
   const [loading, setLoading] = useState(false)
   const [search,  setSearch]  = useSessionState('admin_bail_search', '')
-  // Entry being edited (null when the editor is closed), its validation errors and the saving flag
   const [editing, setEditing] = useState(null)
   const [errors,  setErrors]  = useState({})
   const [saving,  setSaving]  = useState(false)
 
-  // Closes the editor, also when the backdrop is clicked
   const closeEditor = useCallback(() => setEditing(null), [])
   const overlayHandlers = useOverlayClose(closeEditor, { backdrop: false })
 
-  // Fetches the roster from the backend
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -110,7 +101,6 @@ export default function BailRosterAdmin() {
 
   useEffect(() => { load() }, [load])
 
-  // Rows that match the search text in any of the searchable fields
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rows
@@ -122,13 +112,11 @@ export default function BailRosterAdmin() {
       ]
         .filter(Boolean)
         .some(v => v.toLowerCase().includes(q))
-      // Judge names also match by the shared name rules (titles, word order)
       || [...(r.judicialOfficers || []).map(j => j.name), r.linkOneJudge?.name, r.linkTwoJudge?.name]
         .some(n => n && nameSearchMatches(search, n))
     )
   }, [rows, search])
 
-  // Opens the editor with a blank form, or with the row's values when editing
   function startEdit(row) {
     const form = emptyForm()
 
@@ -153,7 +141,6 @@ export default function BailRosterAdmin() {
     })
   }
 
-  // Updates form fields and clears the errors for them
   function patchForm(patch, clearKeys = Object.keys(patch)) {
     setEditing(s => ({ ...s, form: { ...s.form, ...patch } }))
     setErrors(errs => {
@@ -163,7 +150,6 @@ export default function BailRosterAdmin() {
     })
   }
 
-  // Sets Link 1 or Link 2 judge
   function setLink(which, judge) {
     const key = which === 1 ? 'linkOne' : 'linkTwo'
     setEditing(s => ({
@@ -173,7 +159,6 @@ export default function BailRosterAdmin() {
     setErrors(errs => ({ ...errs, linkTwo: undefined, officers: undefined }))
   }
 
-  // Validates, then sends the entry as form data to create or update it
   async function save() {
     if (!editing) return
 
@@ -212,7 +197,6 @@ export default function BailRosterAdmin() {
     }
   }
 
-  // Deletes an entry after confirmation
   async function remove(row) {
     if (!await confirmDialog('Delete this bail roster entry?')) return
     try {
@@ -228,10 +212,8 @@ export default function BailRosterAdmin() {
 
   return (
     <>
-      {/* Upload area for the district bail roster PDFs */}
       <DistrictPdfManager section="BAIL_ROSTER" />
 
-      {/* Search box, add button and entry count */}
       <div className="admin__toolbar">
         <SearchInput placeholder="Search…" value={search} onChange={setSearch} />
         <button type="button" className="btn-gold" onClick={() => startEdit(null)}>+ Add entry</button>
@@ -264,7 +246,7 @@ export default function BailRosterAdmin() {
                 <tbody>
                   {shown.map(r => (
                     <tr key={r.id}>
-                      <td>{r.issuedOn ? formatIsoDate(r.issuedOn) : '—'}</td>
+                      <td>{r.issuedOn ? formatDay(r.issuedOn) : '—'}</td>
                       <td>{r.district === r.court ? r.court : `${r.district} · ${r.court}`}</td>
                       <td className="admin__multiline">
                         {(r.judicialOfficers || []).length > 0
@@ -295,7 +277,6 @@ export default function BailRosterAdmin() {
         />
       )}
 
-      {/* Add / edit dialog */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...overlayHandlers}>
@@ -352,7 +333,7 @@ export default function BailRosterAdmin() {
                   <label className="form-label">Date this roster came *</label>
                   <ClearableDateInput aria-label="Date this roster came"
                     className={`form-input${errors.issuedOn ? ' form-input--error' : ''}`}
-                    
+
                     value={form.issuedOn}
                     onChange={e => patchForm({ issuedOn: e.target.value })}
                   />

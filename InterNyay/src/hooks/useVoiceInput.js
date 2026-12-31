@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-// Languages the assistant can listen in. The browser's own speech engine needs the language up front.
-// Hindi mode also understands English words said in between (Hinglish).
-// Which of these work depends on the browser: Chrome and Edge support all of them, Safari fewer, Firefox none.
 export const VOICE_LANGUAGES = [
   { code: 'en-IN', label: 'English' },
   { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
@@ -20,17 +17,14 @@ export const VOICE_LANGUAGES = [
 const LANG_KEY = 'internyay.voiceLang'
 const DEFAULT_LANG = 'en-IN'
 
-// Last language the person chose (kept in this browser only); English when nothing valid is saved or storage is blocked
-// (an old saved "auto" choice from before auto-detect was removed also falls back to English)
 function loadLang() {
   try {
     const saved = window.localStorage.getItem(LANG_KEY)
     if (VOICE_LANGUAGES.some(l => l.code === saved)) return saved
-  } catch { /* storage unavailable */ }
+  } catch {}
   return DEFAULT_LANG
 }
 
-// Plain-language reason for each speech error the browser can report
 function describeError(code) {
   switch (code) {
     case 'not-allowed':
@@ -45,8 +39,6 @@ function describeError(code) {
   }
 }
 
-// Speech to text for the chat box, using the browser's speech engine in the chosen language.
-// onText(text) receives everything said so far in the current recording, live while the person speaks.
 export default function useVoiceInput(onText) {
   const Recognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null
   const secure = typeof window === 'undefined' || window.isSecureContext !== false
@@ -85,14 +77,12 @@ export default function useVoiceInput(onText) {
     startRecognition()
   }, [startRecognition])
 
-  // Finish: what was said so far is turned into text
   const stop = useCallback(() => {
-    try { recognitionRef.current?.stop() } catch { /* already stopped */ }
+    try { recognitionRef.current?.stop() } catch {}
   }, [])
 
-  // Throw away the current recording (chat closed, message sent, language changed)
   const cancel = useCallback(() => {
-    try { recognitionRef.current?.abort() } catch { /* ignore */ }
+    try { recognitionRef.current?.abort() } catch {}
     setListening(false)
   }, [])
 
@@ -106,11 +96,10 @@ export default function useVoiceInput(onText) {
     cancel()
     setLangState(code)
     setError('')
-    try { window.localStorage.setItem(LANG_KEY, code) } catch { /* storage unavailable */ }
+    try { window.localStorage.setItem(LANG_KEY, code) } catch {}
   }, [cancel])
 
-  // Never leave the microphone on when the chat is closed or the page changes
   useEffect(() => cancel, [cancel])
 
-  return { supported, listening, error, lang, setLang, toggle, stop, cancel }
+  return { supported, listening, error, lang, setLang, toggle, cancel }
 }

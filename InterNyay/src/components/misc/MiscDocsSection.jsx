@@ -4,12 +4,8 @@ import { groupMiscDocuments } from '../../utils/documentUtils'
 import FitLabel from '../common/FitLabel'
 import Icon from '../common/Icon'
 import useOpenGrow from '../../hooks/useOpenGrow'
+import Chevron from '../common/Chevron'
 
-// The documents of a case's misc. applications, apart from the case's own documents and grouped by application.
-// `renderRow` draws one document the way the page it sits in draws its other documents.
-// Collapsed until opened. `open` and `onToggle` let the page control it; without them it keeps its own state.
-// `flush` lines its rows up with the page's other document rows (the Documents page).
-// `nested` is for when it sits inside another card (the case's Documents on the Cases page)
 export default function MiscDocsSection({ docs, renderRow, open: openProp, onToggle, nested = false, flush = false }) {
   const [ownOpen, setOwnOpen] = useState(false)
   const controlled = onToggle !== undefined
@@ -31,7 +27,7 @@ export default function MiscDocsSection({ docs, renderRow, open: openProp, onTog
             {groups.length} application{groups.length !== 1 ? 's' : ''} • {count} file{count !== 1 ? 's' : ''}
           </p>
         </div>
-        <span className="exp-card__arrow">{open ? '▲' : '▼'}</span>
+        <span className="exp-card__arrow"><Chevron open={open} /></span>
       </button>
 
       {open && (

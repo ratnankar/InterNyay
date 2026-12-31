@@ -1,4 +1,3 @@
-// SVG path data for every icon, keyed by name
 const PATHS = {
   "checklist": "M3 5h6v6H3zm2 2v2h2V7zm6 0h10v2H11zm0 8h10v2H11zm-6 5-3.5-3.5 1.41-1.41L5 17.17l4.59-4.58L11 14z",
   "refresh": "M17.65 6.35C16.2 4.9 14.21 4 12 4a8 8 0 0 0-8 8 8 8 0 0 0 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18a6 6 0 0 1-6-6 6 6 0 0 1 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z",
@@ -73,9 +72,7 @@ const PATHS = {
   "arrow-right": "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z",
 };
 
-// Renders an icon by name; size defaults to the surrounding font size
-// duotone adds a soft offset copy behind the icon, coloured with --icon-tone (see icons.css); off by default
-export default function Icon({ name, size, className = '', style, title, duotone = false, ...rest }) {
+export default function Icon({ name, size, className = '', duotone = false, ...rest }) {
   const d = PATHS[name];
   if (!d) return null;
   const dim = size == null ? '1em' : size;
@@ -86,14 +83,10 @@ export default function Icon({ name, size, className = '', style, title, duotone
       height={dim}
       viewBox="0 0 24 24"
       fill="currentColor"
-      style={style}
-      role={title ? 'img' : undefined}
-      aria-hidden={title ? undefined : 'true'}
-      aria-label={title}
+      aria-hidden="true"
       focusable="false"
       {...rest}
     >
-      {title ? <title>{title}</title> : null}
       {duotone ? <path className="icon__tone" d={d} transform="translate(1.5 1.5)" /> : null}
       <path d={d} />
     </svg>

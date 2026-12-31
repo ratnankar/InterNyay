@@ -1,0 +1,47 @@
+html body .case-card__status { color: color-mix(in srgb, var(--case-accent) 76%, #0a1628); }
+html body .misc-status { color: color-mix(in srgb, var(--status-color) 76%, #0a1628); }
+html:not([data-theme="dark"]) body :is(.attendance-code--half, .relay__badge--warn) { color: #8a5410; }
+
+html[data-theme="dark"] {
+  --rf-row: #161d29;
+}
+
+html[data-theme="dark"] body .case-card__status {
+  color: color-mix(in srgb, var(--case-accent) 48%, #ffffff);
+  background: color-mix(in srgb, var(--case-accent) 26%, #161d29);
+}
+
+html[data-theme="dark"] body .misc-status { color: color-mix(in srgb, var(--status-color) 48%, #ffffff); background: color-mix(in srgb, var(--status-color) 26%, #161d29); }
+
+html body .stat-card__value.stat--pending { color: #a8660f; }
+html[data-theme="dark"] body .stat-card__value.stat--pending { color: #f0bd6d; }
+html[data-theme="dark"] body .stat-card__value.stat--navy { color: #eef2f9; }
+html[data-theme="dark"] body .todo-due-date--overdue { color: #f28b8b; }
+html[data-theme="dark"] body :is(.relay__title, .relay__subtitle) { color: #eef2f9; }
+html[data-theme="dark"] body .relay__badge--ok { background: rgba(52, 199, 154, 0.16); color: #6be0bb; }
+html[data-theme="dark"] body .relay__badge--warn { background: rgba(229, 165, 64, 0.16); color: #f0bd6d; }
+html[data-theme="dark"] body .relay__badge--bad { background: rgba(240, 127, 127, 0.16); color: #f5a3a3; }
+html[data-theme="dark"] body .relay__badge--info { background: rgba(98, 166, 234, 0.16); color: #93c3f3; }
+html[data-theme="dark"] body .notif-tag--important { background: #a32d2d; color: #ffffff; }
+
+html[data-theme="dark"] body :is(.admin__tab--active, .admin__subtab--active, .pricing-card .pricing-card__cta.lp-btn, .todo-sidebar__item.active .todo-sidebar__count, .cal-day--selected .cal-day__count) { color: #0a1628; }
+html[data-theme="dark"] body .todo-sidebar__item.active .nav-item__icon { color: #0a1628; }
+
+html[data-theme="dark"] body .admin-bar__fill:not([style*="background"]) { background: #6f93cf; }
+html[data-theme="dark"] body :is(.admin-months__bar--cases, .admin-months__dot--cases) { background: #6f93cf; }
+
+html[data-theme="dark"] body :is(.app-main, .admin, .modal, .drawer) :is(button, a):is(.case-filter-btn, .qa-filter-btn, .txn-year-select):is(.active, .case-filter-btn--active, .txn-year-select--active) {
+  background: var(--rf-pick);
+  border-color: var(--rf-pick);
+  color: var(--rf-pick-ink);
+}
+
+html[data-theme="dark"] body .court-pref__chip:is(.is-selected, [aria-pressed="true"]) { background: var(--rf-pick); border-color: var(--rf-pick); color: var(--rf-pick-ink); }
+html[data-theme="dark"] body .pricing-switch button:is(.active, [aria-pressed="true"], [aria-selected="true"]) { background: var(--rf-pick); color: var(--rf-pick-ink); }
+
+html[data-theme="dark"] body .chat__launcher.chat__launcher {
+  background: #24324d;
+  background-image: none;
+  border: 1px solid #3a4b6b;
+  color: #f1d98a;
+}

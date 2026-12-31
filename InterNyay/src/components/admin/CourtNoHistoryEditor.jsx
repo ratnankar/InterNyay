@@ -1,33 +1,27 @@
 import { useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
-import { formatIsoDate } from '../../utils/rosterUtils'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { useCourts, getCourtNames, getDistricts, hasNamedDistricts, getBuildings, getFloors, getCourtNos } from '../../constants/courts'
 import Dropdown from '../common/Dropdown'
 import { confirmDialog } from '../../utils/confirmDialog'
 import ClearableDateInput from '../common/ClearableDateInput'
-
-// Keeps a stored value that is no longer in the court table visible until it is changed
-const withCurrent = (list, value) => (value && !list.includes(value) ? [...list, value] : list)
+import { withCurrent } from '../../utils/text'
+import { formatDay } from '../../utils/dateUtils'
 
 const EMPTY_DRAFT = { id: null, court: '', district: '', courtRoomNo: '', building: '', floor: '', fromDate: '', tillDate: '' }
 
-// "Saket › South › Building A" for a period; falls back to the judge's own court and district for older rows
 const placeLabel = (r, court, district) => {
   const c = r.court || court
   const d = r.court ? r.district : district
   return [c, d && d !== c ? d : '', r.building ? `Building ${r.building}` : '', r.floor ? `Floor ${r.floor}` : ''].filter(Boolean).join(' › ')
 }
 
-// Each period has its own court, district, building and court number, all picked from the court table.
-// The judge's saved court and district are the starting choice for a new period
 export default function CourtNoHistoryEditor({ judgeId, court, district, records, onChange }) {
   const { addToast } = useApp()
   useCourts()
   const [draft, setDraft] = useState(null)
   const [busy, setBusy] = useState(false)
-  // Whether the history list is expanded; it opens by itself while a period is being added or edited
   const [expanded, setExpanded] = useState(false)
 
   const current = records.find(r => r.current)
@@ -38,12 +32,10 @@ export default function CourtNoHistoryEditor({ judgeId, court, district, records
     setDraft(d => ({ ...d, ...fields }))
   }
 
-  // Changing the court picks that court's first district and clears the building and court number
   function pickCourt(value) {
     patch({ court: value, district: getDistricts(value)[0] || '', building: '', floor: '', courtRoomNo: '' })
   }
 
-  // Start a new period in the judge's saved court and district
   const newDraft = () => ({ ...EMPTY_DRAFT, court: court || '', district: district || '' })
 
   async function save() {
@@ -91,7 +83,6 @@ export default function CourtNoHistoryEditor({ judgeId, court, district, records
 
   return (
     <div className="form-group admin__form-group--full court-history-editor__box">
-      {/* Header: click to expand or collapse; shows the current court number and how many periods there are */}
       <button
         type="button"
         className="court-history-editor__toggle"
@@ -111,7 +102,7 @@ export default function CourtNoHistoryEditor({ judgeId, court, district, records
               <li className="court-history-editor__row">
                 <strong>Court No. {current.courtRoomNo}</strong>
                 <span className="court-history-editor__place">{placeLabel(current, court, district)}</span>
-                <span className="court-history-editor__range">From {formatIsoDate(current.fromDate)} · present</span>
+                <span className="court-history-editor__range">From {formatDay(current.fromDate)} · present</span>
                 <span className="qa-status qa-status--active">Current</span>
               </li>
             )}
@@ -120,7 +111,7 @@ export default function CourtNoHistoryEditor({ judgeId, court, district, records
                 <strong>Court No. {r.courtRoomNo}</strong>
                 <span className="court-history-editor__place">{placeLabel(r, court, district)}</span>
                 <span className="court-history-editor__range">
-                  {formatIsoDate(r.fromDate)} – {formatIsoDate(r.tillDate)}
+                  {formatDay(r.fromDate)} – {formatDay(r.tillDate)}
                 </span>
                 <span className="court-history-editor__actions">
                   <button
@@ -211,7 +202,7 @@ export default function CourtNoHistoryEditor({ judgeId, court, district, records
                 <label className="form-label">From</label>
                 <ClearableDateInput
                   className="form-input"
-                  
+
                   aria-label="From date"
                   value={draft.fromDate}
                   onChange={e => patch({ fromDate: e.target.value })}
@@ -222,7 +213,7 @@ export default function CourtNoHistoryEditor({ judgeId, court, district, records
                 <label className="form-label">Till</label>
                 <ClearableDateInput
                   className="form-input"
-                  
+
                   aria-label="Till date"
                   min={draft.fromDate || undefined}
                   value={draft.tillDate}

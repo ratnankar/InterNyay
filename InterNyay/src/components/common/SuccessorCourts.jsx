@@ -6,16 +6,16 @@ import CourtPeriodModal from '../admin/CourtPeriodModal'
 import { useCourts, getCourtNames, getDistricts, buildingWithFloor } from '../../constants/courts'
 import useOverlayClose from '../../hooks/useOverlayClose'
 import { getErrorMessage } from '../../utils/errorMessages'
-import { formatIsoDate } from '../../utils/rosterUtils'
 import Dropdown from './Dropdown'
 import Icon from './Icon'
 import { confirmDialog } from '../../utils/confirmDialog'
 import ModalPortal from './ModalPortal'
 import useSessionState from '../../hooks/useSessionState'
+import ArchiveHead from './ArchiveHead'
+import { formatDay } from '../../utils/dateUtils'
 
 const byNumber = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true })
 
-// Courts in the usual order first, then any other name alphabetically
 function byCourt(a, b) {
   const ia = getCourtNames().indexOf(a)
   const ib = getCourtNames().indexOf(b)
@@ -23,7 +23,6 @@ function byCourt(a, b) {
   return a.localeCompare(b)
 }
 
-// Districts in the order of their court, then any other name alphabetically
 function byDistrict(court) {
   const order = getDistricts(court)
   return (a, b) => {
@@ -34,7 +33,6 @@ function byDistrict(court) {
   }
 }
 
-// Court -> District -> Building (when there is one) -> Floor (when there is one) -> Court no., each court no. with all its periods
 function buildTree(entries) {
   const courts = new Map()
 
@@ -81,7 +79,6 @@ function buildTree(entries) {
       return {
         key: `${court}|${district}`,
         district,
-        // Only show the building level when this district has at least one building
         hasBuildings: buildingNodes.some(b => b.building),
         buildings: buildingNodes,
         count: buildingNodes.reduce((n, b) => n + b.count, 0),
@@ -96,23 +93,6 @@ function buildTree(entries) {
   })
 }
 
-export function Head({ level, open, label, count, onToggle }) {
-  return (
-    <button
-      type="button"
-      className={`archive__head archive__head--${level}`}
-      aria-expanded={open}
-      onClick={onToggle}
-    >
-      <span className={`archive__chevron${open ? ' archive__chevron--open' : ''}`} aria-hidden="true" />
-      <span className="archive__label">{label}</span>
-      <span className="archive__count">{count}</span>
-    </button>
-  )
-}
-
-// Popup with every judge who sat in this court no. and when.
-// In the admin console (onAdd, onEdit, onDelete given) every period, the current one too, can be edited or deleted, and new past ones added
 function CourtHistoryModal({ node, onClose, onAdd, onEdit, onDelete }) {
   const overlayHandlers = useOverlayClose(onClose)
   const path = [node.court, node.district, node.building && `Building ${buildingWithFloor(node.building, node.floor)}`].filter(Boolean).join(' › ')
@@ -140,7 +120,7 @@ function CourtHistoryModal({ node, onClose, onAdd, onEdit, onDelete }) {
                 <strong className="court-history__no">{r.judgeName}</strong>
                 {r.designation && <span className="court-history__range">{r.designation}</span>}
                 <span className="court-history__range">
-                  {formatIsoDate(r.fromDate)} – {r.tillDate ? formatIsoDate(r.tillDate) : 'Present'}
+                  {formatDay(r.fromDate)} – {r.tillDate ? formatDay(r.tillDate) : 'Present'}
                 </span>
                 {r.current && <span className="qa-status qa-status--active">Current</span>}
                 {onEdit && (
@@ -158,7 +138,6 @@ function CourtHistoryModal({ node, onClose, onAdd, onEdit, onDelete }) {
   )
 }
 
-// Quick Access: choose court, district, building and court no. from dropdowns, open Court > District > Building > Court no. and click a court no. for its history
 export default function SuccessorCourts({ admin = false }) {
   useCourts()
   const { addToast } = useApp()
@@ -168,7 +147,6 @@ export default function SuccessorCourts({ admin = false }) {
   const [pick,    setPick]    = useSessionState('qa_successor_pick', { court: '', district: '', building: '', floor: '', courtNo: '' })
   const [open,    setOpen]    = useSessionState('qa_successor_open', {})
   const [picked,  setPicked]  = useSessionState('qa_successor_picked', null)
-  // Period being added or edited in the admin console: { period, defaults }
   const [editor,  setEditor]  = useState(null)
 
   const load = useCallback(async (silent = false) => {
@@ -188,7 +166,6 @@ export default function SuccessorCourts({ admin = false }) {
 
   const NONE = '__none'
 
-  // The open court number with its periods taken from the latest data, so edits show up without closing the popup
   const pickedNode = useMemo(() => picked && {
     ...picked,
     rows: entries.filter(e =>
@@ -196,7 +173,6 @@ export default function SuccessorCourts({ admin = false }) {
       (e.building || '') === picked.building && (e.floor || '') === (picked.floor || '') && e.courtRoomNo === picked.no),
   }, [picked, entries])
 
-  // Court, district, building and court no. a new period starts from: the open court number, else the chosen filters
   const startFor = () => picked
     ? { court: picked.court, district: picked.district, building: picked.building, floor: picked.floor || '', courtRoomNo: picked.no }
     : { court: pick.court, district: pick.district, building: pick.building === NONE ? '' : pick.building, floor: pick.floor === NONE ? '' : (pick.floor || ''), courtRoomNo: pick.courtNo }
@@ -204,7 +180,7 @@ export default function SuccessorCourts({ admin = false }) {
   async function removePeriod(r) {
     const message = r.current
       ? `Delete ${r.judgeName}'s current period in Court No. ${r.courtRoomNo}? The judge will have no court number until you set one again in Judges List.`
-      : `Delete ${r.judgeName}'s period in Court No. ${r.courtRoomNo} (${formatIsoDate(r.fromDate)} – ${formatIsoDate(r.tillDate)})?`
+      : `Delete ${r.judgeName}'s period in Court No. ${r.courtRoomNo} (${formatDay(r.fromDate)} – ${formatDay(r.tillDate)})?`
     if (!await confirmDialog(message)) return
     try {
       await api.judgesList.removeCourtNo(r.judgeId, r.id)
@@ -216,7 +192,6 @@ export default function SuccessorCourts({ admin = false }) {
   }
   const choose = patch => setPick(p => ({ ...p, ...patch }))
 
-  // Each dropdown only lists what exists under the choices made before it
   const options = useMemo(() => {
     const uniq = list => [...new Set(list)]
     const inCourt = entries.filter(e => !pick.court || e.court === pick.court)
@@ -355,7 +330,7 @@ export default function SuccessorCourts({ admin = false }) {
             {tree.map(court => (
               <section key={court.key} className="archive__year">
                 <div className="courts-row courts-row--year">
-                  <Head level="year" open={isOpen(court.key)} label={court.court} count={court.count} onToggle={() => toggle(court.key)} />
+                  <ArchiveHead level="year" open={isOpen(court.key)} label={court.court} count={court.count} onToggle={() => toggle(court.key)} />
                 </div>
 
                 {isOpen(court.key) && (
@@ -363,7 +338,7 @@ export default function SuccessorCourts({ admin = false }) {
                     {court.districts.map(d => (
                       <div key={d.key} className="archive__month">
                         <div className="courts-row courts-row--month">
-                          <Head level="month" open={isOpen(d.key)} label={d.district} count={d.count} onToggle={() => toggle(d.key)} />
+                          <ArchiveHead level="month" open={isOpen(d.key)} label={d.district} count={d.count} onToggle={() => toggle(d.key)} />
                         </div>
 
                         {isOpen(d.key) && (
@@ -374,7 +349,7 @@ export default function SuccessorCourts({ admin = false }) {
                                   return (
                                     <div key={bKey} className="archive__day">
                                       <div className="courts-row courts-row--day">
-                                        <Head
+                                        <ArchiveHead
                                           level="day"
                                           open={isOpen(bKey)}
                                           label={b.building ? `Building ${b.building}` : 'No building recorded'}
@@ -390,7 +365,7 @@ export default function SuccessorCourts({ admin = false }) {
                                                 return (
                                                   <div key={fKey} className="archive__day">
                                                     <div className="courts-row courts-row--day">
-                                                      <Head
+                                                      <ArchiveHead
                                                         level="day"
                                                         open={isOpen(fKey)}
                                                         label={f.floor ? `Floor ${f.floor}` : 'No floor recorded'}
@@ -418,7 +393,7 @@ export default function SuccessorCourts({ admin = false }) {
                                           return (
                                             <div key={fKey}>
                                               <div className="courts-row courts-row--day">
-                                                <Head
+                                                <ArchiveHead
                                                   level="day"
                                                   open={isOpen(fKey)}
                                                   label={f.floor ? `Floor ${f.floor}` : 'No floor recorded'}

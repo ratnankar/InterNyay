@@ -1,25 +1,17 @@
-/* Profile page: narrower column, centred with equal space left and right */
 .profile-page {
   max-width: 47.5rem;
   margin: 0 auto;
   width: 100%;
 }
-
-/* Profile card */
 .profile-card {
   padding: 1.75rem;
   width: 100%;
   min-width: 0;
 }
-
-/* Expenses page, associate view: "Your Payment Details" holds only a UPI field and a QR thumbnail,
-   so keep it compact instead of stretching across the whole page */
 .profile-card.payment-details-card {
   max-width: 35rem;
   padding: 1.25rem 1.5rem;
 }
-
-/* Section title row inside a card (e.g. Password + Change Password button) */
 .profile-card .page-header {
   margin-bottom: 1rem;
   gap: 0.75rem;
@@ -59,7 +51,7 @@
 }
 
 .profile-card__avatar img,
-/* Profile photo upload */
+
 .avatar-upload img {
   width: 100%;
   height: 100%;
@@ -105,8 +97,6 @@
   text-decoration: underline;
   padding: 0;
 }
-
-/* Profile details view, notes and advocate code */
 .profile-reset-link {
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
@@ -169,8 +159,6 @@
   padding: 0.5rem 1rem;
   user-select: all;
 }
-
-/* Associates list */
 .associate-list {
   list-style: none;
   margin: 0;
@@ -197,8 +185,6 @@
   color: var(--color-text-muted);
   margin-top: 0.125rem;
 }
-
-/* Account actions: deactivate and delete */
 .account-danger {
   border-color: #d9a3a3;
 }
@@ -241,10 +227,6 @@
   margin-top: 1rem;
 }
 
-.account-modal__error {
-  margin-top: 0.75rem;
-}
-
 @media (max-width: 640px) {
   .profile-view-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -254,27 +236,17 @@
     flex-wrap: wrap;
   }
 }
-
-/* Email value can be long: let it wrap instead of overflowing */
 .profile-view-item__value--email { overflow-wrap: anywhere; }
-
-/* ---------- Photo avatars: click the photo to view it full size ---------- */
 .avatar-upload__photo { cursor: zoom-in; display: block; }
 .avatar-upload__photo:focus-visible { outline: 0.125rem solid var(--color-gold); outline-offset: 0.125rem; }
-
-/* The camera badge is a real button when a photo exists, so it changes the photo */
 .avatar-upload__badge--action {
   pointer-events: auto;
   cursor: pointer;
   z-index: 2;
 }
 .avatar-upload__badge--action:hover { background: var(--color-gold-light); }
-
-/* Client card avatar with a photo opens the viewer without opening the client */
 .client-card__avatar--viewable { cursor: zoom-in; }
 .client-card__avatar--viewable:focus-visible { outline: 0.125rem solid var(--color-gold); outline-offset: 0.125rem; }
-
-/* ---------- Full-window image viewer: the photo is fitted to the whole window, whatever its size ---------- */
 .image-viewer {
   position: fixed;
   inset: 0;
@@ -283,15 +255,12 @@
   padding: calc(0.75rem + env(safe-area-inset-top, 0px)) calc(0.75rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px)) calc(0.75rem + env(safe-area-inset-left, 0px));
   box-sizing: border-box;
   background: rgba(6, 12, 24, 0.92);
-  animation: image-viewer-in 0.15s ease;
 }
 
 @keyframes image-viewer-in {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
-
-/* The figure takes the whole window; the picture is stretched to it with its proportions kept (object-fit) */
 .image-viewer__figure {
   margin: 0;
   flex: 1 1 auto;
@@ -339,15 +308,10 @@
   transition: background 0.15s;
 }
 .image-viewer__close:hover { background: rgba(6, 12, 24, 0.9); }
-
-/* Wide screens: details in three columns so the full-width card has no empty stretch */
 @media (min-width: 1100px) {
   .profile-view-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .profile-follow-input { margin-top: 0.5rem; }
-
-/* Profile page: keep the content a readable width on wide screens instead of stretching across the whole window.
-   appskin.css sets every direct child of .app-main to 112.5rem max, so this repeats that selector to win. */
 .app-main > .profile-page {
   max-width: 60rem;
 }

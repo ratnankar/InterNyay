@@ -7,8 +7,6 @@ import { parseSpecializations } from '../../constants/specializations'
 import { formatContactDate } from '../../constants/contact'
 import { confirmDialog } from '../../utils/confirmDialog'
 
-// Suggested questions shown to advocates. They stay general (no case type, court or client name);
-// the third one is personalised from the advocate's profile by openCasesPrompt() below
 const ADVOCATE_PROMPTS = [
   'What hearings do I have tomorrow?',
   'Which clients have pending fees?',
@@ -17,7 +15,6 @@ const ADVOCATE_PROMPTS = [
   'Draft a client update for my next hearing',
 ]
 
-// Suggested questions shown to associates (they don't see fees)
 const ASSOCIATE_PROMPTS = [
   'What hearings do I have tomorrow?',
   'Show my open cases',
@@ -26,7 +23,6 @@ const ASSOCIATE_PROMPTS = [
   'Draft a client update for my next hearing',
 ]
 
-// Case type to name in the "open cases" suggestion, keyed by the profile specialization. Anything not listed stays general.
 const CASE_TYPE_BY_SPECIALIZATION = {
   'criminal law': 'criminal',
   'civil law': 'civil',
@@ -39,15 +35,12 @@ const CASE_TYPE_BY_SPECIALIZATION = {
   'service matters': 'service',
 }
 
-// "Show my open criminal cases" only for an advocate whose profile has a single matching specialization;
-// everyone else (several areas, no area, or one not listed above) gets the general "Show my open cases"
 function openCasesPrompt(specialization) {
   const types = [...new Set(parseSpecializations(specialization).map(s => CASE_TYPE_BY_SPECIALIZATION[s.toLowerCase()]).filter(Boolean))]
   const all = parseSpecializations(specialization)
   return all.length === 1 && types.length === 1 ? `Show my open ${types[0]} cases` : 'Show my open cases'
 }
 
-// Floating chat assistant: a launcher button that opens a chat panel in the corner
 export default function ChatWidget() {
   const { isAssociate, setActiveNav, currentUser } = useApp()
   const {
@@ -55,57 +48,44 @@ export default function ChatWidget() {
     loadStatus, loadHistory, send, newChat, openConversation, removeConversation, removeAllConversations,
     rate, confirmCard, cancelCard, showBrief, briefLoading, retry,
   } = useChat()
-  // Panel open/closed, and which screen it shows: the open chat or the list of saved chats
   const [open, setOpen] = useState(false)
   const [view, setView] = useState('chat')
-  // Settings menu (voice language) open/closed, and the wrapper used to detect clicks outside it
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsRef = useRef(null)
-  // Text typed in the input box
   const [draft, setDraft] = useState('')
-  // Empty element at the end of the messages, scrolled into view on new messages
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
-  // The panel (for the Tab key trap) and the launcher (focus goes back to it when the panel closes)
   const panelRef = useRef(null)
   const launcherRef = useRef(null)
   const wasOpen = useRef(false)
-  // Voice input: what is said fills the box (after whatever was already typed) so it can be checked before sending
   const draftBeforeVoice = useRef('')
   const voice = useVoiceInput(spoken => {
     const base = draftBeforeVoice.current
     setDraft(spoken ? `${base}${base && !/\s$/.test(base) ? ' ' : ''}${spoken}` : base)
   })
 
-  // Pick the suggestions based on the user's role
   const prompts = isAssociate
     ? ASSOCIATE_PROMPTS
     : ADVOCATE_PROMPTS.map(p => p === 'Show my open cases' ? openCasesPrompt(currentUser?.specialization) : p)
 
-  // Check whether the assistant is configured the first time the panel opens
   useEffect(() => {
     if (open && enabled === null) loadStatus()
   }, [open, enabled, loadStatus])
 
-  // Bring back the saved conversation the first time the panel opens (once the assistant is known to be available)
   useEffect(() => {
     if (open && enabled === true) loadHistory()
   }, [open, enabled, loadHistory])
 
-  // Focus the input when the panel opens or the chat screen comes back
   useEffect(() => {
     if (open && view === 'chat') inputRef.current?.focus()
   }, [open, view])
 
-  // Scroll to the latest message
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: loading ? 'auto' : 'smooth', block: 'end' })
   }, [messages, loading, open, view])
 
-  // Escape closes the panel
   useEffect(() => {
     if (!open) return undefined
-    // Escape closes the settings menu if it is open, otherwise the chat panel
     const onKey = e => {
       if (e.key !== 'Escape') return
       if (settingsOpen) setSettingsOpen(false)
@@ -116,7 +96,6 @@ export default function ChatWidget() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, settingsOpen, view])
 
-  // A click anywhere outside the settings menu closes it
   useEffect(() => {
     if (!settingsOpen) return undefined
     const onDown = e => { if (settingsRef.current && !settingsRef.current.contains(e.target)) setSettingsOpen(false) }
@@ -124,14 +103,12 @@ export default function ChatWidget() {
     return () => document.removeEventListener('mousedown', onDown)
   }, [settingsOpen])
 
-  // When the panel closes, keyboard focus returns to the launcher button instead of being lost
   useEffect(() => {
     if (!open) { voice.cancel(); setSettingsOpen(false); setView('chat') }
     if (open) { wasOpen.current = true; return }
     if (wasOpen.current) { wasOpen.current = false; launcherRef.current?.focus() }
   }, [open])
 
-  // Tab and Shift+Tab stay inside the open panel instead of moving to the page behind it
   const trapTab = e => {
     if (e.key !== 'Tab' || !panelRef.current) return
     const items = [...panelRef.current.querySelectorAll('button:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])')]
@@ -142,14 +119,12 @@ export default function ChatWidget() {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
   }
 
-  // Mic button: remember what is already typed, then start or stop listening
   const toggleMic = () => {
     if (!voice.listening) draftBeforeVoice.current = draft
     voice.toggle()
     inputRef.current?.focus()
   }
 
-  // Send the typed text (or a clicked suggestion) and clear the input
   const submit = text => {
     const value = (text ?? draft).trim()
     if (!value || loading || enabled === false) return
@@ -158,7 +133,6 @@ export default function ChatWidget() {
     send(value)
   }
 
-  // Enter sends the message, Shift+Enter adds a new line
   const onKeyDown = e => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -166,7 +140,6 @@ export default function ChatWidget() {
     }
   }
 
-  // Closes the open chat (it stays in the list) and starts a new one
   const startNewChat = () => {
     voice.cancel()
     setDraft('')
@@ -174,31 +147,26 @@ export default function ChatWidget() {
     setView('chat')
   }
 
-  // Opens a saved chat from the list
   const openChat = async id => {
     voice.cancel()
     setDraft('')
     if (await openConversation(id)) setView('chat')
   }
 
-  // Deletes one saved chat after confirmation
   const deleteChat = async chat => {
     if (!await confirmDialog(`Delete the chat "${chat.title}"? This cannot be undone.`)) return
     removeConversation(chat.id)
   }
 
-  // Deletes every saved chat after confirmation
   const deleteAllChats = async () => {
     if (!await confirmDialog(`Delete all ${conversations.length} chats? This cannot be undone.`)) return
     removeAllConversations()
   }
 
-  // Short voice status line under the messages
   const voiceStatus = voice.error || (voice.listening ? 'Listening… speak now' : '')
 
   return (
     <>
-      {/* Round launcher button when the panel is closed */}
       {!open && (
         <button
           type="button"
@@ -215,17 +183,14 @@ export default function ChatWidget() {
         </button>
       )}
 
-      {/* Chat panel */}
       {open && (
         <section ref={panelRef} className="chat__panel" role="dialog" aria-label="InterNyay Assistant" onKeyDown={trapTab}>
-          {/* Title and the Clear / Minimize buttons */}
           <header className="chat__header">
             <div className="chat__title">
               <span className="chat__title-main">InterNyay Assistant</span>
               <span className="chat__title-sub">Ask about your cases, clients and hearings</span>
             </div>
             <div className="chat__header-actions">
-              {/* Settings: the voice language lives here */}
               <div className="chat__settings-wrap" ref={settingsRef}>
                 <button
                   type="button"
@@ -260,14 +225,12 @@ export default function ChatWidget() {
                   </div>
                 )}
               </div>
-              {/* New chat: closes this chat (it stays saved) and starts a fresh one. Disabled only on an empty chat screen (nothing to close); from the chats list it always works and just returns to a fresh chat */}
               <button type="button" className="chat__icon-btn" onClick={startNewChat}
                 disabled={view === 'chat' && messages.length === 0 && !loading} aria-label="Start a new chat" title="New chat">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </button>
-              {/* Previous chats */}
               <button type="button" className={`chat__icon-btn${view === 'history' ? ' chat__icon-btn--active' : ''}`}
                 onClick={() => setView(v => (v === 'history' ? 'chat' : 'history'))}
                 aria-label="Previous chats" aria-pressed={view === 'history'} title="Previous chats">
@@ -284,7 +247,6 @@ export default function ChatWidget() {
             </div>
           </header>
 
-          {/* Previous chats: tap one to open it, the bin deletes it */}
           {view === 'history' && (
             <div className="chat__body chat__history">
               <div className="chat__history-top">
@@ -321,10 +283,8 @@ export default function ChatWidget() {
             </div>
           )}
 
-          {/* Messages area */}
           {view === 'chat' && (
           <div className="chat__body" role="log" aria-live="polite" aria-relevant="additions">
-            {/* Welcome text with suggested questions, shown until the first message */}
             {messages.length === 0 && !historyLoading && (
               <div className="chat__welcome">
                 <p className="chat__welcome-title">How can I help?</p>
@@ -345,7 +305,6 @@ export default function ChatWidget() {
               </div>
             )}
 
-            {/* Conversation */}
             {messages.map((m, index) => (
               <ChatMessage
                 key={m.id}
@@ -368,7 +327,6 @@ export default function ChatWidget() {
               />
             ))}
 
-            {/* Shown when the AI model isn't configured on the server */}
             {enabled === false && (
               <div className="chat__notice">
                 The assistant isn't available right now. Please try again later or contact us.
@@ -381,14 +339,12 @@ export default function ChatWidget() {
 
           {view === 'chat' && (
           <>
-          {/* Voice status (shown only while there is something to say; the language is in Settings) */}
           {voiceStatus && (
             <div className="chat__voicebar" aria-live="polite">
               <span className={`chat__voicebar-status${voice.error ? ' chat__voicebar-status--error' : ''}`}>{voiceStatus}</span>
             </div>
           )}
 
-          {/* Input box and send button */}
           <footer className="chat__footer">
             <button
               type="button"

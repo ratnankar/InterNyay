@@ -1,17 +1,3 @@
-/* ==========================================================================
-   Colour blending. Loaded last.
-
-   A CSS gradient cannot be animated: when a button or tab goes from one gradient to another (hover), or from a flat
-   or empty background to a gradient (a tab or menu item becoming active), the browser does not blend the two, it
-   swaps them in one frame. That was the "colours not blended" jump on every gold button, tab, filter pill, sidebar
-   item and the selected calendar day.
-
-   Fix: the gradient stops are registered colour variables (@property) and the variables are transitioned, so the
-   browser blends every stop smoothly. Inactive items carry the same gradient with fully transparent gold stops
-   (same hue, alpha 0), so a fade-in goes through gold, never through grey or white.
-   Browsers without @property support simply keep the old instant swap.
-   ========================================================================== */
-
 @property --gd-top { syntax: '<color>'; inherits: false; initial-value: rgba(236, 210, 129, 0); }
 @property --gd-mid { syntax: '<color>'; inherits: false; initial-value: rgba(216, 184, 86, 0); }
 @property --gd-bot { syntax: '<color>'; inherits: false; initial-value: rgba(191, 154, 58, 0); }
@@ -22,8 +8,6 @@
   --gd-fade: 0.2s;
   --gd-blend: --gd-top var(--gd-fade) ease, --gd-mid var(--gd-fade) ease, --gd-bot var(--gd-fade) ease;
 }
-
-/* ---------- 1. Gold buttons: normal -> hover ---------- */
 .btn-gold, .auth-btn, .calc-submit-btn, .pricing-card__cta, .auth-btn--admin, .lx .lp-btn--gold,
 .auth-btn:not(.auth-btn--admin) {
   --gd-top: #ecd281; --gd-mid: #d8b856; --gd-bot: #bf9a3a;
@@ -44,9 +28,6 @@
   transition: --gd-top var(--gd-fade) ease, --gd-mid var(--gd-fade) ease, --gd-bot var(--gd-fade) ease,
               filter .15s, color .15s, border-color .15s, transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s;
 }
-
-/* ---------- 2. Items that turn gold when active (tabs, sidebar, filter pills, to do list, calendar day) ----------
-   Every one carries an invisible gold gradient while inactive; the active state only raises the stops. */
 .nav-item, .nav-item:hover,
 .admin__tab, .admin__tab:hover, .admin__subtab, .admin__subtab:hover, .auth-tab, .auth-tab:hover,
 .todo-sidebar__item, .todo-sidebar__item:hover,
@@ -68,8 +49,6 @@
 .todo-sidebar__item { transition: background-color 0.15s ease, color 0.15s ease, var(--gd-blend); }
 .page-header .case-filter-btn { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, var(--gd-blend); }
 .cal-day         { transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--ease-out, ease-out), var(--gd-blend); }
-
-/* ---------- 3. Sidebar "Log out": the red wash fades in instead of appearing ---------- */
 .nav-item.nav-item--danger, .nav-item.nav-item--danger:hover {
   background-image: linear-gradient(90deg, var(--nd-a), var(--nd-b));
 }
@@ -84,26 +63,13 @@
   .nav-item, .admin__tab, .admin__subtab, .auth-tab, .todo-sidebar__item,
   .page-header .case-filter-btn, .cal-day { transition-duration: 0.01s; }
 }
-
-/* ---------- Sidebar user block and its menu ----------
-   The user block had a faint white-to-transparent sheen with a hard right and bottom edge, and the open menu had no
-   background of its own (only a dark shadow), so a pale rectangle with dark outlines showed against the navy sidebar.
-   The sheen is removed so the block takes the sidebar's own gradient, and the menu is a solid navy panel (a step lighter
-   than the sidebar, with a hairline edge and a soft shadow) so it blends in as one surface. */
 .sidebar__user { background: none; }
 .sidebar__user-menu {
   background: #10234a;
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 0.25rem;
   box-sizing: border-box;
-  box-shadow: 0 0.875rem 1.75rem -0.75rem rgba(2, 8, 20, 0.6);
 }
-
-/* ---------- Account row and its pop-up as one matching pair ----------
-   The pop-up reaches 0.5rem past the user block on each side (room for "Add another account"), but the row's hover and
-   resting background stopped at the block, so the row looked narrower than the pop-up above it. The row now takes the
-   same width (its content stays where it was, the extra width is padding) and both share one radius, one navy tone
-   taken from the sidebar's own gradient, and the app's gold hairline and gold hover tint, instead of a flat blue panel. */
 .sidebar__user-row.sidebar__user-row--btn {
   width: calc(100% + 1rem);
   margin: 0 -0.5rem;
@@ -124,8 +90,6 @@
 }
 
 .sidebar__user-menu {
-  /* Frosted glass: the panel fades from nearly solid at the bottom (next to the account row) to see-through at the top,
-     and what is behind it is blurred so the menu text stays readable */
   background: linear-gradient(0deg, rgba(14, 34, 70, 0.72) 0%, rgba(11, 26, 53, 0.22) 100%);
   -webkit-backdrop-filter: blur(0.625rem) saturate(1.3);
   backdrop-filter: blur(0.625rem) saturate(1.3);
@@ -137,8 +101,6 @@
 .sidebar__user-menu-item:hover { background: rgba(201, 168, 76, 0.12); }
 .sidebar__user-menu-item.is-active:hover { background: var(--color-gold); }
 .sidebar__user-menu-sep { background: rgba(201, 168, 76, 0.22); }
-
-/* ---------- Sign Out button: same width, radius and padding as the account row above it ---------- */
 .sidebar__user .nav-item.nav-item--danger {
   width: calc(100% + 1rem);
   margin: 0.375rem -0.5rem 0;
@@ -147,11 +109,6 @@
   border-radius: 0.75rem;
   min-height: 0;
 }
-
-/* ---------- Sidebar: the item you leave switches off at once ----------
-   A transition uses the settings of the state it moves to. Giving the inactive items no gold fade means the old
-   active item drops its gold straight away, while the new one still fades in. Before, the old item stayed as a dim
-   grey-brown box for a moment (worse when the page was busy loading), which looked like a glitch. */
 .nav-item:not(.active):not(.nav-item--danger) {
   transition: color 0.12s, transform 0.2s var(--ease-out, ease), background-color 0.12s;
 }

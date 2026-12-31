@@ -5,6 +5,8 @@ import SearchInput from '../components/common/SearchInput'
 import SeeMore from '../components/common/SeeMore'
 import useSeeMore from '../hooks/useSeeMore'
 import { confirmDialog } from '../utils/confirmDialog'
+import { formatDay } from '../utils/dateUtils'
+import { plural } from '../utils/text'
 
 const TABS = [
   { id: 'advocates',  label: 'Advocates' },
@@ -14,8 +16,6 @@ const TABS = [
 
 const EMPTY_FORM = { name: '', email: '', phone: '', barNo: '', password: '' }
 
-// Corporate view for a corporate account on a corporate plan: create accounts for the hired advocates, allot cases to them in bulk from your MIS spreadsheets
-// and see who holds which case
 export default function CorporateHub() {
   const [tab, setTab] = useState('advocates')
   const [advocates, setAdvocates] = useState([])
@@ -57,7 +57,6 @@ export default function CorporateHub() {
   )
 }
 
-// Hired advocate accounts: create, deactivate / activate, reset the password
 function AdvocatesTab({ advocates, loaded, reload }) {
   const [form, setForm] = useState(EMPTY_FORM)
   const [busy, setBusy] = useState(false)
@@ -146,7 +145,6 @@ function AdvocatesTab({ advocates, loaded, reload }) {
   )
 }
 
-// Upload the MIS spreadsheets (.xlsx) and give every case found in them to one advocate in one go
 function AllotTab({ advocates, onDone }) {
   const active = advocates.filter(a => a.active)
   const [advocateId, setAdvocateId] = useState('')
@@ -176,8 +174,6 @@ function AllotTab({ advocates, onDone }) {
       setError(e.message || 'Could not allot the cases')
     } finally { setBusy(false) }
   }
-
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
   return (
     <div className="card corp-card">
@@ -268,7 +264,6 @@ function AllotTab({ advocates, onDone }) {
   )
 }
 
-// Every allotted case: who holds it, the sheet it came from, whether the advocate has added it, move or take it back
 function AllotmentsTab({ advocates }) {
   const [rows, setRows] = useState([])
   const [loaded, setLoaded] = useState(false)
@@ -285,7 +280,6 @@ function AllotmentsTab({ advocates }) {
       .catch(e => setError(e.message || 'Could not load the allotments'))
       .finally(() => setLoaded(true))
   }, [advocateId, search])
-  // The search waits a moment after typing stops
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
 
   const { visible, remaining, showMore } = useSeeMore(rows, `${advocateId}|${search}`, 30)
@@ -329,7 +323,7 @@ function AllotmentsTab({ advocates }) {
             <div className="corp-row__main">
               <strong>{r.cnrNo}</strong><br />
               <span className="corp-muted">{[r.ccNo && `CC ${r.ccNo}`, r.courtName, r.accused].filter(Boolean).join(' • ') || `Allotted ${r.allottedOn}`}</span>
-              {r.nextDate && <><br /><span className="corp-muted">Next hearing {r.nextDate}</span></>}
+              {r.nextDate && <><br /><span className="corp-muted">Next hearing {formatDay(r.nextDate)}</span></>}
             </div>
             <div>
               <Dropdown className="form-input" aria-label={`Advocate for ${r.cnrNo}`} value={r.advocateId} onChange={e => move(r, e.target.value)}>

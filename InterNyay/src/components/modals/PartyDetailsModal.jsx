@@ -5,29 +5,22 @@ import { indianPhoneError } from '../../utils/validators'
 import Req from '../common/Req'
 
 import Icon from '../common/Icon'
-// Popup to add or edit the details of one party: an opposite party, or a non-client on our side.
-// title is the heading, partyLabel the side or role shown under it, note an optional hint above the fields
 export default function PartyDetailsModal({ title = 'Opposite Party Details', partyLabel, note, initial, onSave, onClose }) {
-  // Form values, started from the existing party when editing
   const [values, setValues] = useState({
     name:       initial?.name       || '',
     fatherName: initial?.fatherName || '',
     address:    initial?.address    || '',
     phone:      initial?.phone      || '',
   })
-  // Validation message shown in the form
   const [error, setError] = useState('')
 
-  // Closes the modal when the backdrop is clicked
   const overlayHandlers = useOverlayClose(onClose, { backdrop: false })
 
-  // Returns an input handler for one field and clears the error
   const set = key => e => {
     setValues(v => ({ ...v, [key]: e.target.value }))
     setError('')
   }
 
-  // Name is required and the phone must be a valid Indian number; trim everything before handing it back
   function save() {
     if (!values.name.trim()) {
       setError(`Enter the name of the ${partyLabel || 'party'}`)
@@ -48,7 +41,6 @@ export default function PartyDetailsModal({ title = 'Opposite Party Details', pa
     })
   }
 
-  // Rendered on document.body so it sits above the Add Case popup instead of inside its scrolling box
   return createPortal(
     <div className="overlay overlay--stacked" {...overlayHandlers}>
       <div className="modal modal--md" onClick={e => e.stopPropagation()}>

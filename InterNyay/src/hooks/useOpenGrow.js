@@ -2,9 +2,6 @@ import { useLayoutEffect, useRef } from 'react'
 
 const DURATION = 420
 
-// Makes a folder card grow open smoothly instead of jumping to its full height.
-// Put the returned ref on the card; its first child must be the title bar that stays visible while closed.
-// A card that is already open when the page is drawn does not move. Closing stays immediate.
 export default function useOpenGrow(isOpen) {
   const ref = useRef(null)
   const wasOpen = useRef(isOpen)
@@ -17,7 +14,7 @@ export default function useOpenGrow(isOpen) {
 
     const full = el.offsetHeight
     const closed = el.firstElementChild?.offsetHeight ?? 0
-    el.style.overflow = 'hidden'   // nothing may show below the growing edge
+    el.style.overflow = 'hidden'
     const motion = el.animate(
       [{ height: `${closed}px` }, { height: `${full}px` }],
       { duration: DURATION, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }

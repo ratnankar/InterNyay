@@ -6,7 +6,6 @@ import { useCourts, caseCourtLabel } from '../../constants/courts'
 
 import Icon from '../common/Icon'
 import ModalPortal from '../../components/common/ModalPortal'
-// Popup with the invoice of a case's fees
 export default function InvoiceModal() {
   useCourts()
   const {
@@ -15,27 +14,19 @@ export default function InvoiceModal() {
     getCaseFeeSummary, toggleFeePaid,
   } = useApp()
 
-  // Closes the modal when the backdrop is clicked
   const overlayHandlers = useOverlayClose(close)
 
-  // Nothing to show when no invoice is open
   if (!invoiceCaseId) return null
 
-  // The case the invoice is for
   const c = cases.find(x => x.id === invoiceCaseId)
 
   if (!c) return null
 
-  // Client linked to the case
   const client = clients.find(cl => Number(cl.id) === Number(c.clientId))
-  // Fee totals and payments for this case
   const feeSummary = getCaseFeeSummary(c)
-  // Invoice number built from the case id, e.g. INV-0012
   const invoiceNo = `INV-${String(c.id).padStart(4, '0')}`
-  // Invoice date as YYYY-MM-DD
   const today = new Date().toISOString().slice(0, 10)
 
-  // Close the invoice
   function close() {
     setInvoiceCaseId(null)
   }

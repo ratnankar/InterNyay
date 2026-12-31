@@ -1,29 +1,17 @@
-/* Alignment pass. Loaded last so it settles clashes between the older phone files.
-   Found by reading every stylesheet for phone-width conflicts. Everything is inside phone media queries, desktop is unchanged.
-
-   1. Side margin: hierarchy.css sets the page side space to 0.625rem on phones, but the scrolling filter bars (responsive/small-screen.css, responsive/touch.css)
-      still bled out by 0.875rem / 0.75rem, so they were cut off at the screen edge and sat out of line with the cards. One variable now drives both.
-   2. Rows of buttons or labels that cannot wrap (admin toolbar, row actions, panel headers) now wrap onto the next line instead of being clipped. */
-
 @media (max-width: 860px) {
   :root { --page-gutter: max(0.625rem, env(safe-area-inset-left, 0px)); }
-
-  /* Scrolling filter bars: bleed out by exactly the page gutter, so the first pill lines up with the cards and the last can scroll to the edge */
   .app-main :not(.page-header) > .case-filters {
     margin-left: calc(-1 * var(--page-gutter));
     margin-right: calc(-1 * var(--page-gutter));
     padding-left: var(--page-gutter);
     padding-right: var(--page-gutter);
   }
-
-  /* Children of flex/grid rows may shrink below their content, so long names wrap instead of pushing the row wider than the screen (icon buttons keep their tap size) */
   .app-main :is(.admin__header, .calendar__header, .client-card__header, .exp-card__head, .qa-row, .qa-row__left,
                 .todo-item, .notif-row, .notif-card, .contact-history__top, .hearings-panel__header,
                 .notifications-panel__header, .form-template-card__header) > :not(.btn-icon) { min-width: 0; }
 }
 
 @media (max-width: 640px) {
-  /* Admin: header, toolbar and row actions wrap rather than run off the right edge */
   .admin__header,
   .admin__toolbar,
   .admin__actions,
@@ -34,25 +22,13 @@
   .options-admin__add,
   .court-history-editor__buttons,
   .loginlog__pager { flex-wrap: wrap; }
-
-  /* Row actions in a stacked admin card: left-aligned under the labels, not squeezed to the right */
   .admin__actions { justify-content: flex-start; white-space: normal; row-gap: 0.5rem; }
-
-  /* The "Saved / Unsaved changes" note (and other counts) sit on their own line, left-aligned, instead of floating at the far right */
   .admin__toolbar > .admin__count { margin-left: 0; flex: 1 1 100%; }
-
-  /* Search / name boxes in toolbars use the full width */
   .admin__toolbar .form-input { max-width: none; flex: 1 1 100%; width: 100%; }
   .admin__toolbar > .date-clear { flex: 1 1 100%; max-width: none; width: 100%; }
-
-  /* Title row with actions: the actions drop below the title and line up with its left edge */
   .todo-main__category-bar > :last-child,
   .form-template-card__header > :last-child { margin-left: 0; }
 }
-
-/* Phones and tablets: court and filter chips are full pills like on desktop. The district (sub) chips under the court
-   chips are not pills on desktop, they have the small rounded corners (0.5rem), so they keep that here too.
-   unified.css gave them a 0.5625rem radius at this width through a high-specificity selector, so these repeat that selector. */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
   :is(.admin, .app-main, .modal, .drawer) :is(button, a):is(.qa-filter-btn, .case-filter-btn):not(.qa-filter-btn--sub, [data-compact] > *) {
     border-radius: var(--ctl-radius-pill, 62.44rem);
@@ -61,10 +37,6 @@
     border-radius: 0.5rem;
   }
 }
-
-
-/* Phones: Account card (Deactivate / Delete). Text on top using the full width, button underneath at full width,
-   so the buttons line up with each other and with the card edges instead of floating at the left. */
 @media (max-width: 640px) {
   .account-action {
     flex-direction: column;
@@ -75,155 +47,80 @@
   .account-action__text { max-width: none; }
   .account-action .btn-outline { width: 100%; }
 }
-
-/* ==========================================================================
-   Admin console, phones only (40rem and narrower). Desktop is not touched.
-   Found by rendering the admin pages at 22.5rem and 24.38rem:
-   1. Dropdown Options chips: responsive/small-screen-extra.css forces 2.5rem height and width on every .options-admin__list, which beat admin.css.
-   2. Stacked table cards: a second frame around each card, uneven button gaps, notes beside the value instead of under it,
-      and the "open" arrow on its own left-aligned row.
-   3. Toolbars: the search box was full width but the filter and the main button were not.
-   4. Count cards: the label and number were centred, so neighbouring cards did not line up.
-   ========================================================================== */
 @media (max-width: 640px) {
-
-  /* 1. Dropdown Options chips: tighter gaps (the pill size itself is in the size scale block at the end of this file) */
   .options-admin__lists { gap: 0.375rem; margin: 0.5rem 0 0.625rem; }
-
-  /* 2. Stacked table cards (one card per row) */
-  /* The table wrapper keeps its frame only on wide screens; the cards carry their own border */
   .admin__table-wrap:has(> table.is-stackable) {
     overflow: visible; background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0;
   }
-
-  /* A second line under a value (associates count, field count, hint) sits under it, right-aligned, instead of beside it */
   .admin__table.is-stackable td { flex-wrap: wrap; row-gap: 0.125rem; }
   .admin__table.is-stackable td > :is(.u-faint-xs, .admin__hint) {
     flex: 1 1 100%; margin: 0; text-align: right; order: 2;
   }
   .admin__table.is-stackable td > .admin__pill--inline,
   .admin__table.is-stackable td > .u-ml-8 { margin-left: 0; }
-
-  /* Row buttons: one even row across the card, same gap everywhere */
   .admin__table.is-stackable td.admin__actions {
     justify-content: stretch; gap: 0.5rem; padding-top: 0.75rem !important; padding-bottom: 0.75rem !important;
   }
   .admin__table.is-stackable td.admin__actions > * { margin: 0; flex: 1 1 auto; min-width: 0; justify-content: center; }
   .admin__table.is-stackable td.admin__actions::before { content: none; }
-
-  /* Order cell (grip and arrows): label on the left, the controls together on the right */
   .admin__table.is-stackable td.u-nowrap { justify-content: flex-end; gap: 0.5rem; }
   .admin__table.is-stackable td.u-nowrap::before { margin-right: auto; }
   .admin__table.is-stackable td.u-nowrap > .u-ml-4 { margin-left: 0; }
-
-  /* The arrow that opens a row: one slim line at the right edge of the card */
   .admin__table.is-stackable td.admin__open-col {
     width: auto; min-height: 0; justify-content: flex-end; text-align: right;
     padding: 0.5rem 0 0.25rem !important;
   }
-
-  /* 3. Toolbars: every field and the main button use the full width, the count sits on its own line underneath */
   .admin__toolbar .dropdown { flex: 1 1 100%; max-width: none; width: 100%; }
   .admin__toolbar > :is(button.btn-gold, button.btn-outline, button.btn-danger) { flex: 1 1 auto; justify-content: center; }
   .courts-add .admin__toolbar .dropdown { flex: 1 1 100%; max-width: none; }
-
-  /* Courts add panel: its own rule (courts-add .admin__toolbar > .btn-gold) kept the button narrow */
   .courts-add .admin__toolbar > .btn-gold { flex: 1 1 100%; }
-
-  /* Case types under a relief: name on its own full-width line (grip at the right), the five icon buttons in an even row below,
-     the same layout as the relief rows above them, instead of the grip dropping under a squeezed name */
   .options-admin__nested .options-admin__row { grid-template-columns: minmax(0, 1fr); row-gap: 0.5rem; }
   .options-admin__nested .options-admin__actions--compact { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.375rem; }
-
-  /* 4. Count cards: label on top, number at the bottom, so cards in one row line up */
   .admin__stats .stat-card { justify-content: space-between; }
-
-  /* Header: the Refresh button lines up with the left edge of the title */
   .admin__header-actions { justify-content: flex-start; }
 }
-
-/* ==========================================================================
-   One size scale for every phone control, so the same kind of control is the same size on every page.
-   Uses the same condition as unified.css (phones, small tablets and touch screens). Desktop is not touched.
-     Fields, search, dropdowns, page / dialog / toolbar buttons   2.125rem  0.8125rem text   (unified.css)
-     Pills: filters, option chips, fee-type toggle                2rem  0.8125rem text
-     Sub pills and sub tabs                                       30-32px  12-13px text
-     Buttons and toggles on a row or card                         1.875rem  0.75rem text   0.5625rem corners
-   responsive/touch.css, responsive/small-screen-extra.css and responsive/small-screen-extra.css gave these controls a flat 2.5rem that the scale never overrode.
-   ========================================================================== */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
-  /* Pills */
   .options-admin__list,
   .fee-type-btn {
     box-sizing: border-box; height: 2rem; min-height: 2rem; min-width: 0; padding: 0 0.875rem;
-    font-size: 0.8125rem; line-height: 1.2; display: inline-flex; align-items: center; justify-content: center;
+    font-size: var(--fs-sm); line-height: 1.2; display: inline-flex; align-items: center; justify-content: center;
   }
-
-  /* Sub filter pills sit one level below the main filter pills */
   :is(.admin, .app-main, .modal, .drawer) :is(button, a).qa-filter-btn--sub:not([data-compact] > *) {
-    height: 1.875rem; min-height: 1.875rem; padding: 0 0.75rem; font-size: 0.75rem;
+    height: 1.875rem; min-height: 1.875rem; padding: 0 0.75rem; font-size: var(--fs-xs);
   }
-
-  /* Row and card buttons */
   .courts-btn, .courts-row__action, .notif-row__pdf-btn, .wa-days-toggle__btn {
-    box-sizing: border-box; height: 1.875rem; min-height: 1.875rem; padding: 0 0.75rem; font-size: 0.75rem; line-height: 1.2;
+    box-sizing: border-box; height: 1.875rem; min-height: 1.875rem; padding: 0 0.75rem; font-size: var(--fs-xs); line-height: 1.2;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .courts-btn, .courts-row__action, .notif-row__pdf-btn { border-radius: 0.5625rem; }
-
-  /* Plans tick boxes ("Free", "Coming soon") sit in the same grid row as fields, so they take the field size */
-  .plans-admin__free, .plans-admin__grid .plans-admin__free, .plans-admin__confirm .form-input { box-sizing: border-box; height: 2.125rem; min-height: 2.125rem; font-size: 0.8125rem; }
-
-  /* Paid / Unpaid chips: the finger area is still enlarged by their ::after in responsive/touch.css */
+  .plans-admin__free, .plans-admin__grid .plans-admin__free, .plans-admin__confirm .form-input { box-sizing: border-box; height: 2.125rem; min-height: 2.125rem; font-size: var(--fs-sm); }
   .paid-status-btn, .fee-status-btn { min-height: 1.875rem; }
 }
-
-/* ==========================================================================
-   Admin > Plans and Fee Calculator, phones only (40rem and narrower)
-   ========================================================================== */
 @media (max-width: 640px) {
-  /* Plans: the Add plan button and each card's buttons use the full width, like the other admin toolbars */
   .plans-layout__side { justify-content: stretch; }
   .plans-layout__side .plans-layout__add { width: 100%; }
   .plans-admin__actions { justify-content: stretch; }
   .plans-admin__actions > * { flex: 1 1 auto; justify-content: center; }
-
-  /* Plans: the "Remove plan?" confirmation drops under the title and fills the card instead of floating right */
   .plans-admin__confirm { flex: 1 1 100%; margin-left: 0; justify-content: flex-start; }
   .plans-admin__confirm > span { flex: 1 1 100%; }
   .plans-admin__confirm .dropdown { flex: 1 1 100%; min-width: 0; max-width: none; }
   .plans-admin__confirm > button { flex: 1 1 0; justify-content: center; }
-
-  /* Fee Calculator: the quick-check value box uses the full width; "Maximum fee" has its label left and its box right */
   .admin__toolbar > .form-input.u-w-160 { width: 100% !important; }
   .admin__toolbar > label.admin__count { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
   .admin__toolbar > label.admin__count > .form-input { margin-left: 0; }
 }
-
-/* ==========================================================================
-   Login activity (admin list and the per-account Login log popup), phones.
-   The table is shown as one card per sign-in; the summary, the filter row,
-   the card values and the pager are lined up to the card edges.
-   ========================================================================== */
 @media (max-width: 640px) {
-  /* The popup uses the whole width instead of leaving a gap on one side */
   .modal.modal--loglist { width: 100%; max-width: 100%; box-sizing: border-box; padding-left: 0.875rem; padding-right: 0.875rem; }
-
-  /* 24-hour summary: two even cards */
   .loginlog__summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .loginlog__summary > span {
     display: flex; align-items: baseline; gap: 0.375rem; padding: 0.625rem 0.75rem;
     background: var(--color-surface-2); border-radius: 0.625rem;
   }
-
-  /* Filter row: the event filter takes the free width, Refresh sits beside it, the count is underneath */
   .loginlog__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
   .loginlog__toolbar > .dropdown { flex: 1 1 0; min-width: 0; width: auto; }
   .loginlog__toolbar > button { flex: 0 0 auto; }
   .loginlog__toolbar > .admin__count { flex: 1 1 100%; margin: 0; }
   .loginlog__toolbar > :is(.search, [class*="search"]):not(.dropdown) { flex: 1 1 100%; }
-
-  /* Cards: heading on the left, value on the right, long values (email, IP, browser, reason) wrap inside the card */
   .loginlog__table td { min-width: 0 !important; }
   .loginlog__table td::before { flex: 0 0 34%; max-width: 34%; }
   .loginlog__table td > * { min-width: 0; }
@@ -235,14 +132,6 @@
   .loginlog__pager > span { flex: 1 1 auto; text-align: center; }
   .loginlog__note { text-align: left; }
 }
-
-/* ==========================================================================
-   Admin tables on tablets and narrow windows (40.06rem to 68.75rem).
-   Above 40rem the tables are not stacked into cards, so they scroll sideways. Cells used to wrap word by word
-   ("18 / Oct / 2026, / 3:26 / pm", names on three lines, the last column cut off). Now every cell stays on one line,
-   the table keeps a width that fits its columns, and the wrapper scrolls sideways with a smooth touch scroll.
-   Long free text (login Details, notes, hints) may still wrap inside its own column.
-   ========================================================================== */
 @media (min-width: 641px) and (max-width: 1100px) {
   .admin__table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .admin__table { width: 100%; min-width: max-content; }
@@ -250,15 +139,9 @@
   .admin__table td { white-space: nowrap; vertical-align: middle; }
   .admin__table td > .admin__hint,
   .admin__table td > .u-faint-xs { white-space: normal; }
-
-  /* Login activity: the free-text Details column wraps in a fixed width; the others stay on one line */
   .loginlog__table td:last-child,
   .loginlog__table th:last-child { white-space: normal; min-width: 11.25rem; max-width: 17.5rem; }
-
-  /* Pills never break into two lines */
   .admin__pill { white-space: nowrap; display: inline-block; }
-
-  /* Toolbar: search grows, filter and buttons keep their size, the count drops to its own line when short of space */
   .admin__toolbar { flex-wrap: wrap; align-items: center; row-gap: 0.625rem; }
   .admin__toolbar > .admin__count { flex: 0 0 auto; }
 }

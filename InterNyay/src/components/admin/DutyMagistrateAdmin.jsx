@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
-import { formatIsoDate, parseDateList, serializeDateList, validityError } from '../../utils/rosterUtils'
+import { parseDateList, serializeDateList, validityError } from '../../utils/rosterUtils'
 import useOverlayClose from '../../hooks/useOverlayClose'
-import { formatDate } from '../../utils/dateUtils'
+import { formatDate, formatDay } from '../../utils/dateUtils'
 import ArchiveTree from '../common/ArchiveTree'
 import SeeMoreList from '../common/SeeMoreList'
 import DateChips from '../common/DateChips'
@@ -22,7 +22,6 @@ import useSessionState from '../../hooks/useSessionState'
 
 const issuedDate = row => row.issuedOn
 
-// Blank form for a new duty magistrate entry
 function emptyForm() {
   return {
     issuedOn: formatDate(new Date()),
@@ -35,7 +34,6 @@ function emptyForm() {
   }
 }
 
-// Checks the form: a judge is selected, no date is both a working day and a holiday, and the validity dates are right
 function validate(form) {
   const errors = {}
 
@@ -44,7 +42,7 @@ function validate(form) {
   const working = new Set(form.workingDays.filter(Boolean))
   const clash = [...new Set(form.holidays.filter(d => working.has(d)))]
   if (clash.length > 0) {
-    errors.holidays = `${clash.map(formatIsoDate).join(', ')} ${clash.length === 1 ? 'is' : 'are'} also picked as a working day`
+    errors.holidays = `${clash.map(formatDay).join(', ')} ${clash.length === 1 ? 'is' : 'are'} also picked as a working day`
   }
 
   if (!form.issuedOn) errors.issuedOn = 'Enter the date this roster came'
@@ -55,24 +53,19 @@ function validate(form) {
   return errors
 }
 
-// Admin screen to manage duty magistrate entries: list, search, add, edit and delete
 export default function DutyMagistrateAdmin() {
   const { addToast } = useApp()
 
-  // Entries, loading flag and search text
   const [rows,    setRows]    = useState([])
   const [loading, setLoading] = useState(false)
   const [search,  setSearch]  = useSessionState('admin_duty_search', '')
-  // Entry being edited (null when closed), its validation errors and the saving flag
   const [editing, setEditing] = useState(null)
   const [errors,  setErrors]  = useState({})
   const [saving,  setSaving]  = useState(false)
 
-  // Closes the editor, also when the backdrop is clicked
   const closeEditor = useCallback(() => setEditing(null), [])
   const overlayHandlers = useOverlayClose(closeEditor, { backdrop: false })
 
-  // Fetches the duty magistrate entries
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -87,7 +80,6 @@ export default function DutyMagistrateAdmin() {
 
   useEffect(() => { load() }, [load])
 
-  // Rows matching the search in judge, designation, court room, court or district
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rows
@@ -99,7 +91,6 @@ export default function DutyMagistrateAdmin() {
     )
   }, [rows, search])
 
-  // Opens the editor with a blank form or the selected entry's values
   function startEdit(row) {
     const form = emptyForm()
 
@@ -129,7 +120,6 @@ export default function DutyMagistrateAdmin() {
     setEditing({ id: row?.id ?? null, isNew: !row, form })
   }
 
-  // Updates form fields and clears the errors for them
   function patchForm(patch, clearKeys = Object.keys(patch)) {
     setEditing(s => ({ ...s, form: { ...s.form, ...patch } }))
     setErrors(errs => {
@@ -139,7 +129,6 @@ export default function DutyMagistrateAdmin() {
     })
   }
 
-  // Validates, then sends the entry as form data to create or update it
   async function save() {
     if (!editing) return
 
@@ -175,7 +164,6 @@ export default function DutyMagistrateAdmin() {
     }
   }
 
-  // Deletes an entry after confirmation
   async function remove(row) {
     if (!await confirmDialog(`Delete the duty magistrate entry for "${row.judgeName}"?`)) return
     try {
@@ -193,7 +181,6 @@ export default function DutyMagistrateAdmin() {
     <>
       <DistrictPdfManager section="DUTY_MAGISTRATE" />
 
-      {/* Search box, add button and entry count */}
       <div className="admin__toolbar">
         <SearchInput placeholder="Search…" value={search} onChange={setSearch} />
         <button type="button" className="btn-gold" onClick={() => startEdit(null)}>+ Add entry</button>
@@ -226,7 +213,7 @@ export default function DutyMagistrateAdmin() {
                 <tbody>
                   {shown.map(r => (
                     <tr key={r.id}>
-                      <td>{r.issuedOn ? formatIsoDate(r.issuedOn) : '—'}</td>
+                      <td>{r.issuedOn ? formatDay(r.issuedOn) : '—'}</td>
                       <td>{r.district === r.court ? r.court : `${r.district} · ${r.court}`}</td>
                       <td>{r.courtRoomNo || '—'}</td>
                       <td>
@@ -257,7 +244,6 @@ export default function DutyMagistrateAdmin() {
         />
       )}
 
-      {/* Add / edit dialog */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...overlayHandlers}>
@@ -284,7 +270,7 @@ export default function DutyMagistrateAdmin() {
                   <label className="form-label">Date this roster came *</label>
                   <ClearableDateInput aria-label="Date this roster came"
                     className={`form-input${errors.issuedOn ? ' form-input--error' : ''}`}
-                    
+
                     value={form.issuedOn}
                     onChange={e => patchForm({ issuedOn: e.target.value })}
                   />
@@ -298,7 +284,6 @@ export default function DutyMagistrateAdmin() {
                   onChange={patch => patchForm(patch, ['validity'])}
                 />
 
-                {/* Working days list; the next one is the holidays list */}
                 <DateListField
                   label="Working days"
                   addLabel="Add one more working day"

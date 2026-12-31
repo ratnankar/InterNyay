@@ -7,9 +7,7 @@ import Dropdown from '../common/Dropdown'
 import Icon from '../common/Icon'
 import ModalPortal from '../../components/common/ModalPortal'
 import UploadNameField from '../common/UploadNameField'
-// Popup to upload a document to a case
 export default function UploadDocModal() {
-  // Upload state and handler come from AppContext
   const {
     uploadDocCaseId, setUploadDocCaseId,
     docName, setDocName,
@@ -17,24 +15,19 @@ export default function UploadDocModal() {
     fileRef, handleUploadDoc,
   } = useApp()
 
-  // Real name of the file that was chosen (the document name below can be changed)
   const [pickedFile, setPickedFile] = useState('')
   useEffect(() => { if (!uploadDocCaseId) setPickedFile('') }, [uploadDocCaseId])
 
-  // Closes the modal when the backdrop is clicked
   const overlayHandlers = useOverlayClose(close)
 
-  // Nothing to show unless an upload was opened for a case
   if (!uploadDocCaseId) return null
 
-  // Close and clear the form
   function close() {
     setUploadDocCaseId(null)
     setDocName('')
     setDocType('')
   }
 
-  // Needs a file, a name and a type
   const canUpload =
     !!pickedFile &&
     !!docName.trim() &&

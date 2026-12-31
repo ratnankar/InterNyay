@@ -9,14 +9,12 @@ import calendarLogo from '../assets/apps/calendar.png'
 import scanLogo from '../assets/apps/scan.png'
 import { getErrorMessage } from '../utils/errorMessages'
 
-// Short list under the hero buttons
 const HERO_CHECKS = [
   'Built for Delhi District Courts, Delhi High Court and Supreme Court',
   'Associates covered by your plan',
   'Sign up with email or Google',
 ]
 
-// Four things InterNyay does that an advocate notices first, shown in the strip under the hero
 const STRIP = [
   { icon: 'folder', title: 'Cases linked to eCourts',  text: 'Status, dates and orders read from eCourts' },
   { icon: 'court',  title: 'Cause list numbers',       text: 'Fetched automatically for tomorrow\'s hearings' },
@@ -24,7 +22,6 @@ const STRIP = [
   { icon: 'search', title: 'AI assistant',             text: 'Ask questions about your own records' },
 ]
 
-// Points listed next to the cause list spotlight
 const CAUSE_LIST_POINTS = [
   'Fetched automatically for tomorrow\'s hearings',
   'Court number, judge and cause list number on every hearing card',
@@ -32,7 +29,6 @@ const CAUSE_LIST_POINTS = [
   'Works for cases linked to eCourts with a CNR number',
 ]
 
-// Smaller tools that do not get a full feature row
 const MORE = [
   { icon: 'user',    title: 'Clients',        text: 'Client records with their cases, documents and contact details, ready when the phone rings.' },
   { icon: 'bolt',    title: 'Quick access',   text: 'Judges list, successor courts, bail roster, duty magistrates, police directory and jurisdiction lookup a click away.' },
@@ -45,7 +41,6 @@ const MORE = [
   { icon: 'calendar', title: 'Attendance',    text: 'Mark who came in each day and see every associate’s month at a glance.' },
 ]
 
-// Trust section: practical safeguards the app really has
 const TRUST = [
   { icon: 'mail',  title: 'Verified sign-up',          text: 'A new email sign-up confirms its address with a 6-digit code before the account is created.' },
   { icon: 'lock',  title: 'Finances behind a PIN',     text: 'Fees and transactions open only after your 4-digit PIN. A forgotten PIN is reset with your password or Google.' },
@@ -53,7 +48,6 @@ const TRUST = [
   { icon: 'user',  title: 'Associates on your terms',  text: 'Associates sign up with your advocate code and work under your plan. Fees and transactions stay hidden from them.' },
 ]
 
-// Frequently asked questions (plain details elements, no script needed)
 const FAQS = [
   { q: 'Who is InterNyay for?',
     a: 'Advocates practising in the Delhi District Courts, the Delhi High Court and the Supreme Court, and the associates who work with them, from a solo practice to a chamber with several juniors. It is built around how these courts work: CNR numbers, cause lists, court numbers, court holidays and the Court Fees Act.' },
@@ -75,40 +69,30 @@ const FAQS = [
     a: 'Open My Plan inside the app to see what your plan includes. Free plans switch instantly; for any other plan you send a request, or use the contact form on this page.' },
 ]
 
-// Holidays for the sample calendar (November 2026 starts on a Sunday, so 1, 8, 15, 22 and 29 are Sundays)
-const CAL_HOLIDAYS = [9]           // High Court holiday (red in the app)
-const CAL_DISTRICT_HOLIDAYS = [16]  // District Court holiday (green in the app)
-const CAL_BOTH_HOLIDAYS = [23]      // Holiday at both District and High Court (half green, half red in the app)
-const CAL_NO_HEARING = [20]         // A day the advocate crossed out as a no-hearing day
-// Order in which the marked days light up in turn, one after another
+const CAL_HOLIDAYS = [9]
+const CAL_DISTRICT_HOLIDAYS = [16]
+const CAL_BOTH_HOLIDAYS = [23]
+const CAL_NO_HEARING = [20]
 const CAL_ORDER = [9, 16, 23, 20]
 const CAL_DAYS = Array.from({ length: 30 }, (_, i) => i + 1)
 
-// Basic email format check for the contact form
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// Smooth-scroll back to the top of the landing page (used by the logo)
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  // Back to the plain address (no #section)
-  try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search) } catch { /* keep the address */ }
+  try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search) } catch {}
 }
 
-// Smooth-scroll to the section with the given id, and put it in the address (/#pricing) so the link can be copied or shared.
-// The current history state is kept as it is, so the router's back/forward handling is not disturbed
 function scrollToId(id, updateAddress = true) {
   document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   if (updateAddress) {
-    try { window.history.replaceState(window.history.state, '', `#${id}`) } catch { /* the address stays as it is */ }
+    try { window.history.replaceState(window.history.state, '', `#${id}`) } catch {}
   }
 }
 
-// A real link to a section of this page. Copying it, opening it in a new tab or following it without JavaScript
-// all work (/#pricing); a plain click still scrolls smoothly
 function SectionLink({ id, onGo, children }) {
   const href = `${(import.meta.env.BASE_URL || '/').replace(/\/+$/, '')}/#${id}`
   function onClick(e) {
-    // Let the browser handle ctrl/cmd/shift/middle clicks (new tab or window)
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     onGo(id)
@@ -116,7 +100,6 @@ function SectionLink({ id, onGo, children }) {
   return <a href={href} onClick={onClick}>{children}</a>
 }
 
-// A number that counts up from zero the first time it scrolls into view (shows the final value at once when motion is reduced)
 function CountUp({ to, prefix = '', className }) {
   const ref = useRef(null)
   useEffect(() => {
@@ -144,7 +127,6 @@ function CountUp({ to, prefix = '', className }) {
   return <b ref={ref} className={className}>{prefix}{to.toLocaleString('en-IN')}</b>
 }
 
-// Check-mark list used next to every feature
 function Points({ items }) {
   return (
     <ul className="lx-points">
@@ -155,7 +137,6 @@ function Points({ items }) {
   )
 }
 
-// One mobile app with its store buttons, or a "coming soon" line while no link is set
 const APP_LOGOS = { calendar: calendarLogo, scan: scanLogo }
 
 function AppCard({ app }) {
@@ -165,7 +146,6 @@ function AppCard({ app }) {
     !playStore && apk && { href: apk, label: 'Download for Android (APK)' },
     appStore && { href: appStore, label: 'Download on the App Store' },
   ].filter(Boolean)
-  // Platforms that have no link yet
   const waiting = [!playStore && !apk && 'Android', !appStore && 'iPhone'].filter(Boolean)
   return (
     <article className="lx-app">
@@ -183,9 +163,7 @@ function AppCard({ app }) {
   )
 }
 
-// Public landing page: features, pricing, FAQ and a contact form (onSignIn and onRegister come from the parent)
 export default function LandingPage({ onSignIn, onRegister }) {
-  // Plans from the public API, shown in the pricing section
   const [plans, setPlans] = useState([])
   const [plansLoaded, setPlansLoaded] = useState(false)
   useEffect(() => {
@@ -197,10 +175,8 @@ export default function LandingPage({ onSignIn, onRegister }) {
     const id = idle(() => { import('../components/auth/AuthPage') })
     return () => cancel(id)
   }, [])
-  // Phone menu open state and whether the page has scrolled (adds a line under the header)
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  // Gold reading-progress line under the header and the hero mock that tilts with the mouse
   const progressRef = useRef(null)
   const stageRef = useRef(null)
   useEffect(() => {
@@ -219,7 +195,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
       cancelAnimationFrame(frame)
     }
   }, [])
-  // Scroll reveal: sections and cards fade up the first time they enter the viewport
   useEffect(() => {
     const sel = '.lx-strip__item, .lx-spot__grid > *, .lx-head, .lx-row__text, .lx-row__mock, .lx-more__item, .lx-trust__item, .lx-faq__item, .lx-cta__inner, .lx-footer__grid > *'
     const els = Array.from(document.querySelectorAll(`.lx ${sel.split(', ').join(', .lx ')}`))
@@ -237,7 +212,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
     })
     return () => io.disconnect()
   }, [])
-  // Looping sample screens (.lx-live) only play while they are on screen, and start from the top each time they come into view
   useEffect(() => {
     const els = Array.from(document.querySelectorAll('.lx .lx-live'))
     if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('is-live')); return }
@@ -247,7 +221,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
     els.forEach(el => io.observe(el))
     return () => io.disconnect()
   }, [])
-  // Pricing cards rise in one after another once the plans have loaded
   useEffect(() => {
     if (!plans.length || !('IntersectionObserver' in window)) return
     const cards = Array.from(document.querySelectorAll('.lx .lx-pricing .pricing-card')).filter(el => !el.classList.contains('lx-popin'))
@@ -259,7 +232,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
     cards.forEach((el, i) => { el.style.setProperty('--lx-d', `${i * 90}ms`); el.classList.add('lx-await'); io.observe(el) })
     return () => io.disconnect()
   }, [plans])
-  // The hero sample record tilts a few degrees toward the pointer (mouse only, not when motion is reduced)
   function onHeroMove(e) {
     if (!stageRef.current || !window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return
     stageRef.current.style.setProperty('--mx', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3))
@@ -270,14 +242,12 @@ export default function LandingPage({ onSignIn, onRegister }) {
     stageRef.current?.style.setProperty('--my', '0')
   }
 
-  // Contact form values, submit status (idle, sending, done) and error message
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
 
-  // Validate the email and description, then send the contact request
   async function submit(e) {
     e.preventDefault()
     const clean = email.trim()
@@ -301,18 +271,15 @@ export default function LandingPage({ onSignIn, onRegister }) {
     }
   }
 
-  // Scroll to a section and close the phone menu
   function go(id) {
     setMenuOpen(false)
     scrollToId(id)
   }
 
-  // Opening the page at /#pricing (or editing the hash by hand) scrolls to that section.
-  // Delayed a moment so the router's own scroll-to-top has finished first
   useEffect(() => {
     function fromHash() {
       let id = window.location.hash.replace(/^#/, '')
-      try { id = decodeURIComponent(id) } catch { /* malformed hash: use it as it is */ }
+      try { id = decodeURIComponent(id) } catch {}
       if (id) setTimeout(() => scrollToId(id, false), 120)
     }
     fromHash()
@@ -324,7 +291,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
     <div className="lp lx">
       <ScrollToTopButton />
       <a className="lx-skip" href="#main">Skip to content</a>
-      {/* Top navigation: brand, section links, Sign in and Get started */}
       <header className={`lx-nav${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' is-menu' : ''}`}>
         <div className="lx-wrap lx-nav__row">
           <button type="button" className="lx-brand brand-link" onClick={scrollToTop} aria-label="InterNyay home">
@@ -348,7 +314,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </button>
           </div>
         </div>
-        {/* Phone menu */}
         <nav id="lx-menu" className={`lx-menu${menuOpen ? ' is-open' : ''}`} aria-label="Sections (menu)">
           <SectionLink id="features" onGo={go}>Features</SectionLink>
           <SectionLink id="apps" onGo={go}>Mobile apps</SectionLink>
@@ -360,7 +325,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
       </header>
 
       <main id="main">
-      {/* Hero: headline and sign-up buttons on the left, a sample case record on the right */}
       <section className="lx-hero lx-live" onMouseMove={onHeroMove} onMouseLeave={onHeroLeave}>
         <i className="lx-orb lx-orb--a" aria-hidden="true" />
         <i className="lx-orb lx-orb--b" aria-hidden="true" />
@@ -381,7 +345,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </ul>
           </div>
 
-          {/* Sample case record (sample data) */}
           <div className="lx-stage" ref={stageRef} aria-hidden="true">
             <div className="lx-case lx-mock">
               <div className="lx-case__head">
@@ -409,7 +372,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
               <Icon name="bell" />
               <span><strong>Client reminder set</strong>2 days before 12 Nov</span>
             </div>
-            {/* Notifications that pop in and out one after another */}
             <div className="lx-notif lx-notif--wa">
               <span className="lx-notif__dot"><Icon name="chat" /></span>
               <span><strong>WhatsApp reminder sent</strong>Rohit Verma · Verma v. Kapoor</span>
@@ -422,7 +384,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Strip: four things advocates notice first */}
       <section className="lx-strip" aria-label="Highlights">
         <div className="lx-wrap lx-strip__row">
           {STRIP.map(s => (
@@ -434,7 +395,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Spotlight: cause list numbers and judge leave on tomorrow's hearings */}
       <section className="lx-spot">
         <div className="lx-wrap lx-spot__grid">
           <div>
@@ -449,7 +409,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </ul>
           </div>
 
-          {/* Sample hearing cards (sample data) */}
           <div className="lx-hearings lx-mock lx-live" aria-hidden="true">
             <div className="lx-hearings__head">
               <strong>Tomorrow's hearings</strong>
@@ -486,7 +445,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Features: four rows with a sample screen each, then the smaller tools */}
       <section id="features" className="lx-section lx-features">
         <div className="lx-wrap">
           <div className="lx-head">
@@ -494,7 +452,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             <p>Every tool a chamber needs for the daily work, built around the Delhi District Courts, the Delhi High Court and the Supreme Court, and working together.</p>
           </div>
 
-          {/* Hearings and calendar */}
           <article className="lx-row">
             <div className="lx-row__text">
               <p className="lx-tag"><Icon name="calendar" />Hearings &amp; calendar</p>
@@ -536,7 +493,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </div>
           </article>
 
-          {/* Client updates over WhatsApp */}
           <article className="lx-row lx-row--flip">
             <div className="lx-row__text">
               <p className="lx-tag"><Icon name="chat" />Client updates</p>
@@ -573,7 +529,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </div>
           </article>
 
-          {/* Fees and billing */}
           <article className="lx-row">
             <div className="lx-row__text">
               <p className="lx-tag"><Icon name="money" />Fees &amp; transactions</p>
@@ -606,7 +561,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </div>
           </article>
 
-          {/* Documents, forms and calculator */}
           <article className="lx-row lx-row--flip">
             <div className="lx-row__text">
               <p className="lx-tag"><Icon name="file" />Documents &amp; forms</p>
@@ -636,7 +590,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </div>
           </article>
 
-          {/* Smaller tools */}
           <div className="lx-more">
             <h3>And the rest of the daily toolkit</h3>
             <div className="lx-more__grid">
@@ -652,7 +605,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Mobile apps: links come from constants/appLinks.js */}
       <section id="apps" className="lx-section lx-apps">
         <div className="lx-wrap">
           <div className="lx-head">
@@ -663,7 +615,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             {MOBILE_APPS.map(app => <AppCard key={app.id} app={app} />)}
           </div>
 
-          {/* Corporate accounts for firms */}
           <div className="lx-firms">
             <div>
               <h3>For firms that hire advocates</h3>
@@ -677,7 +628,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Trust: practical safeguards */}
       <section className="lx-section lx-trust">
         <div className="lx-wrap">
           <div className="lx-head">
@@ -696,7 +646,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Pricing: selecting a plan opens registration */}
       <section id="pricing" className="lx-section lx-pricing">
         <div className="lx-wrap">
           <div className="lx-head">
@@ -713,7 +662,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* FAQ */}
       <section id="faq" className="lx-section lx-faq">
         <div className="lx-wrap lx-faq__wrap">
           <div className="lx-head lx-head--left">
@@ -731,7 +679,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Closing call to action */}
       <section className="lx-cta lx-live">
         <i className="lx-orb lx-orb--c" aria-hidden="true" />
         <i className="lx-orb lx-orb--d" aria-hidden="true" />
@@ -745,7 +692,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
         </div>
       </section>
 
-      {/* Contact section: form, or a thank-you message once sent */}
       <section id="contact" className="lx-section lx-contact">
         <div className="lx-wrap lp-narrow">
           <div className="lx-head">
@@ -753,7 +699,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
             <p>Tell us how we can help. Your message goes to our team and we'll reply to your email.</p>
           </div>
 
-          {/* Thank-you message after sending, otherwise the form */}
           {status === 'done' ? (
             <div className="lp-thanks" role="status">
               <Icon name="check" />
@@ -786,7 +731,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
                   onChange={e => { setDescription(e.target.value); setError('') }} required
                 />
               </label>
-              {/* Validation or server error */}
               {error && <p className="lp-error" role="alert">{error}</p>}
               <button type="submit" className="lp-btn lp-btn--gold lp-btn--lg" disabled={status === 'sending'}>
                 {status === 'sending' ? 'Sending…' : 'Send message'}
@@ -799,7 +743,6 @@ export default function LandingPage({ onSignIn, onRegister }) {
 
       </main>
 
-      {/* Footer: brand line and link columns */}
       <footer className="lx-footer">
         <div className="lx-wrap lx-footer__grid">
           <div className="lx-footer__brand">

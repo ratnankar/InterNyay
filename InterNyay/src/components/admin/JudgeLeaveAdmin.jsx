@@ -17,13 +17,12 @@ import SearchInput from '../common/SearchInput'
 import ClearableDateInput from '../common/ClearableDateInput'
 import { nameSearchMatches } from '../../utils/judgeMatch'
 import usePersistedState from '../../hooks/usePersistedState'
+import { orEmpty } from '../../utils/text'
 
 const leaveStartDate = r => r.leaveFrom
 
-// Display label for each leave status
 const STATUS_LABEL = { CURRENT: 'On leave now', UPCOMING: 'Upcoming', PAST: 'Ended' }
 
-// Blank form for a manually added leave
 const emptyForm = () => ({
   court: getCourtNames()[0] || '',
   district: firstDistrict(getCourtNames()[0]),
@@ -33,39 +32,28 @@ const emptyForm = () => ({
   reason: '',
 })
 
-// Turns null or undefined into an empty string
-const orEmpty = v => (v == null ? '' : String(v))
-// Formats a date for display, or a dash when missing
 const fmt = d => (d ? formatDisplayDate(String(d).slice(0, 10)) : '—')
 
-// Admin screen for judges on leave: leave collected from court websites plus entries added by hand
 export default function JudgeLeaveAdmin() {
   const { courtNames } = useCourts()
   const { addToast } = useApp()
 
-  // Leave entries, loading flag, court filter and search text
   const [rows,      setRows]      = useState([])
   const [loading,   setLoading]   = useState(false)
-  // 'current' shows leave now and upcoming, 'archive' shows ended leave by year and month
   const [view,      setView]      = useSessionState('admin_judge_leave_view', 'current')
   const [court,     setCourt]     = usePersistedState('admin_leave_court', '')
   const [search,    setSearch]    = useSessionState('admin_leave_search', '')
-  // Entry being edited (null when closed), its validation errors and the saving flag
   const [editing,   setEditing]   = useState(null)
   const [errors,    setErrors]    = useState({})
   const [saving,    setSaving]    = useState(false)
-  // Whether a refresh from the court websites is running, and its last results
   const [refreshingNow, setRefreshing] = useState(false)
-  // Also true while the server is still reading the court websites after a page refresh or a switch to another tab
   const refreshRunning = useBusy('POST', '/admin/judges-on-leave/refresh')
   const refreshing = refreshingNow || refreshRunning
   const [refreshed,  setRefreshed]  = useState(null)
 
-  // Closes the editor, also when the backdrop is clicked
   const closeEditor = useCallback(() => setEditing(null), [])
   const overlay = useOverlayClose(closeEditor, { backdrop: false })
 
-  // Fetches every leave entry for the selected court; the view splits them into current and ended
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -80,7 +68,6 @@ export default function JudgeLeaveAdmin() {
 
   useEffect(() => { load() }, [load])
 
-  // Rows matching the search in judge, reason, court or district
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rows
@@ -90,20 +77,16 @@ export default function JudgeLeaveAdmin() {
       || nameSearchMatches(search, r.name))
   }, [rows, search])
 
-  // Leave happening now first, then upcoming leave soonest first
   const current = useMemo(() => visible
     .filter(r => r.status === 'CURRENT' || r.status === 'UPCOMING')
     .sort((a, b) => (a.status === b.status
       ? String(a.leaveFrom).localeCompare(String(b.leaveFrom))
       : a.status === 'CURRENT' ? -1 : 1)), [visible])
 
-  // Ended leave, grouped by year and month in the Archive
   const archived = useMemo(() => visible.filter(r => r.status === 'PAST'), [visible])
 
-  // Entries in the open view
   const shown = view === 'current' ? current : archived
 
-  // Opens the editor for a new leave or a manually added one
   function startEdit(row) {
     setErrors({})
 
@@ -125,13 +108,11 @@ export default function JudgeLeaveAdmin() {
     })
   }
 
-  // Updates one form field and clears its error
   const setField = (key, value) => {
     setEditing(s => ({ ...s, form: { ...s.form, [key]: value } }))
     setErrors(e => ({ ...e, [key]: undefined }))
   }
 
-  // Validates the name and dates, then creates or updates the leave
   async function save() {
     const f = editing.form
     const errs = {}
@@ -160,7 +141,6 @@ export default function JudgeLeaveAdmin() {
     }
   }
 
-  // Deletes a leave entry after confirmation
   async function remove(row) {
     if (!await confirmDialog(`Delete the leave entry for ${row.name}?`)) return
     try {
@@ -172,7 +152,6 @@ export default function JudgeLeaveAdmin() {
     }
   }
 
-  // Hides a leave entry from users or makes it visible again
   async function toggleHidden(row) {
     try {
       const updated = await api.admin.judgesOnLeave.setHidden(row.id, !row.hidden)
@@ -183,7 +162,6 @@ export default function JudgeLeaveAdmin() {
     }
   }
 
-  // Reads every district's Judges on Leave page right away and reloads the list
   async function refreshNow() {
     setRefreshing(true)
     try {
@@ -198,10 +176,8 @@ export default function JudgeLeaveAdmin() {
     }
   }
 
-  // Districts that had an error or skipped rows during the last refresh
   const refreshedIssues = (refreshed || []).filter(r => r.error || r.skipped > 0)
 
-  // Table of leave entries, with Edit/Delete for manual ones and Hide/Show for collected ones
   const renderTable = items => (
     <SeeMoreList items={items} step={25} resetKey={`${search}|${court}`}>
     {shown => (
@@ -261,7 +237,6 @@ export default function JudgeLeaveAdmin() {
         rows collected automatically can be hidden.
       </p>
 
-      {/* Court filter, search, add and refresh buttons, and entry count */}
       <div className="admin__toolbar">
         <SearchInput placeholder="Search judge, reason…" value={search} onChange={setSearch} />
 
@@ -282,7 +257,6 @@ export default function JudgeLeaveAdmin() {
         </span>
       </div>
 
-      {/* Summary of the last refresh from the court websites */}
       {refreshed && (
         <p className="admin__hint u-mb-12">
           Checked {refreshed.length} district page{refreshed.length === 1 ? '' : 's'} —{' '}
@@ -299,7 +273,6 @@ export default function JudgeLeaveAdmin() {
         </p>
       )}
 
-      {/* Switch between current and upcoming leave and the archive of ended leave */}
       <div className="qa-filter-row u-mb-12" role="tablist" aria-label="Leave view" >
         <button
           type="button"
@@ -339,7 +312,6 @@ export default function JudgeLeaveAdmin() {
         />
       )}
 
-      {/* Add / edit dialog */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...overlay}>

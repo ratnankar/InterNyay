@@ -3,8 +3,6 @@ import { isChunkError, reloadOnce } from '../utils/chunkError'
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
-// lazy() that survives a bad moment: a page file that fails to download is tried again (short pauses, so a blip on the connection
-// is invisible). If it still fails the page is reloaded once to get the newest version, and only then is the error screen shown
 function lazyPage(load) {
   return lazy(async () => {
     let lastError
@@ -50,7 +48,6 @@ export const MyPlan = lazyPage(() => import('../pages/MyPlan'))
 export const Admin = lazyPage(() => import('../pages/Admin'))
 export const FillFormPage = lazyPage(() => import('../pages/FillFormPage'))
 
-// Fetches a page's file ahead of the click. A failure is ignored: opening the page tries again
 export function preloadPage(name) {
   if (name === 'cases') loadCases().catch(() => {})
 }

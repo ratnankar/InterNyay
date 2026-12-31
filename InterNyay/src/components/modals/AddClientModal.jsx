@@ -5,22 +5,12 @@ import useImageCrop from '../../hooks/useImageCrop'
 import Dropdown from '../common/Dropdown'
 import ModalPortal from '../common/ModalPortal'
 import { starLabel } from '../common/Req'
-import { findClientMatches, relationText, RELATION_TYPES } from '../../utils/clientMatch'
+import { findClientMatches, relationText, RELATION_TYPES, CLIENT_FIELDS } from '../../utils/clientMatch'
 import { caseClientIds } from '../../utils/caseClients'
 
 import Icon from '../common/Icon'
-// Client form inputs as [label, field name, input type, placeholder]
-const FIELDS = [
-  ['Full Name *', 'name', 'text', "Client's full legal name"],
-  ['Email', 'email', 'email', 'client@email.com'],
-  ['WhatsApp Phone', 'whatsappPhone', 'tel', '+91 XXXXX XXXXX'],
-  ['Additional Phone', 'additionalPhone', 'tel', '+91 XXXXX XXXXX'],
-  ['Address', 'address', 'text', 'Full address'],
-]
 
-// Popup with the form to add a new client
 export default function AddClientModal() {
-  // Form state and the save handler live in AppContext
   const {
     showAddClient,
     setShowAddClient,
@@ -35,13 +25,11 @@ export default function AddClientModal() {
     attachExistingClient,
   } = useApp()
 
-  // Saved clients that look like the one being registered (same name, other name or phone)
   const matches = useMemo(
     () => (showAddClient ? findClientMatches(clients, newClientForm) : []),
     [showAddClient, clients, newClientForm.name, newClientForm.relationName, newClientForm.otherNames,
       newClientForm.whatsappPhone, newClientForm.additionalPhone]
   )
-  // Clients already on the case being worked on, so they are shown as added
   const onCaseIds = useMemo(() => {
     if (showAddClient === 'fromCase') return new Set((caseClients || []).map(c => Number(c.id)))
     if (showAddClient === 'markNonClient' && markTarget?.caseId != null) {
@@ -53,19 +41,16 @@ export default function AddClientModal() {
   }, [showAddClient, caseClients, cases, markTarget])
   const hasExact = matches.some(m => m.exact)
 
-  // How the form looked when it was opened, to know whether anything was typed since
   const clientSignature = JSON.stringify(newClientForm)
   const clientBaseline = useRef(null)
   useEffect(() => { clientBaseline.current = showAddClient ? clientSignature : null }, [showAddClient])
 
-  // Clicking outside never closes the form; the cross asks to save or discard unsaved details
   const { requestClose, dialog, overlayHandlers } = useUnsavedGuard({
     dirty: !!showAddClient && clientBaseline.current !== null && clientSignature !== clientBaseline.current,
     onSave: () => handleAddClient(showAddClient === 'fromCase'),
     onDiscard: () => setShowAddClient(false),
   })
 
-  // Lets the user crop the chosen photo before it is saved
   const { pick, cropper } = useImageCrop({
     shape: 'circle',
     title: 'Adjust client photo',
@@ -74,15 +59,10 @@ export default function AddClientModal() {
 
   if (!showAddClient) return null
 
-  // True when the modal was opened from inside the Add Case form
   const fromCase = showAddClient === 'fromCase'
-  // True when a non-client party of a case is being marked as a client (their details are filled in already)
   const marking = showAddClient === 'markNonClient'
-  // Opened from another popup (Add Case, or the Misc. Application form), so it must sit on top of it.
-  // Marking a non-client of the open case form is also on top of it; on a saved case's page it is not
   const stacked = fromCase || showAddClient === 'fromMisc' || (marking && markTarget?.caseId == null)
 
-  // Take the chosen photo, reset the input so the same file can be picked again, and store the cropped result on the form
   function onPhotoSelected(e) {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -145,7 +125,7 @@ export default function AddClientModal() {
             </div>
           </div>
 
-          {FIELDS.map(([label, key, type, ph]) => (
+          {CLIENT_FIELDS.map(([label, key, type, ph]) => (
             <Fragment key={key}>
             <div>
               <label className="form-label">{starLabel(label)}</label>

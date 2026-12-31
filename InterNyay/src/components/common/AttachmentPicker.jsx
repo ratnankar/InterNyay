@@ -9,16 +9,12 @@ import {
   formatFileSize,
 } from '../../constants/contact'
 
-// "Attach photos, videos or a PDF" control: a button that opens the file chooser and the list of chosen files,
-// each with a remove button. files is the list of File objects, onChange gets the new list, onProblem gets a message
-// when a file is refused (wrong type, too big, too many)
 export default function AttachmentPicker({ files, onChange, onProblem, disabled = false }) {
   const input = useRef(null)
 
-  // Adds the chosen files that are allowed and reports the ones that are not
   function add(e) {
     const picked = Array.from(e.target.files || [])
-    e.target.value = ''   // choosing the same file again must work
+    e.target.value = ''
     if (picked.length === 0) return
 
     const next = [...files]
@@ -37,7 +33,7 @@ export default function AttachmentPicker({ files, onChange, onProblem, disabled 
   }
 
   return (
-    <div className="attach-picker">
+    <div className="attach-picker" data-no-compact>
       <input
         ref={input}
         type="file"

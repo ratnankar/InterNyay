@@ -1,0 +1,65 @@
+html body .plans-admin { max-width: none; margin-inline: 0; }
+
+@media (min-width: 1321px) {
+  html body .plans-layout { grid-template-columns: minmax(0, 1fr) auto; }
+  html body .plans-layout > .plans-admin { grid-column: 1; }
+  html body .plans-layout > .plans-layout__side { grid-column: 2; }
+}
+
+html body .admin-months__bar em { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+
+html body .admin-analytics { align-items: start; }
+html body .admin-analytics .admin-chart--wide { grid-column: 1 / -1; }
+
+html body .relay > .admin__note { max-width: 130ch; font-size: var(--fs-sm); line-height: 1.55; color: var(--color-text-muted); }
+
+html body .admin__table-wrap { box-shadow: var(--lc-shadow); }
+
+@media (min-width: 641px) {
+  html body .admin .admin__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1200px) {
+  html body .admin .admin__stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html body .admin .chat-insights .admin__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 641px) and (max-width: 1199px) {
+  html body .admin .admin__table :is(th, td) { padding-left: 0.625rem; padding-right: 0.625rem; }
+  html body .admin .admin__table :is(th, td):first-child { padding-left: 1rem; }
+
+  html body .admin .admin__table-wrap > .admin__table { overflow: visible; }
+  html body .admin .admin__table-wrap .admin__table tbody td:is(.admin__actions, .admin__open-col, :last-child:has(> button)) {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    padding-left: 1.25rem;
+    background: linear-gradient(to right, transparent, var(--rf-row) 1rem);
+  }
+}
+
+@media (max-width: 640px) {
+  html body .admin .admin__header { flex-wrap: nowrap; align-items: flex-start; gap: 0.75rem; }
+  html body .admin .admin__header > :first-child { flex: 1 1 auto; min-width: 0; }
+  html body .admin .admin__header > .admin__header-actions { flex: none; width: auto; }
+
+  html body .admin .admin__table.is-stackable td { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; }
+
+  html body .admin .admin__table.is-stackable td::before { margin-right: auto; }
+  html body .admin .admin__table.is-stackable td:not(.admin__actions) { justify-content: flex-end; column-gap: 0.5rem; }
+  html body .admin .admin__table.is-stackable td > :is(.u-faint-xs, .admin__hint) { text-align: right; }
+
+  html body .admin .admin__toolbar > .btn-outline.btn-outline:not(:only-of-type) { flex: 1 1 28%; }
+
+  html body .admin .loginlog__toolbar > .dropdown { flex: 1 1 calc(50% - 0.5rem); max-width: none; }
+  html body .admin .loginlog__toolbar > .btn-outline { flex: 1 1 auto; }
+
+  html body .admin .admin__toolbar > .dropdown[class*="u-maxw"] { flex: 1 1 8rem; max-width: none; }
+
+  html body .admin .courts-row { flex-wrap: wrap; row-gap: 0; padding-bottom: 0.625rem; }
+  html body .admin .courts-row > .archive__head { flex: 1 1 100%; }
+  html body .admin .courts-row > .courts-row__action { flex: 1 1 0; justify-content: center; min-height: 2.125rem; margin: 0 0 0 0.5rem; }
+  html body .admin .courts-row > .courts-row__action:first-of-type,
+  html body .admin .courts-row > .archive__head + .courts-row__action { margin-left: 0.75rem; }
+  html body .admin .courts-row > .courts-row__action:last-child { margin-right: 0.75rem; }
+}

@@ -7,33 +7,24 @@ import NotificationPdfModal from './NotificationPdfModal'
 
 import Icon from './Icon'
 import Linkify from './Linkify'
-// Popup that shows important notifications one at a time
 export default function ImportantNotificationPopup() {
-  // Admins don't get this popup, only logged-in advocates and associates
   const { currentUser, isAdmin } = useApp()
-  // current is the notification on screen; remaining is how many are still queued behind it
   const { current, remaining, dismiss } = useImportantNotifications(!!currentUser && !isAdmin)
   const { preview, viewPdf, closePreview } = useNotificationPdf()
-  // Used to move keyboard focus to the close button when a popup opens
   const closeBtnRef = useRef(null)
-  // Id of the visible notification; effects below depend on it so they re-run for each new one
   const currentId = current?.id
 
-  // Focus the close button each time a new notification appears
   useEffect(() => {
     if (currentId != null) closeBtnRef.current?.focus()
   }, [currentId])
 
-  // Escape dismisses the popup, but not while the PDF preview is open on top of it
   useEffect(() => {
     if (currentId == null || preview) return undefined
-    // Escape dismisses the notification on screen
     const onKey = (e) => { if (e.key === 'Escape') dismiss(currentId) }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [currentId, preview, dismiss])
 
-  // Nothing to show when the queue is empty
   if (!current) return null
 
   return (

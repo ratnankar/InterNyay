@@ -1,0 +1,209 @@
+:root {
+  --rf-ink: #0a1628;
+  --rf-pick: #0a1628;
+  --rf-pick-ink: #ffffff;
+  --rf-quiet: #f1f4f9;
+  --rf-row: #ffffff;
+}
+
+html[data-theme="dark"] {
+  --rf-ink: #eef2f9;
+  --rf-pick: #33445d;
+  --rf-pick-ink: #ffffff;
+  --rf-quiet: #172338;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --fs-xs: max(0.75rem, 12px);
+    --fs-sm: max(0.8125rem, 13px);
+    --fs-base: max(0.875rem, 14px);
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1919px) and (hover: hover) and (pointer: fine) {
+  :root {
+    --fs-xs: max(0.75rem, 11.5px);
+    --fs-sm: max(0.8125rem, 12px);
+    --fs-base: max(0.875rem, 13px);
+  }
+}
+
+.chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.chevron svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.2s ease;
+}
+
+.chevron[data-turn="180"] svg { rotate: 180deg; }
+.chevron[data-turn="90"] svg { rotate: 90deg; }
+.chevron[data-turn="-90"] svg { rotate: -90deg; }
+
+:is(.exp-card__arrow, .doc-group__arrow, .qa-card__arrow, .place-group__arrow, .calendar__upcoming-caret) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+:is(.exp-card__arrow, .doc-group__arrow, .qa-card__arrow, .place-group__arrow) .chevron { color: #8a6a1c; }
+html[data-theme="dark"] :is(.exp-card__arrow, .doc-group__arrow, .qa-card__arrow, .place-group__arrow) .chevron { color: #e2c06f; }
+.place-group__arrow .chevron { font-size: 1rem; }
+
+:is(.hearing-row__caret, .hearing-history__caret, .plans-admin__chevron) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:is(.hearing-row__caret, .hearing-history__caret, .plans-admin__chevron) .chevron { font-size: 1rem; }
+.dropdown__chevron { display: flex; align-items: center; line-height: 1; }
+.dropdown__chevron .chevron { font-size: 1rem; }
+.calendar__nav-btn .chevron,
+.hdi__nav .chevron { font-size: 1.125rem; }
+
+.skeleton {
+  display: grid;
+  gap: 1rem;
+  animation: skeleton-show 0.2s 0.15s both;
+}
+
+.skeleton__head {
+  display: grid;
+  gap: 0.625rem;
+  padding-bottom: 1rem;
+}
+
+.skeleton__line,
+.skeleton__block {
+  display: block;
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--rf-quiet) 25%, var(--color-surface) 45%, var(--rf-quiet) 65%);
+  background-size: 300% 100%;
+  animation: skeleton-slide 1.4s linear infinite;
+}
+
+.skeleton__line--title { width: min(16rem, 60%); height: 1.875rem; }
+.skeleton__line--sub { width: min(24rem, 85%); height: 0.875rem; }
+.skeleton__block { height: 11rem; border: 1px solid var(--sk-line); border-radius: 0.875rem; }
+.skeleton__block--bar { height: 3.5rem; }
+
+.skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+
+@keyframes skeleton-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes skeleton-slide { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton__line,
+  .skeleton__block { animation: none; background: var(--rf-quiet); }
+  .chevron svg { transition: none; }
+}
+
+.app-boot {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--sk-page);
+}
+
+.app-boot--dark {
+  --sk-page: #0a1020;
+  --sk-line: #212d46;
+  --rf-quiet: #172338;
+  --color-surface: #121c30;
+}
+
+.app-boot__side {
+  flex: 0 0 15rem;
+  background: linear-gradient(160deg, #0d2347 0%, #0a1628 70%);
+}
+
+.app-boot__main { flex: 1 1 0; min-width: 0; padding: 1.75rem 2.25rem; }
+.app-boot__top { display: none; }
+
+@media (max-width: 1199px) {
+  .app-boot__side { flex-basis: 4.5rem; }
+}
+
+@media (max-width: 860px) {
+  .app-boot__side { display: none; }
+  .app-boot__main { padding: 0 1rem 1.5rem; }
+  .app-boot__top { display: block; height: 4.25rem; }
+}
+
+html body .card .card,
+html body .card :is(.exp-card, .fee-summary__table, .qa-table, .hearing-card, .admin__table),
+html body :is(.case-detail, .case-detail .exp-card, .doc-group .exp-card, .client-detail__header, .modal .exp-card, .drawer .exp-card) {
+  box-shadow: none;
+}
+
+html body .page-header .page-subtitle,
+html body .admin__header .admin__subtitle { max-width: 90ch; text-wrap: pretty; }
+
+.app-main .page-header .documents__count.documents__count { font-size: inherit; }
+
+@media (min-width: 641px) {
+  html body .app-main .page-header:not(.page-header--top, .profile-card *) {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+  }
+  html body .app-main .page-header:not(.page-header--top, .profile-card *) > :first-child { flex: 1 1 auto; min-width: 0; }
+  html body .app-main .page-header:not(.page-header--top, .profile-card *) > :not(:first-child) { flex: 0 0 auto; width: auto; margin: 0; }
+  html body .app-main .page-header > .case-filters { flex-wrap: nowrap; overflow: visible; }
+  html body .app-main .page-header.documents__header .documents__header-actions { justify-content: flex-end; }
+  html body .app-main .page-header.documents__header .documents__header-actions > button { flex: 0 0 auto; }
+}
+
+html body :is(.app-main, .admin) .status-tile.status-tile--active {
+  background: var(--rf-pick);
+  border-color: var(--rf-pick);
+  color: var(--rf-pick-ink);
+  box-shadow: none;
+}
+
+html body :is(.app-main, .admin) .status-tile.status-tile--active :is(.status-tile__label, .status-tile__value) { color: inherit; }
+
+html body .app-main .page-header button.case-filter-btn.case-filter-btn--active,
+html body .app-main .page-header button.case-filter-btn.case-filter-btn--active:hover {
+  background: var(--rf-pick);
+  border-color: var(--rf-pick);
+  color: var(--rf-pick-ink);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html body .modal { scrollbar-gutter: auto; }
+}
+
+@media print {
+  html, html body, html body :is(#root, .app-shell, .app-main) { background: #ffffff !important; overflow: visible !important; }
+  html::before, html::after, body::before, body::after, .app-shell::before, .app-shell::after { content: none !important; }
+  html body * { animation: none !important; }
+  html body .app-shell { display: block !important; position: static !important; }
+  html body .app-main { height: auto !important; }
+  html body .app-main::after, html body .overlay::before { content: none !important; display: none !important; }
+  html body :is(.sidebar, .sidebar__rail-toggle, .topbar, .bottom-nav, .chat__launcher, .chat__panel, .scroll-top-btn, .toast) { display: none !important; }
+  html body .app-main { margin: 0 !important; padding: 0 !important; max-width: none; width: auto; }
+  html, html body, html body :is(#root, .app-shell) { min-height: 0 !important; height: auto !important; }
+  html body :is(.card, .case-card, .client-card, .hearing-row, .doc-row, .todo-item, tr) { break-inside: avoid; }
+}

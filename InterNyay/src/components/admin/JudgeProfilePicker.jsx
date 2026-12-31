@@ -3,18 +3,13 @@ import Icon from '../common/Icon'
 import SearchInput from '../common/SearchInput'
 import { nameSearchMatches } from '../../utils/judgeMatch'
 
-// Name with spaces collapsed and lower case
 const norm = (name) => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase()
 
-// Small photo, or a placeholder icon when there is none
 export function Thumb({ src, name }) {
   if (src) return <img className="change-judge__thumb" src={src} alt={name} loading="lazy" decoding="async" />
   return <span className="change-judge__thumb" aria-hidden="true"><Icon name="scale" /></span>
 }
 
-// Search box and list to pick one judge from the Judges list. Each judge shows the courts they hold now,
-// or "Not holding a court". excludeIds leaves some judges out of the list.
-// Judges are suggested only after Search is clicked (or Enter is pressed): `applied` holds the searched text, null before that
 export default function JudgeProfilePicker({ judges, value, onChange, excludeIds = [] }) {
   const [query, setQuery] = useState('')
   const [applied, setApplied] = useState(null)
@@ -22,7 +17,6 @@ export default function JudgeProfilePicker({ judges, value, onChange, excludeIds
   const shown = useMemo(() => {
     if (applied === null) return []
     const q = norm(applied)
-    // Newest first: a judge added a moment ago (highest id) is at the top of the list
     return judges
       .filter(j => !excludeIds.includes(j.id))
       .filter(j => !q || norm(j.name).includes(q) || nameSearchMatches(applied, j.name))

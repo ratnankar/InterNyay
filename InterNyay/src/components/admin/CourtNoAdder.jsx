@@ -8,9 +8,6 @@ import { getErrorMessage } from '../../utils/errorMessages'
 const NEW_BUILDING = '__new__'
 const NEW_FLOOR = '__new_floor__'
 
-// Adds a court no. inside an opened court or district.
-//  - askDistrict (court level): asks for the district, or "Assign later" to keep the court no. without a district
-//  - district fixed (district level): the court no. goes into that district, and a building and floor can be chosen
 export default function CourtNoAdder({ court, district = '', askDistrict = false, askBuilding = false }) {
   const { addToast } = useApp()
   const { rows, hierarchy } = useCourts()

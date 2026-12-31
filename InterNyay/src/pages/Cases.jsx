@@ -7,7 +7,7 @@ import useChipBrace from '../hooks/useChipBrace'
 import ChipBrace from '../components/common/ChipBrace'
 import { useCourts, caseCourtLabel } from '../constants/courts'
 import { caseClientNames } from '../utils/caseClients'
-import { formatDisplayDate, formatShortDate } from '../utils/dateUtils'
+import { formatDay, formatDisplayDate, formatShortDate } from '../utils/dateUtils'
 import { caseNatureOf } from '../utils/caseClassification'
 import { CASE_NATURES, reliefOptions } from '../constants/caseCatalog'
 import useSeeMore from '../hooks/useSeeMore'
@@ -16,6 +16,7 @@ import SeeMore from '../components/common/SeeMore'
 import CaseHearings from '../components/common/CaseHearings'
 import CaseFields from '../components/common/CaseFields'
 import CaseParties from '../components/common/CaseParties'
+import CardStrip from '../components/common/CardStrip'
 import CaseSummaryFields from '../components/common/CaseSummaryFields'
 import CaseBriefFields from '../components/common/CaseBriefFields'
 import useGridColumns from '../hooks/useGridColumns'
@@ -42,15 +43,13 @@ import { confirmDialog } from '../utils/confirmDialog'
 import useSessionState from '../hooks/useSessionState'
 import ClearableDateInput from '../components/common/ClearableDateInput'
 import SearchInput from '../components/common/SearchInput'
-// Status filter buttons
+import Chevron from '../components/common/Chevron'
+import { pad2 } from '../utils/text'
 const STATUSES = ['All', 'Pending', 'On Hold', 'Decided', 'Withdrawn']
 
-// The chosen status chip is remembered per user in this browser. It is restored once per user per page load,
-// so opening a case from a client (which resets the chip to All) is not overridden afterwards.
 const statusKeyFor = userId => `internyay_case_status_${userId}`
 const restoredFor = new Set()
 
-// Fields available in the Filter menu as [key, label]
 const CASE_FILTER_FIELDS = [
   ['court', 'Court'],
   ['nature', 'Case Nature'],
@@ -59,7 +58,6 @@ const CASE_FILTER_FIELDS = [
   ['dateInterval', 'Date Interval'],
 ]
 
-// Sort choices as [value, label]
 const SORT_OPTIONS = [
   ['courtNo', 'Case No.'],
   ['fileNo', 'File No.'],
@@ -69,24 +67,20 @@ const SORT_OPTIONS = [
   ['oldest', 'Oldest First'],
 ]
 
-// Layouts of the case list, as [value, label, icon drawing that layout]
 const VIEW_OPTIONS = [
   ['cards', 'Cards', 'grid'],
   ['compact', 'Compact', 'grid-small'],
   ['list', 'List', 'list'],
 ]
 
-// Quick ranges for the hearing date filter, as [key, label]
 const DATE_PRESETS = [
   ['today', 'Today'],
   ['week', 'This Week'],
   ['next7', 'Next 7 Days'],
 ]
 
-const pad2 = n => String(n).padStart(2, '0')
 const toIsoLocal = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 
-// From and To dates (YYYY-MM-DD) of a quick range, worked out from today. The week runs Monday to Sunday
 function presetRange(key) {
   const start = new Date()
   start.setHours(0, 0, 0, 0)
@@ -101,12 +95,10 @@ function presetRange(key) {
   return [toIsoLocal(start), toIsoLocal(end)]
 }
 
-// Date a case was filed (falls back to the day it was added), for the Newest / Oldest First sorts
 function filedKey(c) {
   return c.filingDate || String(c.createdAt || '').slice(0, 10) || ''
 }
 
-// Filed date, newest or oldest first; cases with no date go last either way
 function compareFiled(a, b, dir) {
   const x = filedKey(a)
   const y = filedKey(b)
@@ -114,13 +106,11 @@ function compareFiled(a, b, dir) {
   if (!x) return 1
   if (!y) return -1
   const diff = dir === 'newest' ? y.localeCompare(x) : x.localeCompare(y)
-  // Same filing day: the case added later counts as newer
   return diff || (dir === 'newest'
     ? String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
     : String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
 }
 
-// Most recently changed first; cases with no update time go last
 function compareUpdated(a, b) {
   const x = String(a.updatedAt || '')
   const y = String(b.updatedAt || '')
@@ -130,7 +120,6 @@ function compareUpdated(a, b) {
   return y.localeCompare(x)
 }
 
-// Sort by file number in natural order (2 before 10); cases without one go last
 function compareFileNo(a, b) {
   const x = String(a.fileNo || '').trim()
   const y = String(b.fileNo || '').trim()
@@ -140,7 +129,6 @@ function compareFileNo(a, b) {
   return x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' })
 }
 
-// Sort by court number in natural order (2 before 10); cases without one go last
 function compareCourtNo(a, b) {
   const x = String(a.courtNo || '').trim()
   const y = String(b.courtNo || '').trim()
@@ -150,7 +138,6 @@ function compareCourtNo(a, b) {
   return x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' })
 }
 
-// Sort by next hearing date; cases without one go last
 function compareHearing(a, b) {
   if (!a.nextHearing && !b.nextHearing) return 0
   if (!a.nextHearing) return 1
@@ -158,11 +145,9 @@ function compareHearing(a, b) {
   return String(a.nextHearing).localeCompare(String(b.nextHearing))
 }
 
-// Cases page: search, filter and sort cases; expand a card to manage its documents, evidence, reminders and fees
-// windowOnly: used over another page (a client's details): nothing of the Cases page shows, only the case window,
-// and onWindowClose is called when that window is closed
+const FIRST_CARDS = 6
+
 export default function Cases({ windowOnly = false, onWindowClose }) {
-  // Every court in the court table, for the Court filter
   const courtTable = useCourts()
   const {
     clients,
@@ -203,13 +188,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setCases,
   } = useApp()
   const [scannerOpen, setScannerOpen] = useState(false)
-  // Window listing the open cases that have no file number, where they can be given one
   const [noFileOpen, setNoFileOpen] = useState(false)
-  // Case shown in a window over the page (opened from the No File No. window); stored as an id so the window stays current after a save
   const [windowCaseId, setWindowCaseId] = useState(null)
   const windowCase = windowCaseId != null ? cases.find(x => x.id === windowCaseId) : null
   const caseWindowHandlers = useOverlayClose(() => setWindowCaseId(null))
-  // In windowOnly mode, tell the page underneath once the case window that was opened has gone away
   const windowWasOpen = useRef(false)
   useEffect(() => {
     if (!windowOnly) return
@@ -218,7 +200,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
   }, [windowOnly, windowCase])
   const noFileCount = useMemo(() => cases.filter(lacksFileNumber).length, [cases])
 
-  // Refresh symbol on a card's next-hearing box: reads the case from eCourts again, the same as the Refresh button in Hearing History
   async function refreshCardHearing(c) {
     try {
       const res = await api.cases.refreshHearing(c.id)
@@ -235,8 +216,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     }
   }
 
-  // Import from eCourts: the cases of the uploaded My Cases file, and whether the list is open.
-  // A case is added from the list one at a time; when its form closes the list opens again
   const [importItems, setImportItems] = useState(() => loadImported(currentUser?.id != null ? String(currentUser.id) : undefined))
   const importOwnerId = currentUser?.id != null ? String(currentUser.id) : ''
   const importOwnerRef = useRef(importOwnerId)
@@ -248,8 +227,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setImportOpen(false)
   }, [importOwnerId])
 
-  // The list is kept on the account: bring it in on opening the page (a new device or browser has no local copy).
-  // A list uploaded before it was kept on the account is sent up once
   useEffect(() => {
     if (!importOwnerId) return undefined
     let alive = true
@@ -274,8 +251,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setImportOpen(true)
   }, [showAddCase])
 
-  // Bring back this user's last status chip. A reload already starts with it (AppContext); this covers signing in or
-  // switching account, and runs before the first paint so the chips never flash All first
   const statusUserId = currentUser?.id
   useLayoutEffect(() => {
     if (!statusUserId || restoredFor.has(statusUserId)) return
@@ -283,17 +258,15 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     try {
       const saved = localStorage.getItem(statusKeyFor(statusUserId))
       if (saved && STATUSES.includes(saved)) setFilterStatus(saved)
-    } catch { /* storage unavailable */ }
+    } catch {}
   }, [statusUserId, setFilterStatus])
 
-  // Chip click: show that status and remember it for this user
   const chooseStatus = status => {
     setFilterStatus(status)
     if (!statusUserId) return
-    try { localStorage.setItem(statusKeyFor(statusUserId), status) } catch { /* storage unavailable */ }
+    try { localStorage.setItem(statusKeyFor(statusUserId), status) } catch {}
   }
 
-  // How many of ALL the advocate's cases are in each status (not affected by the filters below), for the cards at the top
   const statusCounts = useMemo(() => {
     const counts = { All: cases.length }
     STATUSES.slice(1).forEach(st => { counts[st] = 0 })
@@ -304,7 +277,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     return counts
   }, [cases])
 
-  // Under Decided: all of them, or only one outcome
   const [chosenOutcome, setOutcome] = usePersistedState('cases_outcome', '', ['', ...DISPOSAL_GROUPS])
   const { chipsRef, braceRef, subChipsRef, bracePath } = useChipBrace()
   const outcomeCounts = useMemo(() => {
@@ -317,24 +289,18 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
   }, [cases])
   const outcome = filterStatus === 'Decided' && outcomeCounts[chosenOutcome] ? chosenOutcome : ''
 
-  // Search text, sort order and the values chosen in the Filter menu
   const [search, setSearch] = useSessionState('cases_search', '')
   const searchInputRef = useRef(null)
   const [sortBy, setSortBy] = usePersistedState('cases_sort', 'courtNo', SORT_OPTIONS.map(([v]) => v))
-  // Chosen layout of the case list, remembered for this user
   const [view, setView] = usePersistedState('cases_view', 'cards', VIEW_OPTIONS.map(([v]) => v))
-  // How many cards the list really puts in a row (depends on the view and the screen width)
   const [columns, gridRef] = useGridColumns()
-  // The Filter menu choices are remembered for this user (shown as chips under the toolbar, with Clear all)
   const [filterCourt, setFilterCourt] = usePersistedState('cases_filter_court', 'All')
   const [filterNature, setFilterNature] = usePersistedState('cases_filter_nature', 'All')
   const [filterRelief, setFilterRelief] = usePersistedState('cases_filter_relief', 'All')
   const [filterCaseType, setFilterCaseType] = usePersistedState('cases_filter_case_type', 'All')
   const [filterDateFrom, setFilterDateFrom] = usePersistedState('cases_filter_date_from', '')
   const [filterDateTo, setFilterDateTo] = usePersistedState('cases_filter_date_to', '')
-  // Quick range chosen for the hearing date ('' when the dates were typed in)
   const [filterDatePreset, setFilterDatePreset] = usePersistedState('cases_filter_date_preset', '')
-  // A remembered quick range ('Today', 'This Week'...) follows today's date, so it never keeps an old day's dates
   useEffect(() => {
     if (!filterDatePreset) return
     if (!DATE_PRESETS.some(([k]) => k === filterDatePreset)) { setFilterDatePreset(''); return }
@@ -342,13 +308,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     if (from !== filterDateFrom) setFilterDateFrom(from)
     if (to !== filterDateTo) setFilterDateTo(to)
   }, [filterDatePreset, filterDateFrom, filterDateTo, setFilterDateFrom, setFilterDateTo, setFilterDatePreset])
-  // Filter menu state: open or closed, the field being edited, and where the panel is placed
   const [filterMenuOpen, setFilterMenuOpen] = useState(false)
   const [activeFilterField, setActiveFilterField] = useState(null)
   const [filterPanelPos, setFilterPanelPos] = useState(null)
   const filterMenuRef = useRef(null)
   const filterPanelRef = useRef(null)
-  // Which sections (hearings, documents, evidence) are open inside an expanded case
   const [openSections, setOpenSections] = useSessionState('cases_open_sections', { hearings: false, documents: false, evidence: false })
 
   useEffect(() => {
@@ -358,13 +322,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setCaseWindowRequest(null)
   }, [caseWindowRequest])
 
-  // Close the Filter menu
   function closeCaseFilterMenu() {
     setFilterMenuOpen(false)
     setActiveFilterField(null)
   }
 
-  // Keep the filter panel inside the visible page area
   const positionFilterPanel = useCallback(() => {
     const wrap = filterMenuRef.current
     if (!wrap) return
@@ -384,12 +346,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setFilterPanelPos(prev => (prev && prev.left === next.left && prev.width === next.width ? prev : next))
   }, [])
 
-  // Position the panel each time it opens
   useLayoutEffect(() => {
     if (filterMenuOpen) positionFilterPanel()
   })
 
-  // Clear the position when the menu closes, and reposition when the window is resized
   useLayoutEffect(() => {
     if (!filterMenuOpen) {
       setFilterPanelPos(null)
@@ -399,18 +359,15 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     return () => window.removeEventListener('resize', positionFilterPanel)
   }, [filterMenuOpen, positionFilterPanel])
 
-  // Open or close one field's options in the Filter menu
   function toggleFilterField(field) {
     setActiveFilterField(f => (f === field ? null : field))
   }
 
-  // Open or close a section of the expanded case without collapsing the card
   function toggleSection(e, section) {
     e.stopPropagation()
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }))
   }
 
-  // Ask for confirmation, then delete the case
   async function confirmDeleteCase(e, c) {
     e.stopPropagation()
     if (await confirmDialog(
@@ -420,7 +377,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     }
   }
 
-  // Change the case status, asking first when the change needs confirming
   async function changeStatus(c, next) {
     if (!next || next === c.status) return
 
@@ -430,11 +386,9 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     handleUpdateCase(c.id, { status: next })
   }
 
-  // Cases after the search text, filters and sort order are applied
   const searchedCases = useMemo(() => {
     let list = filteredCases
 
-    // Match the search text against title, case numbers, parties, judge, court and client names
     if (search.trim()) {
       const q = search.toLowerCase()
       list = list.filter(c => {
@@ -457,12 +411,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       list = list.filter(c => disposalGroupOf(c) === outcome)
     }
 
-    // Only cases of the chosen court
     if (filterCourt !== 'All') {
       list = list.filter(c => c.court === filterCourt)
     }
 
-    // Apply the nature, relief, case type and hearing date filters
     if (filterNature !== 'All') {
       list = list.filter(c => caseNatureOf(c) === filterNature)
     }
@@ -483,7 +435,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       list = list.filter(c => c.nextHearing && c.nextHearing <= filterDateTo)
     }
 
-    // Sort by case number, file number, next hearing, last update or filing date
     return [...list].sort((a, b) => {
       if (sortBy === 'courtNo') return compareCourtNo(a, b) || compareHearing(a, b)
       if (sortBy === 'fileNo') return compareFileNo(a, b) || compareHearing(a, b)
@@ -493,7 +444,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     })
   }, [filteredCases, search, sortBy, filterCourt, filterNature, filterRelief, filterCaseType, filterDateFrom, filterDateTo, clients, outcome])
 
-  // Show the cases a page at a time; starts again when the status tab, search, filters or sort change
   const casesStep = 16
   const openCaseIndex = selectedCase ? searchedCases.findIndex(c => c.id === selectedCase.id) : -1
   const {
@@ -508,35 +458,33 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     { columns }
   )
 
-  // Cards can sit several per row. When the opened card is not the first of its row, the cards before it
-  // would leave an empty part row above the opened card, so it moves to the start of the row and they follow it
-  // The page opens with only the first few cards (what fits on screen); the rest are added right after it has been
-  // painted, so clicking Cases in the menu answers straight away. An opened case is drawn at once, wherever it is
+  const cardEls = useRef(new Map())
+  const [firstCount, setFirstCount] = useState(FIRST_CARDS)
   const [allDrawn, setAllDrawn] = useState(false)
+  useLayoutEffect(() => {
+    const card = cardEls.current.values().next().value
+    if (allDrawn || !card?.offsetHeight) return
+    const rows = Math.ceil((window.innerHeight - card.getBoundingClientRect().top) / card.offsetHeight)
+    setFirstCount(Math.max(rows * columns, FIRST_CARDS))
+  }, [allDrawn, columns])
   useEffect(() => {
     let timer = 0
     const frame = requestAnimationFrame(() => { timer = setTimeout(() => startTransition(() => setAllDrawn(true)), 0) })
     return () => { cancelAnimationFrame(frame); clearTimeout(timer) }
   }, [])
   const displayCases = useMemo(() => {
-    if (!allDrawn && !selectedCase) return visibleCases.slice(0, 6)
+    if (!allDrawn && !selectedCase) return visibleCases.slice(0, firstCount)
     const i = selectedCase ? visibleCases.findIndex(c => c.id === selectedCase.id) : -1
     if (i < 1 || i % columns === 0) return visibleCases
     const list = visibleCases.slice()
     const [opened] = list.splice(i, 1)
     list.splice(i - (i % columns), 0, opened)
     return list
-  }, [visibleCases, selectedCase, allDrawn, columns])
+  }, [visibleCases, selectedCase, allDrawn, firstCount, columns])
 
-  // Sliding cards: when a card opens or closes (it takes the full row), the other cards glide to their new place.
-  // Positions are noted just before the change, then each card animates from its old spot to the new one.
-  const cardEls    = useRef(new Map())
   const beforeRects = useRef(null)
   const openCardId = selectedCase?.id ?? null
 
-  // Where the opened card's top should rest: just below the pinned search / filter bar, with a little air so the card's
-  // rounded top edge and border are never tucked under the bar (the bar is taller on a phone, where its rows wrap)
-  // The box the page scrolls in: on desktop the content area (.app-main), on phones the window itself (null)
   function scrollBoxOf(el) {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       const o = getComputedStyle(p).overflowY
@@ -544,8 +492,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     }
     return null
   }
-  // Screen position (from the top of the viewport) where the opened card's top should rest. A pinned bar's offset is
-  // measured inside the scroll box's padding, so the bar's bottom edge = box top + padding + offset + bar height
   function cardTargetTop(el) {
     const box = scrollBoxOf(el)
     const boxTop = box ? box.getBoundingClientRect().top : 0
@@ -558,12 +504,8 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     return boxTop + 80
   }
   const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  // True while the open was a click on a card (not arriving on the page with a case already open)
   const openedByClick = useRef(false)
 
-  // Brings the opened card into view just below the pinned bar, so the case is read from its top.
-  // Clicking a card scrolls there smoothly, alongside the card opening; arriving with a case already open
-  // (e.g. "Open in Cases" on the dashboard) jumps straight to it so there is no scrolling to find it.
   useEffect(() => {
     if (openCardId == null) return
     let cancelled = false
@@ -573,14 +515,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
       if (cancelled || !el.isConnected) return
       const target = cardTargetTop(el)
       const box = scrollBoxOf(el)
-      // scroll-margin is measured from the scroll box's edge
       el.style.scrollMarginTop = `${Math.round(target - (box ? box.getBoundingClientRect().top : 0))}px`
       if (Math.abs(el.getBoundingClientRect().top - target) > 4) {
         el.scrollIntoView({ behavior: byClick && !reduceMotion() ? 'smooth' : 'instant', block: 'start' })
       }
     }
-    // Waits a moment so the page's own scroll-to-top has finished first. After a click, also waits for the
-    // card's opening motion and the smooth scroll to settle, then corrects any small leftover offset
     const t = setTimeout(() => {
       const el = cardEls.current.get(openCardId)
       if (!el) return
@@ -593,7 +532,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     return () => { cancelled = true; clearTimeout(t) }
   }, [openCardId])
 
-  // Runs one card animation with the browser told to prepare for it, then lets that go again
   function glide(el, frames, timing) {
     el.style.willChange = 'transform'
     const a = el.animate(frames, timing)
@@ -616,11 +554,8 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     if (!before || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const timing = { duration: 340, easing: 'cubic-bezier(0.22, 0.8, 0.25, 1)' }
     const vh = window.innerHeight
-    // Opening a card: start scrolling to its final spot right away, so the page glides along with the card
-    // growing instead of jumping once it has finished
     const openEl = openCardId != null ? cardEls.current.get(openCardId) : null
     let scrolling = false
-    // While the cards move, the opening card is drawn above the others so none slides across its status and title
     if (openEl) {
       openEl.style.zIndex = '1'
       setTimeout(() => { openEl.style.zIndex = '' }, timing.duration)
@@ -631,15 +566,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     }
     cardEls.current.forEach((el, id) => {
       const from = before.get(id)
-      // The opened card stays put in the page: the smooth scroll above is its motion
       if (!from || !el.animate || (id === openCardId && scrolling)) return
       const to = el.getBoundingClientRect()
-      // Cards far off screen (before and after) are not animated: only what can be seen costs any work
       if (id !== openCardId && (from.bottom < -80 && to.bottom < -80 || from.top > vh + 80 && to.top > vh + 80)) return
       const dx = from.left - to.left
       const dy = from.top - to.top
-      // Only a slide (transform) is animated: it runs on the graphics card and costs the page nothing per frame.
-      // Resizing the card itself (clip, width or height) would re-draw or re-lay-out the whole case on every frame.
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
       glide(el,
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
@@ -648,35 +579,29 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     })
   }, [openCardId])
 
-  // Filter choices taken from the cases that exist
   const natureOptionsInUse = useMemo(
     () => [...new Set(filteredCases.map(c => caseNatureOf(c)).filter(Boolean))].sort(),
     [filteredCases]
   )
 
-  // Every court of the court table (district courts, then high courts), plus any court a case still carries that is not in it
   const courtOptions = useMemo(() => {
     const all = [...courtTable.courtNames, ...courtTable.highCourts]
     const extra = [...new Set(filteredCases.map(c => c.court).filter(Boolean))].filter(n => !all.includes(n)).sort()
     return [...all, ...extra]
   }, [courtTable, filteredCases])
 
-  // Relief values present in the filtered cases
   const reliefOptionsInUse = useMemo(
     () => [...new Set(filteredCases.map(c => c.reliefSought).filter(Boolean))].sort(),
     [filteredCases]
   )
 
-  // Case types present in the filtered cases
   const caseTypeOptionsInUse = useMemo(
     () => [...new Set(filteredCases.map(c => c.caseType).filter(Boolean))].sort(),
     [filteredCases]
   )
 
-  // Relief choices follow the selected nature when one is chosen
   const filterReliefChoices = filterNature !== 'All' ? reliefOptions(filterNature) : reliefOptionsInUse
 
-  // Whether any filter is active, and how many
   const hasCaseFilters =
     filterCourt !== 'All' || filterNature !== 'All' || filterRelief !== 'All' || filterCaseType !== 'All' ||
     !!filterDateFrom || !!filterDateTo
@@ -688,16 +613,13 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     (filterCaseType !== 'All' ? 1 : 0) +
     (filterDateFrom || filterDateTo ? 1 : 0)
 
-  // The summary under the toolbar counts only the Filter menu's filters; the search text is not a filter and has its own clear button
   const totalActiveCount = activeCaseFilterCount
 
-  // Changing the nature resets the relief filter, since relief depends on nature
   function changeFilterNature(value) {
     setFilterNature(value)
     setFilterRelief('All')
   }
 
-  // Clear one filter
   function clearFilterField(field) {
     if (field === 'court') setFilterCourt('All')
     if (field === 'nature') changeFilterNature('All')
@@ -710,13 +632,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     }
   }
 
-  // From the "No File No." window: show that case in a window over it, without leaving the page or losing the list
   function openCaseFromNoFile(c) {
     setOpenSections({ hearings: false, documents: false, evidence: false })
     setWindowCaseId(c.id)
   }
 
-  // Pick a quick range for the hearing date; picking the same one again turns it off
   function applyDatePreset(key) {
     if (filterDatePreset === key) {
       clearFilterField('dateInterval')
@@ -728,7 +648,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setFilterDatePreset(key)
   }
 
-  // Chips shown under the toolbar for each active filter
   const activeFilterChips = []
   if (filterCourt !== 'All') activeFilterChips.push({ field: 'court', label: 'Court', value: filterCourt })
   if (filterNature !== 'All') activeFilterChips.push({ field: 'nature', label: 'Case Nature', value: filterNature })
@@ -741,7 +660,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     activeFilterChips.push({ field: 'dateInterval', label: 'Hearing Date', value: presetLabel || `${from} → ${to}` })
   }
 
-  // Clear all filters
   function clearCaseFilters() {
     setFilterCourt('All')
     setFilterNature('All')
@@ -752,14 +670,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setFilterDatePreset('')
   }
 
-  // "Clear all" in the filter summary clears the filters only, not the search text
   function clearEverything() {
     clearCaseFilters()
   }
 
-  // A case was opened (for example "Open in Cases" on the dashboard) but the remembered search text, filters or status
-  // chip hide it: clear them so the case is shown. Runs only when the opened case changes, so searching or filtering
-  // while a case is open does not wipe the person's choices.
   const hiddenCheck = useRef({})
   hiddenCheck.current = { searchedCases, cases, search }
   useEffect(() => {
@@ -770,13 +684,9 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     setSearch('')
     setFilterStatus('All')
     clearCaseFilters()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCase?.id, selectedCase != null && cases.some(c => c.id === selectedCase.id)])
 
-  // Expanded view of one case
   function renderCaseDetail(c) {
-    // Case documents (without orders and evidence) and the evidence items
-    // Misc. application documents have their own section, so they are kept out of the case's documents
     const documents = (c.documents || []).filter(d => !isOrderDocument(d) && !isEvidenceDocument(d) && !isMiscDocument(d))
     const miscDocuments = (c.documents || []).filter(isMiscDocument)
     const caseTodos = todos
@@ -785,7 +695,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     const pendingTodos = caseTodos.filter(t => t.status !== 'Completed').length
     const today = new Date(new Date().toDateString())
 
-    // One document row, the same for the case's documents and its misc. application documents
     const renderDocRow = document => (
       <div
         key={document.id}
@@ -814,7 +723,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           </p>
         </div>
 
-        {/* Buttons to open, download or delete this document */}
         <div className="case-detail__doc-actions">
           <button type="button"
             className="btn-outline btn-outline--sm"
@@ -846,7 +754,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
 
     return (
       <>
-        {/* Status dropdown and the Edit and Delete buttons */}
         <div className="case-detail__actions case-detail__actions--top">
           <CaseStatusSelect
             id={`case-status-${c.id}`}
@@ -874,23 +781,19 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           </div>
         </div>
 
-        {/* A case without a client has no one to send WhatsApp reminders to */}
         {!c.clientId && !(c.additionalClients?.length) && !isClosedCase(c) && (
           <p className="case-detail__note">
             No client is linked to this case, so hearing reminders cannot be sent. Use Edit Case to add one.
           </p>
         )}
 
-        {/* Data that looks wrong or out of date (hearing date passed, filing year that does not fit the case number) */}
         {caseWarnings(c).map(n => (
           <p key={n.key} className="case-detail__note">{n.text}</p>
         ))}
 
-        {/* Case details */}
         <CaseFields caseItem={c} clients={clients} showParties={false} withLastHearing />
         <CaseParties caseItem={c} clients={clients} />
 
-        {/* Hearing History section (collapsible) */}
         <div className={`exp-card${openSections.hearings ? ' exp-card--open' : ''} u-mt-8`} >
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'hearings')}>
             <div className="exp-card__avatar"><Icon name="calendar" /></div>
@@ -903,9 +806,8 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 })()}
               </p>
             </div>
-            <span className="exp-card__arrow">{openSections.hearings ? '▲' : '▼'}</span>
+            <span className="exp-card__arrow"><Chevron open={!!openSections.hearings} /></span>
           </button>
-          {/* Hearing history list */}
           {openSections.hearings && (
             <div className="exp-card__body">
               <CaseHearings caseItem={c} />
@@ -913,7 +815,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           )}
         </div>
 
-        {/* Documents section (collapsible) */}
         <div className={`exp-card${openSections.documents ? ' exp-card--open' : ''} u-mt-8`} >
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'documents')}>
             <div className="exp-card__avatar"><Icon name="file" /></div>
@@ -923,13 +824,11 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 {documents.length + miscDocuments.length} file{documents.length + miscDocuments.length !== 1 ? 's' : ''}
               </p>
             </div>
-            <span className="exp-card__arrow">{openSections.documents ? '▲' : '▼'}</span>
+            <span className="exp-card__arrow"><Chevron open={!!openSections.documents} /></span>
           </button>
 
-          {/* Document list and upload button */}
           {openSections.documents && (
             <div className="exp-card__body">
-              {/* Empty state, otherwise one row per document */}
               {documents.length === 0 && miscDocuments.length === 0 ? (
                 <p className="case-card__info">
                   No documents attached
@@ -938,7 +837,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 documents.map(renderDocRow)
               )}
 
-              {/* Documents filed with the case's misc. applications: their own expandable inside Documents */}
               <MiscDocsSection
                 docs={miscDocuments}
                 renderRow={renderDocRow}
@@ -947,7 +845,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 onToggle={e => toggleSection(e, 'misc')}
               />
 
-              {/* Upload Document button */}
               <div className="case-detail__actions">
                 <button type="button"
                   className="btn-outline btn-outline--sm"
@@ -963,7 +860,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           )}
         </div>
 
-        {/* Evidence section (collapsible) */}
         <div className={`exp-card${openSections.evidence ? ' exp-card--open' : ''} u-mt-8`} >
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'evidence')}>
             <div className="exp-card__avatar"><Icon name="film" /></div>
@@ -973,10 +869,9 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 {evidence.length} item{evidence.length !== 1 ? 's' : ''}
               </p>
             </div>
-            <span className="exp-card__arrow">{openSections.evidence ? '▲' : '▼'}</span>
+            <span className="exp-card__arrow"><Chevron open={!!openSections.evidence} /></span>
           </button>
 
-          {/* Evidence list and upload button */}
           {openSections.evidence && (
             <div className="exp-card__body">
               <div className="case-detail__docs-label-row">
@@ -993,7 +888,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 </button>
               </div>
 
-              {/* Empty state, otherwise one row per evidence item */}
               {evidence.length === 0 ? (
                 <p className="case-card__info">
                   No evidence attached
@@ -1058,7 +952,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           )}
         </div>
 
-        {/* To-Do section: only when the case has linked to-dos */}
         {caseTodos.length > 0 && (
         <div className={`exp-card${openSections.todos ? ' exp-card--open' : ''} u-mt-8`} >
           <button type="button" className="exp-card__head" onClick={e => toggleSection(e, 'todos')}>
@@ -1070,7 +963,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 {pendingTodos > 0 ? ` • ${pendingTodos} pending` : ''}
               </p>
             </div>
-            <span className="exp-card__arrow">{openSections.todos ? '▲' : '▼'}</span>
+            <span className="exp-card__arrow"><Chevron open={!!openSections.todos} /></span>
           </button>
 
           {openSections.todos && (
@@ -1099,7 +992,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                         {todo.category && <span className="todo-category-tag">{todo.category}</span>}
                         {todo.dueDate && (
                           <span className={`todo-due-date${todo.status !== 'Completed' && new Date(todo.dueDate) < today ? ' todo-due-date--overdue' : ''}`}>
-                            <Icon name="calendar" /> {new Date(todo.dueDate).toLocaleDateString('en-IN')}
+                            <Icon name="calendar" /> {formatDay(todo.dueDate)}
                           </span>
                         )}
                       </div>
@@ -1121,7 +1014,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         </div>
         )}
 
-        {/* WhatsApp reminders: automatic reminder switch, send now button and how many days before the hearing to send it */}
         {!isClosedCase(c) && (
         <div
           className="case-detail__whatsapp"
@@ -1155,7 +1047,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
             </button>
           </div>
 
-          {/* Choose whether the automatic reminder goes out 1 or 2 days before the hearing */}
           <div className="case-detail__whatsapp-timing">
             <span className="case-detail__whatsapp-timing-label">Send it</span>
             <div
@@ -1184,7 +1075,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         </div>
         )}
 
-        {/* Transactions button for this case (hidden from associates) */}
         {!isAssociate && (
           <div className="case-detail__transactions">
             <button type="button"
@@ -1195,7 +1085,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               }}
             >
               <span><Icon name="money" /> Transaction Details</span>
-              <span className="case-detail__transactions-meta">View ›</span>
+              <span className="case-detail__transactions-meta">View <Chevron dir="right" /></span>
             </button>
           </div>
         )}
@@ -1205,16 +1095,15 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
 
   return (
     <div style={windowOnly ? { display: 'none' } : undefined}>
-      {/* Page title and the Add Case button */}
       <div className="page-header cases-header">
         <div>
           <h1 className="page-title">Case Management</h1>
           <p className="page-subtitle">Track your cases, hearings and case details in one place</p>
         </div>
 
-        <div className="page-header__actions">
-          <button type="button" className="btn-outline" onClick={() => setImportOpen(true)}>
-            <Icon name="upload" /> Import from eCourts
+        <div className="page-header__actions" data-no-compact>
+          <button type="button" className="btn-outline" aria-label="Import from eCourts" onClick={() => setImportOpen(true)}>
+            <Icon name="upload" /> <span>Import<span className="wide-only"> from eCourts</span></span>
           </button>
           <button type="button" className="btn-outline" onClick={() => setScannerOpen(true)}>
             <Icon name="qr-scan" /> Scan QR
@@ -1235,7 +1124,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           onOpenCase={openCaseFromNoFile}
           onSave={async (id, fileNo, swap) => {
             const ok = await handleUpdateCase(id, swap ? { fileNo, exchangeFileNo: true } : { fileNo })
-            // The case that held the number moved to the next free one
             if (ok && swap) {
               setCases(prev => prev.map(c => (c.id === swap.holder.caseId
                 ? { ...c, fileNo: String(swap.handOver), fileSeq: swap.handOver } : c)))
@@ -1276,7 +1164,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           onLoaded={list => { setImportItems(list); saveImported(list, importOwnerId); uploadImported(list) }}
           onClear={() => { setImportItems(null); forgetImported(importOwnerId) }}
           onAdd={item => {
-            // Only the CNR is passed on: the Add Case window asks eCourts for the case, and the list comes back after it closes
             backToImport.current = true
             setImportOpen(false)
             openAddCase(item.cnr)
@@ -1294,7 +1181,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         />
       )}
 
-      {/* Count tiles: all cases and each status. Clicking one picks that status in the list below */}
       <div className="status-tiles case-filters" role="group" aria-label="Cases by status" ref={chipsRef}>
         {STATUSES.map(status => (
           <button
@@ -1315,7 +1201,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         ))}
       </div>
 
-      {/* Decided (disposed off) can be narrowed to one outcome */}
       {filterStatus === 'Decided' && (
         <>
         <ChipBrace ref={braceRef} path={bracePath} />
@@ -1338,7 +1223,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         </>
       )}
 
-      {/* Search box, Filter menu and sort dropdown */}
       <div className="list-toolbar">
         <SearchInput
           ref={searchInputRef}
@@ -1348,7 +1232,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           onChange={setSearch}
         />
 
-        {/* Filter menu button and its panel */}
         <div className="case-filter-menu" ref={filterMenuRef}>
           <button
             type="button"
@@ -1359,7 +1242,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
             <Icon name="filter" /> Filter{hasCaseFilters && <span className="case-filter-menu__count">{activeCaseFilterCount}</span>}
           </button>
 
-          {/* Backdrop and panel with one row per filter field */}
           {filterMenuOpen && (
             <>
               <div className="case-filter-menu__backdrop" onClick={closeCaseFilterMenu} />
@@ -1371,7 +1253,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                   ? { left: filterPanelPos.left, right: 'auto', width: filterPanelPos.width }
                   : { visibility: 'hidden' }}
               >
-                {/* One row per filter field; click to show its options */}
                 {CASE_FILTER_FIELDS.map(([field, label]) => {
                   let valueLabel = 'Any'
                   if (field === 'court') valueLabel = filterCourt === 'All' ? 'Any' : filterCourt
@@ -1421,7 +1302,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                         </span>
                       </button>
 
-                      {/* Options for the selected field */}
                       {activeFilterField === field && (
                         <div className="case-filter-menu__control">
                           {field === 'court' && (
@@ -1489,7 +1369,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                             </Dropdown>
                           )}
 
-                          {/* Hearing date from / to inputs */}
                           {field === 'dateInterval' && (
                             <div className="case-filter-menu__date-range">
                               <div className="case-filter-menu__presets">
@@ -1507,7 +1386,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                               <label className="case-filter-menu__date-row">
                                 <span className="case-filter-menu__date-label">From</span>
                                 <ClearableDateInput
-                                  
+
                                   className="form-input"
                                   value={filterDateFrom}
                                   onChange={e => { setFilterDateFrom(e.target.value); setFilterDatePreset('') }}
@@ -1516,7 +1395,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                               <label className="case-filter-menu__date-row">
                                 <span className="case-filter-menu__date-label">To</span>
                                 <ClearableDateInput
-                                  
+
                                   className="form-input"
                                   value={filterDateTo}
                                   onChange={e => { setFilterDateTo(e.target.value); setFilterDatePreset('') }}
@@ -1530,7 +1409,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                   )
                 })}
 
-                {/* Clear Filters button */}
                 {hasCaseFilters && (
                   <button
                     type="button"
@@ -1545,7 +1423,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           )}
         </div>
 
-        {/* Open cases that still need a file number (same wrapper as the Filter button so the two match) */}
         <div className="case-filter-menu case-filter-menu--nofile">
           <button type="button" className="btn-outline" onClick={() => setNoFileOpen(true)}
             title="Open cases that have no file number">
@@ -1553,7 +1430,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           </button>
         </div>
 
-        {/* Starts a new line before View and Sort on narrower screens */}
         <span className="list-toolbar__break" aria-hidden="true" />
 
         <div className="sort-control sort-control--view">
@@ -1580,7 +1456,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
             value={sortBy}
             onChange={e => setSortBy(e.target.value)}
           >
-            {/* Sort dropdown options */}
             {SORT_OPTIONS.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
@@ -1588,7 +1463,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         </div>
       </div>
 
-      {/* Summary of what is narrowing the list: how many filters are on, each one removable, and Clear all */}
       {totalActiveCount > 0 && (
         <div className="case-filter-chips">
           <span className="case-filter-summary" role="status">
@@ -1616,10 +1490,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
         </div>
       )}
 
-      {/* Case cards */}
       <div className={`case-list case-list--${view}`} ref={gridRef}>
-        {/* Column titles of the List view */}
-        {/* Left out while the opened case is at the top: an opened case is not laid out in columns */}
         {view === 'list' && displayCases.length > 0 && displayCases[0].id !== openCardId && (
           <div className="case-list__head" aria-hidden="true">
             <div className="case-list__head-row">
@@ -1628,9 +1499,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           </div>
         )}
 
-        {/* One card per case */}
         {displayCases.map(c => {
-          // Whether this card is expanded
           const expanded = selectedCase?.id === c.id
 
           return (
@@ -1640,21 +1509,18 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
               className={`card case-card${expanded ? ' case-card--open' : ` case-card--${view}`}`}
               style={{ '--case-accent': STATUS_COLORS[c.status] || '#999', scrollMarginTop: 80 }}
               onClick={e => {
-                // Clicks inside the expanded details (or in pop-ups opened from them) never toggle the card
                 if (!e.currentTarget.contains(e.target) || e.target.closest('.case-detail')) return
                 noteCardPositions()
                 setOpenSections({ hearings: false, documents: false, evidence: false })
                 setSelectedCase(expanded ? null : c)
               }}
             >
-              {/* Share, top right of a closed card (an open card has it after the title) */}
               {!expanded && (
                 <div className="case-card__share">
                   <ShareButton iconOnly title={c.title} getFields={() => caseShareFields(c)} />
                 </div>
               )}
 
-              {/* Status, title and summary details, plus next hearing and fee */}
               <div className="case-card__header">
                 <div className="case-card__left">
 
@@ -1676,8 +1542,10 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                   {!expanded && (view === 'cards' ? <CaseSummaryFields caseItem={c} /> : <CaseBriefFields caseItem={c} />)}
                 </div>
 
-                {/* Next hearing date, only when the case has one (the fee is not shown on the card).
-                    Refresh symbol: on the hearing day after 5 PM; from 12 AM an undated old date is dropped and only the symbol stays */}
+                {view === 'cards' && !expanded && (isClosedCase(c) || !c.nextHearing) && (
+                  <CardStrip label={isClosedCase(c) ? c.status : 'Next Hearing'} value={isClosedCase(c) ? (c.decisionDate ? formatDisplayDate(c.decisionDate) : 'Date not recorded') : 'Not scheduled'} />
+                )}
+
                 {c.nextHearing && !isClosedCase(c) && (
                   <NextHearingBox
                     date={c.nextHearing}
@@ -1688,7 +1556,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                 )}
               </div>
 
-              {/* Expanded case details */}
               {expanded && (
                 <div className="case-detail">
                   {renderCaseDetail(c)}
@@ -1698,10 +1565,8 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
           )
         })}
 
-        {/* See more when the list is long */}
         <SeeMore remaining={casesRemaining} onClick={showMoreCases} />
 
-        {/* Empty state when no cases match */}
         {searchedCases.length === 0 && (
           <div className="empty-state">
             <div className="empty-state__icon">
@@ -1723,7 +1588,6 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                   {filterStatus !== 'All' ? `Showing ${outcome || filterStatus} cases only. ` : ''}
                   Nothing matches your current search or filters.
                 </p>
-                {/* One-click ways out of an empty view */}
                 <div className="u-actions-center">
                   {filterStatus !== 'All' && (
                     <button type="button" className="btn-outline btn-outline--sm" onClick={() => chooseStatus('All')}>Show all cases</button>

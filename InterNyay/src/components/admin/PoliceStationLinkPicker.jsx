@@ -6,53 +6,38 @@ import { buildStationIndex, districtOptions, searchStations } from '../../utils/
 import Dropdown from '../common/Dropdown'
 
 import Icon from '../common/Icon'
-// Maximum number of stations shown in the dropdown
 const MAX_RESULTS = 12
 
-// Picker that links police stations by id, searching the police directory by name or district
-export default function PoliceStationLinkPicker({ label = 'Police stations', value, onChange, hint }) {
-  // Police directory, a searchable index of its stations and the district options
+export default function PoliceStationLinkPicker({ value, onChange, hint }) {
   const { directory, loading } = usePoliceDirectory()
-  // Station index, district options and a lookup by station id
   const index   = useMemo(() => buildStationIndex(directory), [directory])
   const options = useMemo(() => districtOptions(directory),   [directory])
   const byId    = useMemo(() => new Map(index.map(e => [e.stationId, e])), [index])
 
-  // Selected station ids and a set of them for quick lookup
   const ids    = useMemo(() => value || [], [value])
-  // Ids already picked, so they are left out of the results
   const chosen = useMemo(() => new Set(ids), [ids])
 
-  // Typed text, selected district filter, dropdown open state and highlighted result
   const [query,      setQuery]      = useState('')
   const [districtId, setDistrictId] = useState('all')
   const [open,       setOpen]       = useState(false)
   const toggleProps = useFieldToggle(open, setOpen)
   const [active,     setActive]     = useState(0)
-  // Ref to the picker, used to close the list on outside clicks
   const fieldRef = useRef(null)
 
-  // Closes the list when the user clicks outside the picker
   useEffect(() => {
     if (!open) return undefined
-    // Close the list when the click lands outside the field
     const onDown = e => { if (fieldRef.current && !fieldRef.current.contains(e.target) && !inFloatingList(e.target)) setOpen(false) }
     document.addEventListener('pointerdown', onDown, true)
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [open])
 
-  // Stations matching the search and district, minus those already selected
   const all     = useMemo(() => searchStations(index, query, districtId), [index, query, districtId])
-  // Search results without the stations already picked
   const results = useMemo(() => all.filter(e => !chosen.has(e.stationId)), [all, chosen])
   const shown   = results.slice(0, MAX_RESULTS)
 
-  // Adds stations by id, skipping ones already selected, or removes one
   const add    = list => onChange([...ids, ...list.map(e => e.stationId).filter(id => !chosen.has(id))])
-  // Unpick a station
   const remove = id   => onChange(ids.filter(x => x !== id))
 
-  // Adds one station from the list and closes the dropdown
   function pick(entry) {
     add([entry])
     setQuery('')
@@ -60,7 +45,6 @@ export default function PoliceStationLinkPicker({ label = 'Police stations', val
     setOpen(false)
   }
 
-  // Keyboard control: arrows move through the results, Enter picks one, Escape and Tab close the list
   function onKeyDown(e) {
     if (e.key === 'Escape' || e.key === 'Tab') { setOpen(false); return }
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive(i => Math.min(i + 1, Math.max(shown.length - 1, 0))) }
@@ -69,14 +53,12 @@ export default function PoliceStationLinkPicker({ label = 'Police stations', val
   }
 
   const typed = query.trim()
-  // The 'add all' option is offered only for a small, filtered set of results
   const canAddAll = results.length > 0 && results.length <= 60 && (districtId !== 'all' || typed)
 
   return (
     <div className="form-group picker admin__form-group--full">
-      <label className="form-label">{label}{ids.length ? ` (${ids.length})` : ''}</label>
+      <label className="form-label">Police stations{ids.length ? ` (${ids.length})` : ''}</label>
 
-      {/* Chips for the stations already selected, with a clear all button */}
       {ids.length > 0 && (
         <div className="picker__chips">
           {ids.map(id => {
@@ -93,7 +75,6 @@ export default function PoliceStationLinkPicker({ label = 'Police stations', val
         </div>
       )}
 
-      {/* Search input and district filter */}
       <div className="picker__field" ref={fieldRef}>
         <div className="picker__row">
           <input aria-label="Search the police directory — e.g. Saket, Kalkaji, 110017"
@@ -116,7 +97,6 @@ export default function PoliceStationLinkPicker({ label = 'Police stations', val
           </Dropdown>
         </div>
 
-        {/* Dropdown with the matching stations */}
         {open && (
           <FloatingList className="picker__list" role="listbox">
             <div className="picker__list-head">
@@ -166,7 +146,6 @@ export default function PoliceStationLinkPicker({ label = 'Police stations', val
         )}
       </div>
 
-      {/* Optional hint under the picker */}
       {hint && <p className="admin__hint">{hint}</p>}
     </div>
   )

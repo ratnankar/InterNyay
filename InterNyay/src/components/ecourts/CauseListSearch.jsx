@@ -14,7 +14,6 @@ import { Fetching, FieldLabel, SavedNote } from './Fetching'
 
 const KIND_LABEL = { civ: 'Civil', cri: 'Criminal' }
 const KINDS = ['civ', 'cri']
-// A dropdown is not left on "Loading…" for ever. The server keeps reading after this, so Try again is often quick
 const WAIT_FOR = 45 * 1000
 function inTime(request) {
   let timer
@@ -24,10 +23,9 @@ function inTime(request) {
   return Promise.race([request, late]).finally(() => clearTimeout(timer))
 }
 const listKey = (q, kind) => `list.${q.district}|${q.complex}|${q.court}|${q.date}|${kind}`
-// Set once a cause list has been fetched in this browser, so the "first time" line is not shown again
 const FETCHED_KEY = 'internyay_causelist_fetched'
 const hasFetched = () => { try { return localStorage.getItem(FETCHED_KEY) === '1' } catch { return false } }
-const markFetched = () => { try { localStorage.setItem(FETCHED_KEY, '1') } catch { /* storage unavailable */ } }
+const markFetched = () => { try { localStorage.setItem(FETCHED_KEY, '1') } catch {} }
 const EMPTY = { district: '', complex: '', court: '', complexName: '', courtName: '' }
 const CRIMINAL_COURT = /magistrate|sessions|\bmm\b|\bacmm\b|jmfc|pocso|ndps|special judge|cbi|\bpc act\b/i
 
@@ -47,7 +45,6 @@ export default function CauseListSearch({ onViewCase }) {
   const [problem, setProblem] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [listFailed, setListFailed] = useState(false)
-  // The civil and criminal searches run together, so each may be waiting for its own CAPTCHA
   const [captchas, setCaptchas] = useState([])
   const captcha = captchas[0]
   const [lists, setLists] = useSessionState('ecs.cause.lists', [])
@@ -127,8 +124,6 @@ export default function CauseListSearch({ onViewCase }) {
     return () => { alive = false }
   }, [pick.district, pick.complex, attempt])
 
-  // Keeps the remembered choice in step with the list: its name is saved with it, and if the court website has given the
-  // same court a new code since, it is found again by that name (a choice no longer listed is cleared)
   function follow(list, field, nameField) {
     const value = pick[field]
     if (!value || list.length === 0) return
@@ -140,7 +135,6 @@ export default function CauseListSearch({ onViewCase }) {
   useEffect(() => { follow(complexes, 'complex', 'complexName') }, [complexes, pick.complex])
   useEffect(() => { follow(courts, 'court', 'courtName') }, [courts, pick.court])
 
-  // Stops the requests of the current search and starts a new, empty one
   function stop() {
     job.current.abort.abort()
     job.current = { id: job.current.id + 1, query: null, abort: new AbortController() }
@@ -155,7 +149,6 @@ export default function CauseListSearch({ onViewCase }) {
     setFilter('')
   }
 
-  // Stops the current search. A list that has already arrived stays
   function cancel() {
     stop()
     setPending(0)
@@ -164,7 +157,6 @@ export default function CauseListSearch({ onViewCase }) {
     lists.filter(l => l.more).forEach(l => loadRest(job.current.id, l.kind, l.sessionId))
   }
 
-  // Only lists with cases in them are remembered
   function keep(key, sections, message) {
     if (!key) return
     if (sections.some(s => s.rows.length > 0)) saveResult(currentUser?.id, key, { sections, message })
@@ -175,7 +167,6 @@ export default function CauseListSearch({ onViewCase }) {
     const update = change => {
       if (id === job.current.id) setLists(all => all.map(l => (l.kind === kindOf ? { ...l, ...(typeof change === 'function' ? change(l) : change) } : l)))
     }
-    // A saved copy stays whole when the rest cannot be read; a new list is marked as incomplete
     const failed = l => ({ more: false, partial: !l.stale })
     try {
       const answer = await api.causeSearch.rest(sessionId, job.current.abort.signal)
@@ -200,7 +191,6 @@ export default function CauseListSearch({ onViewCase }) {
       if (id !== job.current.id) return
       const others = all => all.filter(c => c.kind !== kindOf)
       if (answer.status === 'CAPTCHA') {
-        // Keeps its place in the queue when it is only a new picture
         setCaptchas(all => (all.some(c => c.kind === kindOf)
           ? all.map(c => (c.kind === kindOf ? { ...answer, kind: kindOf } : c))
           : [...all, { ...answer, kind: kindOf }]))
@@ -211,7 +201,6 @@ export default function CauseListSearch({ onViewCase }) {
       markFetched()
       const before = job.current.saved[kindOf]
       let done = { at: Date.now(), court, kind: kindOf, key: listKey(query, kindOf), auto: job.current.auto, message: answer.message, sections: answer.sections || [], sessionId: answer.sessionId, more: !!answer.more }
-      // Only the first page so far: the saved full list stays on screen until the whole new one is here
       if (done.more && before) done = { ...before, sessionId: done.sessionId, more: true }
       else if (!done.more) keep(done.key, done.sections, done.message)
       setLists(all => [...others(all), done].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)))
@@ -232,13 +221,10 @@ export default function CauseListSearch({ onViewCase }) {
     if (!pick.district || !pick.complex || !pick.court || !date) { setProblem('Choose the district, court complex, court and date'); return }
     reset()
     const one = KINDS.includes(kind)
-    // The more likely list goes first, so its CAPTCHA (if asked) is the first one shown
     const wanted = one ? [kind] : CRIMINAL_COURT.test(courtName || '') ? ['cri', 'civ'] : KINDS
-    // With both asked for, a list with no cases is not shown
     job.current.auto = !one
     job.current.query = { ...pick, date }
     job.current.court = courtName
-    // Lists read before for this court and date are shown at once, while they are fetched again
     job.current.saved = {}
     wanted.forEach(k => {
       const key = listKey(job.current.query, k)
@@ -271,7 +257,6 @@ export default function CauseListSearch({ onViewCase }) {
           <label className="ecs-field"><FieldLabel text="Court complex" busy={loadingComplexes} saved={complexes.length > 0} />
             <Dropdown className="form-input" value={pick.complex} disabled={!pick.district} onChange={e => choose({ complex: e.target.value, court: '' })}>
               <option value="">{loadingComplexes && !complexes.length ? 'Loading…' : 'Select court complex'}</option>
-              {/* Until the list arrives the field shows the saved name, never the website's internal code */}
               {pick.complex && !complexes.some(c => c.value === pick.complex) && <option value={pick.complex}>{pick.complexName || (loadingComplexes ? 'Loading…' : 'Select it again')}</option>}
               {complexes.map(c => <option key={c.value} value={c.value}>{c.text}</option>)}
             </Dropdown>

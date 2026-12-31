@@ -7,7 +7,6 @@ import { getErrorMessage } from '../../utils/errorMessages'
 import { confirmDialog } from '../../utils/confirmDialog'
 import ModalPortal from '../common/ModalPortal'
 
-// Values a field can be filled with automatically from the case
 const AUTOFILL_OPTIONS = [
   ['', '— none —'],
   ['today', "Today's date"],
@@ -23,7 +22,6 @@ const AUTOFILL_OPTIONS = [
   ['case.opposingParty', 'Opponent name'],
 ]
 
-// Auto-fill choices for date fields: only dates, so nothing has to be typed
 const DATE_AUTOFILL_OPTIONS = [
   ['', '— none —'],
   ['today', "Today's date"],
@@ -34,7 +32,6 @@ const DATE_AUTOFILL_OPTIONS = [
   ['case.noticeDate', 'Notice date'],
 ]
 
-// Layouts a date can be written in (shown with a sample for 5 March 2026)
 const DATE_FORMATS = [
   ['dd/mm/yyyy', '05/03/2026  (dd/mm/yyyy)'],
   ['dd-mm-yyyy', '05-03-2026  (dd-mm-yyyy)'],
@@ -45,14 +42,10 @@ const DATE_FORMATS = [
   ['mm/dd/yyyy', '03/05/2026  (mm/dd/yyyy)'],
 ]
 
-// Smallest width and height of a box, as a fraction of the page
 const MIN_W = 0.012
 const MIN_H = 0.006
-// Keeps a value between a minimum and a maximum
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-// Counter that gives each box a temporary id while editing
 let uid = 1
-// Fills in defaults for a field and gives it a temporary id
 const withId = (s) => ({
   ...s,
   fontFamily: s.fontFamily || 'helvetica',
@@ -61,38 +54,28 @@ const withId = (s) => ({
   _id: uid++,
 })
 
-// Fonts a field can use, and the matching CSS font stacks for the preview
 const FONT_FAMILIES = [['helvetica', 'Helvetica (sans-serif)'], ['times', 'Times (serif)'], ['courier', 'Courier (typewriter)']]
-// CSS font-family stack for a font choice
 const cssFamily = f => f === 'times' ? '"Times New Roman", Times, serif'
                      : f === 'courier' ? '"Courier New", Courier, monospace'
                      : 'Helvetica, Arial, sans-serif'
 
-// Full screen editor for marking the fill-in fields on a legal form PDF, by drawing boxes on each page
 export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
-  // Page sizes, page images and the field boxes (specs) on the form
   const [pages, setPages]       = useState([])
   const [images, setImages]     = useState([])
   const [specs, setSpecs]       = useState([])
-  // Page being shown and the box currently selected
   const [page, setPage]         = useState(0)
   const [selected, setSelected] = useState(null)
-  // Type of field the next drawn box will become
   const [drawType, setDrawType] = useState('text')
-  // Loading, saving and unsaved-changes flags
   const [busy, setBusy]         = useState(true)
   const [saving, setSaving]     = useState(false)
   const [dirty, setDirty]       = useState(false)
-  // Width the page is shown at, and the boxes the automatic detection suggested
   const [dispW, setDispW]       = useState(800)
   const [candidates, setCandidates] = useState([])
 
-  // Refs to the page area and to the drag in progress, and the box being drawn right now
   const stageRef = useRef(null)
   const dragRef  = useRef(null)
   const [draft, setDraft] = useState(null)
 
-  // Loads the page sizes, the saved boxes and the page images, then the automatic detection suggestions, and frees the image urls on close
   useEffect(() => {
     let dead = false
     const urls = []
@@ -114,7 +97,7 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
         try {
           const det = await api.legalForms.fieldSpecs(form.id, true)
           if (!dead) setCandidates(det.map(withId))
-        } catch { }
+        } catch {}
       } catch (e) {
         addToast?.(getErrorMessage(e, 'Could not open the form'), 'error')
         onClose()
@@ -125,7 +108,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     return () => { dead = true; urls.forEach(u => URL.revokeObjectURL(u)) }
   }, [form.id])
 
-  // Reads the pixels of the current page so a click can detect the blank area around it
   useEffect(() => {
     const url = images[page]
     if (!url || pixRef.current[page]) return
@@ -137,12 +119,11 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
         const ctx = c.getContext('2d', { willReadFrequently: true })
         ctx.drawImage(img, 0, 0)
         pixRef.current[page] = { data: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }
-      } catch { }
+      } catch {}
     }
     img.src = url
   }, [images, page])
 
-  // Keeps the page width up to date when the editor is resized
   useEffect(() => {
     const el = stageRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
@@ -151,18 +132,15 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     return () => ro.disconnect()
   }, [images, page])
 
-  // Size of the current page and the scale between page units and screen pixels
   const pageInfo = pages[page]
   const scale = pageInfo ? dispW / pageInfo.width : 1
 
-  // Boxes on the current page and the selected box
   const onPage = useMemo(
     () => specs.map((s, i) => ({ s, i })).filter(x => x.s.page === page),
     [specs, page]
   )
   const sel = specs.find(s => s._id === selected) || null
 
-  // Detected suggestions on this page that do not already overlap a box
   const freeCandidates = useMemo(() => {
     const mine = specs.filter(s => s.page === page)
     return candidates.filter(c => {
@@ -176,29 +154,24 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
       })
     })
   }, [candidates, specs, page])
-  // Cached page pixels and the latest suggestions for use inside event handlers
   const pixRef = useRef({})
   const freeRef = useRef([])
   freeRef.current = freeCandidates
 
-  // Changes one box and marks the form as having unsaved changes
   const patch = useCallback((id, changes) => {
     setSpecs(list => list.map(s => (s._id === id ? { ...s, ...changes } : s)))
     setDirty(true)
   }, [])
 
-  // Converts a mouse position to a fraction of the page width and height
   function frac(e) {
     const r = stageRef.current.getBoundingClientRect()
     return { fx: clamp((e.clientX - r.left) / r.width, 0, 1), fy: clamp((e.clientY - r.top) / r.height, 0, 1) }
   }
 
-  // Finds the blank rectangle around a clicked point by growing outwards until it meets dark pixels
   function detectRegion(pg, fx, fy) {
     const px = pixRef.current[pg]
     if (!px) return null
     const { data, w, h } = px
-    // True when the pixel is dark enough to count as ink (grey value below 170)
     const dark = (x, y) => {
       const i = (y * w + x) * 4
       return data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11 < 170
@@ -215,7 +188,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
       }
       if (!found) return null
     }
-    // True when no dark pixel lies on this column or row between the two limits
     const colClear = (x, y0, y1) => { for (let y = y0; y <= y1; y++) if (dark(x, y)) return false; return true }
     const rowClear = (y, x0, x1) => { for (let x = x0; x <= x1; x++) if (dark(x, y)) return false; return true }
 
@@ -231,7 +203,7 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     while (bottom < h - 1 && bottom - top < maxH && rowClear(bottom + 1, left, right)) bottom++
 
     const inset = 2
-    let x = left + inset, wd = right - left + 1 - inset * 2
+    const x = left + inset, wd = right - left + 1 - inset * 2
     let y = top + inset, ht = bottom - top + 1 - inset * 2
     if (wd < w * 0.02) return null
     const minH = Math.round(h * 0.014)
@@ -239,7 +211,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     return { x: x / w, y: y / h, w: wd / w, h: ht / h }
   }
 
-  // Mouse down on the empty page starts drawing a new box
   function startDraw(e) {
     if (e.target !== e.currentTarget) return
     e.preventDefault()
@@ -250,7 +221,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     attach()
   }
 
-  // Mouse down on a box starts moving it
   function startMove(e, s) {
     e.preventDefault(); e.stopPropagation()
     const { fx, fy } = frac(e)
@@ -259,7 +229,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     attach()
   }
 
-  // Mouse down on the box corner starts resizing it
   function startResize(e, s) {
     e.preventDefault(); e.stopPropagation()
     setSelected(s._id)
@@ -267,13 +236,11 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     attach()
   }
 
-  // Listens for pointer movement until the button is released
   function attach() {
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
   }
 
-  // Updates the box being drawn, moved or resized while the pointer moves
   function onMove(e) {
     const d = dragRef.current
     if (!d || !stageRef.current) return
@@ -294,7 +261,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     }
   }
 
-  // Ends the drag. A small drag is a click, which adds the detected suggestion under it, and a larger one adds the drawn box
   function onUp() {
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)
@@ -352,15 +318,12 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     }
   }
 
-  // Removes the pointer listeners when the editor closes
   useEffect(() => () => {
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)
   }, [])
 
-  // Delete or Backspace removes the selected box unless an input is focused
   useEffect(() => {
-    // Delete or Backspace handler for the selected box
     function key(e) {
       if ((e.key === 'Delete' || e.key === 'Backspace') && selected != null
           && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
@@ -372,14 +335,12 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     return () => window.removeEventListener('keydown', key)
   }, [selected])
 
-  // Removes a box
   function remove(id) {
     setSpecs(list => list.filter(s => s._id !== id))
     setSelected(null)
     setDirty(true)
   }
 
-  // Replaces all boxes with a fresh automatic detection after confirmation
   async function redetect() {
     if (!(await confirmDialog({ title: 'Re-detect all boxes?', message: 'Replace all boxes with a fresh automatic detection? The boxes you placed or moved will be lost.', confirmLabel: 'Replace', danger: true }))) return
     try {
@@ -391,7 +352,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     } finally { setBusy(false) }
   }
 
-  // Saves all boxes for the form. At least one is needed
   async function save() {
     if (specs.length === 0) { addToast?.('Draw at least one field first', 'error'); return }
     try {
@@ -415,13 +375,11 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
     } finally { setSaving(false) }
   }
 
-  // Closes the editor, asking first if there are unsaved changes
   async function close() {
     if (dirty && !(await confirmDialog({ title: 'Unsaved changes', message: 'Discard your changes?', confirmLabel: 'Discard', cancelLabel: 'Keep editing', danger: true }))) return
     onClose()
   }
 
-  // Number shown on a box, based on its position in the list
   const numberOf = (s) => specs.indexOf(s) + 1
 
   return (
@@ -436,7 +394,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
             <span className="admin__hint u-flex-1" >
               Click anywhere on the page (or a green dashed area) and the field area is detected automatically; or drag to draw one yourself. Click a box to edit it; drag to move; pull the corner to resize; Delete removes it.
             </span>
-            {/* Draw type selector and auto-detect button */}
             <label className="admin__hint">
               Draw as{' '}
               <Dropdown searchable={false} className="form-input" style={{ display: 'inline-block', width: 220, verticalAlign: 'middle' }}
@@ -450,11 +407,9 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
             <button type="button" className="btn-outline btn-outline--sm" onClick={redetect} disabled={busy}>Auto-detect</button>
           </div>
 
-          {/* Main area: the page on the left, the box settings on the right */}
           <div className="pdf-field-editor__body">
             <div className="pdf-field-editor__stage">
               {busy && <p className="u-center">Loading…</p>}
-              {/* Page buttons when the form has several pages */}
               {pages.length > 1 && (
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 8, alignItems: 'center' }}>
                   <button type="button" className="btn-outline btn-outline--sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>‹ Prev</button>
@@ -462,7 +417,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
                   <button type="button" className="btn-outline btn-outline--sm" disabled={page >= pages.length - 1} onClick={() => setPage(p => p + 1)}>Next ›</button>
                 </div>
               )}
-              {/* Page image with its boxes and suggestions drawn on top */}
               {images[page] && (
                 <div
                   ref={stageRef}
@@ -531,7 +485,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
               )}
             </div>
 
-            {/* Side panel: settings of the selected box, or the list of boxes */}
             <div className="pdf-field-editor__side">
               {sel ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -660,7 +613,6 @@ export default function PdfFieldEditor({ form, onClose, onSaved, addToast }) {
             </div>
           </div>
 
-          {/* Cancel and save buttons */}
           <div className="form-actions" style={{ padding: '10px 16px', borderTop: 'var(--border-default)', margin: 0 }}>
             <button type="button" className="btn-outline" onClick={close}>Cancel</button>
             <button type="button" className="btn-gold" onClick={save} disabled={saving || busy}>

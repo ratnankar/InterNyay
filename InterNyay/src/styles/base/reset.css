@@ -1,20 +1,14 @@
-
-/* Box sizing for every element */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
-
-/* Full height page and base text */
 html, body, #root {
   height: 100%;
 }
 
 html {
-  font-size: 16px;   
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -45,24 +39,15 @@ select,
 textarea {
   font-size: inherit;
 }
-
-/* Text boxes keep the size they are given: no stretch handle in the corner, long text scrolls inside the box */
 textarea {
   resize: none;
 }
-
-/* Responsive images */
 img {
   display: block;
 }
-
-/* Custom scrollbar */
 ::-webkit-scrollbar        { width: 0.375rem; height: 0.375rem; }
 ::-webkit-scrollbar-track  { background: transparent; }
 ::-webkit-scrollbar-thumb  { background: #b8c4d6; border-radius: 0.1875rem; }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-gold); }
-
-/* Keep the scrollbar clear of rounded corners: inside pop-ups, lists, cards and drawers the track starts and ends
-   a little in from the edge, so the bar no longer pokes out past the curve. The page's own scrollbar is left as it is */
 :not(html)::-webkit-scrollbar-track:vertical   { margin: 0.875rem 0; }
 :not(html)::-webkit-scrollbar-track:horizontal { margin: 0 0.875rem; }

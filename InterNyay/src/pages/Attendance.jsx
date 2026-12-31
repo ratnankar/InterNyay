@@ -15,7 +15,6 @@ const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const SEARCH_THRESHOLD = 6
 
-// Same arrow in every button, drawn in the button's own text colour
 function Chevron({ dir }) {
   return (
     <svg className="attendance-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
@@ -86,11 +85,11 @@ function SummaryCards({ summary, loading }) {
       </div>
       <div className="stat-card">
         <p className="stat-card__label">Half day</p>
-        <p className="stat-card__value stat--navy">{summary.halfDay}</p>
+        <p className="stat-card__value stat--pending">{summary.halfDay}</p>
       </div>
       <div className="stat-card">
         <p className="stat-card__label">Leave</p>
-        <p className="stat-card__value stat--navy">{summary.leave}</p>
+        <p className="stat-card__value stat--info">{summary.leave}</p>
       </div>
       <div className="stat-card">
         <p className="stat-card__label">Absent</p>
@@ -135,7 +134,6 @@ function useMonthRecords(month) {
     }
   }, [month])
 
-  // A month seen before shows at once and refreshes quietly; a new month shows an empty (dimmed) layout, so nothing jumps
   useEffect(() => {
     const cached = cacheRef.current.get(month)
     setRecords(cached || [])

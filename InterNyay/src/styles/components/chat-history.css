@@ -1,11 +1,10 @@
-/* Chat assistant: previous chats list and the New chat / Previous chats header buttons */
 .chat__icon-btn:disabled { opacity: 0.4; cursor: default; background: transparent; }
 .chat__icon-btn--active { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
 .chat__history { gap: var(--space-sm); }
 .chat__history-top {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);
-  min-height: 2.25rem; padding: 0 0.25rem 0 0.8125rem; /* heading lines up with the chat titles below */
+  min-height: 2.25rem; padding: 0 0.25rem 0 0.8125rem;
 }
 .chat__history-heading { font-weight: 700; font-size: var(--fs-md); line-height: 1.2; color: var(--color-navy); }
 .chat__history-tools { display: flex; align-items: center; gap: var(--space-sm); flex: 0 0 auto; }

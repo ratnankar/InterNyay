@@ -25,15 +25,13 @@ export default function useGroupedSeeMore(items, { runOf, isClosed, step, resetK
     return { shown, left }
   }
 
-  if (!step) return { shown: items, remaining: 0, showMore: () => {}, step: 0 }
+  if (!step) return { shown: items, remaining: 0, showMore: () => {} }
 
   const now = page(limit)
-  const next = page(limit + step)
 
   return {
     shown: now.shown,
     remaining: now.left,
     showMore: () => setState({ key: resetKey, limit: limit + step }),
-    step: Math.max(now.left - next.left, 0),
   }
 }

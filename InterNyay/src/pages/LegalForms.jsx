@@ -10,34 +10,27 @@ import SearchInput from '../components/common/SearchInput'
 import ErrorMessage from '../components/common/ErrorMessage'
 import { getErrorMessage } from '../utils/errorMessages'
 import ModalPortal from '../components/common/ModalPortal'
-// Legal Forms page: browse official court forms and open, download, print or auto-fill them
 export default function LegalForms() {
-  // Forms list with its loading and error state
   const { setDocPreview } = useApp()
 
   const [forms, setForms] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Id of the form currently being downloaded, printed or opened (null when idle)
   const [downloading, setDownloading] = useState(null)
   const [printing, setPrinting] = useState(null)
   const [opening, setOpening] = useState(null)
 
-  // Form currently open in the auto-fill window
   const [fillForm, setFillForm] = useState(null)
 
-  // Text typed in the search box
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
   const shownForms = query
     ? forms.filter(f => `${f.name || ''} ${f.description || ''}`.toLowerCase().includes(query))
     : forms
 
-  // Load the forms once on mount
   useEffect(() => { loadForms() }, [])
 
-  // Fetch the forms list; an empty list and an error message are set if it fails
   async function loadForms() {
     try {
       setLoading(true)
@@ -53,7 +46,6 @@ export default function LegalForms() {
     }
   }
 
-  // Download the form file
   async function handleDownload(form) {
     try {
       setError('')
@@ -66,7 +58,6 @@ export default function LegalForms() {
     }
   }
 
-  // Fetch a preview of the form and show it in the document preview
   async function handleOpen(form) {
     try {
       setError('')
@@ -80,7 +71,6 @@ export default function LegalForms() {
     }
   }
 
-  // Send the form to the print dialog
   async function handlePrint(form) {
     try {
       setError('')
@@ -93,19 +83,14 @@ export default function LegalForms() {
     }
   }
 
-  // Open and close the auto-fill window
   const openFill = form => setFillForm(form)
-  // Close the form fill window
   const closeFill = () => setFillForm(null)
 
-  // Close the auto-fill window when the overlay is clicked
   const overlayHandlers = useOverlayClose(closeFill, { backdrop: false })
 
-  // Simple loading screen while the forms are being fetched
   if (loading) {
     return (
       <div>
-        {/* Page title shown while loading */}
         <div className="page-header"><h1 className="page-title">Legal Forms</h1></div>
         <p className="u-muted u-pad-32" role="status">Loading forms…</p>
       </div>
@@ -114,7 +99,6 @@ export default function LegalForms() {
 
   return (
     <div>
-      {/* Page title and the number of forms */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Legal Forms</h1>
@@ -124,10 +108,8 @@ export default function LegalForms() {
         </div>
       </div>
 
-      {/* Error banner when the forms could not be loaded */}
       <ErrorMessage message={error} />
 
-      {/* Message when there are no forms */}
       {forms.length === 0 && (
         <div className="u-empty-state">
           {error ? (
@@ -136,7 +118,6 @@ export default function LegalForms() {
         </div>
       )}
 
-      {/* Search box, kept in view while the page scrolls */}
       {forms.length > 0 && (
         <div className="list-toolbar">
           <SearchInput
@@ -148,15 +129,12 @@ export default function LegalForms() {
         </div>
       )}
 
-      {/* Message when the search matches nothing */}
       {forms.length > 0 && shownForms.length === 0 && (
         <div className="u-empty-state" role="status">No forms match your search.</div>
       )}
 
-      {/* Grid with one card per form */}
       <div className="form-template-grid">
         {shownForms.map(form => {
-          // Auto fill is offered only for fillable forms that have fields
           const canAutoFill = form.fillable && getFormFields(form).length > 0
           const busyOpen = opening === form.id
           return (
@@ -169,7 +147,6 @@ export default function LegalForms() {
                 <p className="form-template-card__desc">{form.description.trim()}</p>
               )}
 
-              {/* Auto fill button plus Open, Download and Print buttons */}
               <div className="form-template-card__actions">
                 {canAutoFill && (
                   <button type="button" className="btn-gold" onClick={() => openFill(form)}>
@@ -194,7 +171,6 @@ export default function LegalForms() {
         })}
       </div>
 
-      {/* Auto-fill window shown over the page */}
       {fillForm && (
         <ModalPortal>
           <div className="overlay" {...overlayHandlers}>

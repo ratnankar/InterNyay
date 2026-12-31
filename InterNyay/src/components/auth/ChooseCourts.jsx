@@ -7,14 +7,10 @@ import { setCourtPreferences, useCourts } from '../../constants/courts'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { greetingName } from '../../utils/nameUtils'
 
-// Shown once after a new account is created: which courts does the user work at?
-// The answer decides the courts the app opens on (judges, roster, police directory, Add Case). It can be changed any
-// time on the Profile page, and skipping it is fine: the court with the most cases is used instead
 export default function ChooseCourts() {
   const { currentUser, finishCourtPrompt, addToast, updateCurrentUser } = useApp()
   const [ids, setIds] = useState([])
   const { rows } = useCourts()
-  // A court covers several district rows, so count courts by name, not by id
   const courtCount = new Set(rows.filter(r => ids.includes(r.id)).map(r => r.court)).size
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

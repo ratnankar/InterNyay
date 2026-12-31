@@ -1,26 +1,9 @@
-/* ==========================================================================
-   UI SCALE FOR LAPTOPS. Keep this file last in index.css.
-   Every size in the app is in rem, so changing the root font size scales the whole interface together.
-   On a full-HD (1920px) monitor the root stays at 16px. On narrower mouse-driven screens (laptops, often 1280-1600px
-   after Windows display scaling) it shrinks in proportion to the width, so a laptop shows the same amount of the page
-   as the desktop monitor (same layout, more content on screen) instead of an enlarged one.
-   Below 1200px (small windows, tablets) and on touch screens nothing is scaled.
-   To make a laptop show more or less, change 0.97vw (0.8333vw matches the 1920px monitor exactly; higher is bigger) and the 12.5px floor.
-   ========================================================================== */
 @media (min-width: 1200px) and (max-width: 1919px) and (hover: hover) and (pointer: fine) {
   html { font-size: clamp(0.78125rem, 0.97vw, 1rem); }
-
-  /* Client cards carry a lot of text (name, father's name, phone, address, case titles), so they keep the width they had
-     before the laptop scaling instead of squeezing in an extra column */
   .clients-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
 }
-
-/* Phones and small windows: everything is in rem, so the root size grows and shrinks smoothly with the screen width
-   (about 13.5px at 300px wide, 15px at 390px, 17px from 680px up to the 860px layout change) */
 @media screen and (max-width: 860px) {
   html { font-size: clamp(0.84rem, 0.5625rem + 1.55vw, 1.0625rem); }
-
-  /* iPhone zooms the page when a field's text is under 16px */
   @media (pointer: coarse) {
     html body :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { font-size: max(16px, 1em); }
   }

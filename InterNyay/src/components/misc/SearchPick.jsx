@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Req from '../common/Req'
 
-// How many matches are listed under a search box
 const LIST_LIMIT = 6
 
-// Picks one item of a list by searching it; shows the chosen one with a Change button
 export default function SearchPick({ label, placeholder, items, selectedId, onSelect, onClear, renderMain, renderMeta, matches, extra, emptyText, optional = false }) {
   const [query, setQuery] = useState('')
-  // Suggestions are shown only after the search box is clicked, and hidden again after a pick or a click outside
   const [open, setOpen] = useState(false)
   const box = useRef(null)
   useEffect(() => {

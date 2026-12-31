@@ -16,7 +16,7 @@ const emptyForm = () => ({ caseId: null, title: '', date: '', time: '' })
 
 const matchesCase = (c, q) => (c.title || '').toLowerCase().includes(q) || (c.caseNo || '').toLowerCase().includes(q)
 
-export function caseChoicesOf(cases) {
+function caseChoicesOf(cases) {
   const isOpen = c => !['Decided', 'Withdrawn'].includes(c.status)
   return [...cases].sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)))
 }

@@ -1,6 +1,3 @@
-// Rules for a new password, checked on the screens that set one so the user sees the problem before sending the form.
-// Keep in step with PasswordPolicy.java in the backend, which is the one that decides.
-
 const PASSWORD_MIN = 8
 const PASSWORD_MAX = 64
 export const PASSWORD_HINT = `${PASSWORD_MIN}+ characters, with a letter and a number`
@@ -14,7 +11,6 @@ const COMMON = new Set([
   'lawyer123', 'court123', 'test1234', 'changeme1', 'changeme123', 'sunshine1', 'princess1',
 ])
 
-// Returns the first problem as a message, or '' when the password is fine. email is optional
 export function passwordProblem(password, email = '') {
   const pw = String(password || '')
   if (!pw) return 'Password is required'

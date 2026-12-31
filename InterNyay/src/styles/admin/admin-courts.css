@@ -1,20 +1,11 @@
-/* ===== merged from courts-tree.css ===== */
-/* Admin > Courts tree: one clear hierarchy.
-   Court -> District -> Building -> Court no. Each level sits one step in from its parent, headings step down in size,
-   and the add rows (district / building + court no.) have the same control sizes at every level. Keep last. */
-
 .courts-admin .courts-tree {
   --ct-step: 1.375rem;
   --ct-h: 2.125rem;
 }
-
-/* ---------- Indentation: every nested list moves in by one step ---------- */
 .courts-admin .courts-tree .archive__year .archive__body {
   padding: 0 0 0 var(--ct-step);
   gap: 0;
 }
-
-/* Every heading starts at the same inner padding; the body padding above does the stepping */
 .courts-admin .courts-tree .archive__head--month,
 .courts-admin .courts-tree .archive__head--day { padding-left: var(--space-lg); }
 .courts-admin .courts-tree .archive__head--month { font-size: var(--fs-md); font-weight: 600; }
@@ -23,8 +14,6 @@
 .courts-admin .courts-tree .courts-flat { padding: 0; }
 .courts-admin .courts-tree .courts-empty { padding: var(--space-sm) var(--space-lg); }
 .courts-admin .courts-tree .courts-chips { padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-lg); }
-
-/* ---------- Add rows: same size and spacing at every level ---------- */
 .courts-admin .courts-adder {
   display: flex;
   flex-wrap: wrap;
@@ -49,8 +38,6 @@
   border-radius: var(--ctl-radius);
 }
 .courts-admin .courts-adder .courts-btn { flex: 0 0 auto; padding: 0 1rem; white-space: nowrap; }
-
-/* ---------- Phones ---------- */
 @media (max-width: 640px) {
   .courts-admin .courts-tree { --ct-step: 0.875rem; }
   .courts-admin .courts-adder { flex-wrap: wrap; }
@@ -59,17 +46,11 @@
   .courts-admin .courts-tree .courts-chips { padding-left: var(--space-md); padding-right: var(--space-md); }
 }
 
-/* ===== merged from listing-form.css ===== */
-/* Admin > Listing edit form: the "correction" block spans the form and lines up with the two columns above and below it.
-   Keep last. */
-
 .admin__form .admin__correction {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
 }
-
-/* checkbox sits on the first line of its text, however long the text wraps */
 .admin__correction .admin__check {
   align-items: flex-start;
   gap: var(--space-sm);
@@ -77,8 +58,6 @@
   line-height: 1.4;
 }
 .admin__correction .admin__check input { flex: none; width: 1rem; height: 1rem; margin: 0.125rem 0 0; }
-
-/* the date takes exactly one column, like the fields above it */
 .admin__correction .admin__subfield-label { margin-top: var(--space-xs); }
 .admin__correction .form-input[type="date"] { width: calc(50% - (var(--space-md) / 2)); max-width: 100%; }
 .admin__correction .admin__hint { margin: 0; }
@@ -86,9 +65,6 @@
 @media (max-width: 700px) {
   .admin__correction .form-input[type="date"] { width: 100%; }
 }
-
-/* Court number chips: the label, the "Mahila court" tag and the three buttons overlapped when the chip was too narrow for all of them.
-   Wider columns, and when a chip is still too narrow the buttons drop to their own line under the label instead of overlapping it */
 .courts-admin .courts-chips { grid-template-columns: repeat(auto-fill, minmax(min(100%, 27.5rem), 1fr)); align-items: stretch; }
 .courts-admin .courts-chip { flex-wrap: wrap; row-gap: 0.5rem; border-radius: 1.5rem; }
 .courts-admin .courts-chip__main { flex: 1 1 auto; flex-wrap: wrap; min-width: max-content; row-gap: 0.25rem; }
@@ -100,7 +76,6 @@
   .courts-admin .courts-chips { grid-template-columns: minmax(0, 1fr); }
   .courts-admin .courts-chip { padding: 0.625rem 0.875rem; }
   .courts-admin .courts-chip__main { flex: 1 1 100%; min-width: 0; }
-  /* Buttons share the full width under the label in equal parts */
   .courts-admin .courts-chip__actions { flex: 1 1 100%; width: 100%; margin-left: 0; }
   .courts-admin .courts-chip__actions .courts-btn { flex: 1 1 0; min-width: 0; padding-left: 0.5rem; padding-right: 0.5rem; justify-content: center; }
 }

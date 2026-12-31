@@ -3,21 +3,17 @@ import { useState } from 'react'
 import HearingLink from './HearingLink'
 
 import Icon from './Icon'
-// How many jurisdiction chips show before the "show more" toggle
 const COLLAPSED_CHIPS = 6
 
-// Turn a comma separated string into a clean list
 function splitList(value) {
   return String(value || '').split(',').map(s => s.trim()).filter(Boolean)
 }
 
-// Judge's photo, or a placeholder icon when there is none
 function JudgePhoto({ src, name }) {
   if (src) return <img className="judge-card__photo" src={src} alt={name} loading="lazy" decoding="async" />
   return <div className="judge-card__photo judge-card__photo--empty" aria-hidden="true"><Icon name="scale" /></div>
 }
 
-// One label and value row inside the card
 function Field({ label, children }) {
   return (
     <div className="judge-card__field">
@@ -27,18 +23,13 @@ function Field({ label, children }) {
   )
 }
 
-// Card for one judge, with a collapsible list of jurisdiction chips
 export default function JudgeCard({ judge, actions, tags, note }) {
   useCourts()
-  // Whether all jurisdiction chips are expanded
   const [showAll, setShowAll] = useState(false)
 
-  // Jurisdiction (police stations) as a list
   const stations = splitList(judge.jurisdiction)
-  // Chips currently visible; hidden is how many are still collapsed
   const shown = showAll ? stations : stations.slice(0, COLLAPSED_CHIPS)
   const hidden = stations.length - shown.length
-  // A court with no judge for now (between two transfers)
   const vacant = !!judge.vacant
 
   return (

@@ -6,24 +6,19 @@ import { advocatePlans, isFreePlan, priceText } from '../constants/plans'
 import { getErrorMessage } from '../utils/errorMessages'
 import { CONTACT_CATEGORY_PLANS } from '../constants/contact'
 
-// My Plan page: shows the current plan and lets the user request a plan change
 export default function MyPlan() {
-  // Loaded plan data, load failure flag and whether a request is being sent
   const { addToast, updateCurrentUser } = useApp()
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   const [sending, setSending] = useState(false)
 
-  // Load the current plan, associate seat usage and available plans once on mount
   function loadPlan() {
     setFailed(false)
     plansApi.mine().then(setData).catch(() => setFailed(true))
   }
   useEffect(() => { loadPlan() }, [])
 
-  // Send a plan change request to support through the contact API
   async function requestPlan(p, period) {
-    // Ignore repeat clicks while a request is already being sent
     if (sending) return
     setSending(true)
     try {
@@ -47,13 +42,11 @@ export default function MyPlan() {
     }
   }
 
-  // Current plan and its associate seat limit (a negative limit means unlimited)
   const current = data?.current
   const limit = current ? (current.associateLimit < 0 ? 'Unlimited' : current.associateLimit) : ''
 
   return (
     <div>
-      {/* Page title and subtitle */}
       <div className="page-header">
         <div>
           <h1 className="page-title">My Plan</h1>
@@ -61,7 +54,6 @@ export default function MyPlan() {
         </div>
       </div>
 
-      {/* Loading and error messages */}
       {!data && !failed && <p className="profile-note" role="status">Loading…</p>}
       {(failed || (data && !current)) && (
         <div role="alert">
@@ -70,7 +62,6 @@ export default function MyPlan() {
         </div>
       )}
 
-      {/* Current plan summary and the plans available to switch to */}
       {data && current && (
         <div className="card profile-card">
           <h3 className="section-title">Your Plan</h3>

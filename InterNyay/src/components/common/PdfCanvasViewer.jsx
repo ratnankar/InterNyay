@@ -6,17 +6,14 @@ const MIN_ZOOM = 1
 const MAX_ZOOM = 3
 const PAGE_GAP = 10
 const SIDE_PAD = 8
-const IS_TOUCH = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches // phones and tablets keep fewer pages drawn at once
-const MAX_AUTO_FIT = 1100 // widest a page is drawn at full length on big screens
+const IS_TOUCH = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
+const MAX_AUTO_FIT = 1100
 
-// Fallback width before ResizeObserver fires so pages never wait at 0px in phone modals
 function initialViewerWidth() {
   if (typeof window === 'undefined') return 320
   return Math.max(240, Math.min(window.innerWidth - 48, 860))
 }
 
-// One page: drawn when it is near the screen and cleared again when it is far away, so long PDFs stay light on a phone
-// `withText` also lays an invisible, selectable text layer over the page, so Ctrl+F and copy work
 function PdfPage({ pdf, number, width, ratio, root, onRatio, withText, keepAll }) {
   const canvasRef = useRef(null)
   const textRef = useRef(null)
@@ -42,7 +39,6 @@ function PdfPage({ pdf, number, width, ratio, root, onRatio, withText, keepAll }
     if (!canvas) return undefined
     const textBox = textRef.current
     if (!near || !width) {
-      // Free the memory of pages that are far from the screen
       canvas.width = 0
       canvas.height = 0
       if (textBox) textBox.replaceChildren()
@@ -71,7 +67,6 @@ function PdfPage({ pdf, number, width, ratio, root, onRatio, withText, keepAll }
         task = pageObj.render({ canvasContext: canvas.getContext('2d'), viewport })
         await task.promise
         if (withText && textBox && !cancelled) {
-          // The text layer is sized in CSS pixels (no screen-density scaling), like the canvas box
           const cssViewport = pageObj.getViewport({ scale: width / base.width })
           const pdfjs = await loadPdfjs()
           if (cancelled) return
@@ -93,13 +88,13 @@ function PdfPage({ pdf, number, width, ratio, root, onRatio, withText, keepAll }
     return () => {
       cancelled = true
       if (task) {
-        try { task.cancel() } catch { /* ignore */ }
+        try { task.cancel() } catch {}
       }
       if (textLayer) {
-        try { textLayer.cancel() } catch { /* ignore */ }
+        try { textLayer.cancel() } catch {}
       }
       if (pageObj) {
-        try { pageObj.cleanup() } catch { /* ignore */ }
+        try { pageObj.cleanup() } catch {}
       }
       if (canvas) {
         canvas.width = 0
@@ -116,8 +111,6 @@ function PdfPage({ pdf, number, width, ratio, root, onRatio, withText, keepAll }
   )
 }
 
-// Shows a PDF as stacked canvases with fit-to-width and zoom buttons (pinch zoom also works)
-// `autoHeight`: no inner scroll box; the pages are as tall as the document and the page itself scrolls
 export default function PdfCanvasViewer({ data, className = '', onFail, autoHeight = false }) {
   const scrollRef = useRef(null)
   const [pdf, setPdf] = useState(null)
@@ -127,12 +120,10 @@ export default function PdfCanvasViewer({ data, className = '', onFail, autoHeig
   const [ratios, setRatios] = useState({})
   const [root, setRoot] = useState(null)
 
-  // Remember each page's height so unrendered pages keep the right size
   const onRatio = useCallback((n, r) => {
     setRatios(prev => (Math.abs((prev[n] || 0) - r) < 0.001 ? prev : { ...prev, [n]: r }))
   }, [])
 
-  // Open the document and clean up both the loading task and PDF document on close
   useEffect(() => {
     if (!data) return undefined
     let cancelled = false
@@ -174,19 +165,17 @@ export default function PdfCanvasViewer({ data, className = '', onFail, autoHeig
     return () => {
       cancelled = true
       if (loadingTask) {
-        try { loadingTask.destroy() } catch { /* ignore */ }
+        try { loadingTask.destroy() } catch {}
       }
       if (doc) {
-        try { doc.destroy() } catch { /* ignore */ }
+        try { doc.destroy() } catch {}
       }
     }
   }, [data])
 
-  // Fit pages to the width of the viewer, and follow it when the phone turns
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return undefined
-    // With no inner scroll box, pages are watched against the browser window instead
     setRoot(autoHeight ? null : el)
     const measure = () => {
       const w = el.clientWidth - SIDE_PAD * 2
@@ -202,10 +191,7 @@ export default function PdfCanvasViewer({ data, className = '', onFail, autoHeig
   const width = Math.round(fitWidth * zoom)
   const first = ratios[1] || 1.414
   const pages = pdf ? Array.from({ length: pdf.numPages }, (_, i) => i + 1) : []
-  // Selectable / searchable text. Drawn for every page that is drawn, which is all of them in a full-length view of a
-  // normal-size document; a very long PDF only gets text on the pages near the screen
   const withText = !!pdf
-  // A short document shown at full length keeps every page drawn, so Ctrl+F finds text on all of its pages
   const keepAll = autoHeight && !!pdf && pdf.numPages <= (IS_TOUCH ? 4 : 12)
   const bump = d => setZoom(z => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((z + d) * 100) / 100)))
 

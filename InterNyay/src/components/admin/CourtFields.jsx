@@ -1,17 +1,13 @@
 import { useCourts, getDistricts, hasNamedDistricts } from '../../constants/courts'
 import Dropdown from '../common/Dropdown'
 
-// First district listed for a court, or an empty string when it has none
 export const firstDistrict = court => getDistricts(court)[0] || ''
 
-// Court and district dropdowns shared by the admin forms
-// allowNoDistrict adds a "No district" choice (used by Listing: court numbers are then left as they are)
 export default function CourtFields({ court, district, onChange, allowNoDistrict = false }) {
   const { courtNames } = useCourts()
   return (
     <>
       <div className="form-group">
-        {/* Changing the court also resets the district to that court's first district */}
         <label className="form-label">Court</label>
         <Dropdown aria-label="Court"
           className="form-input"
@@ -22,7 +18,6 @@ export default function CourtFields({ court, district, onChange, allowNoDistrict
         </Dropdown>
       </div>
 
-      {/* Only courts with named districts get a district dropdown */}
       {hasNamedDistricts(court) ? (
         <div className="form-group">
           <label className="form-label">District</label>

@@ -12,9 +12,6 @@ const NEW_FLOOR = '__new_floor__'
 const placeText = (district, building, floor) =>
   `${district || 'no district'}${building ? `, building ${building}` : ', no building'}${floor ? `, floor ${floor}` : ''}`
 
-// Moves one court no. to another building and district of the same court.
-// "No district" parks it in the court's list of court numbers that have no district yet; it moves into a district later,
-// here or when a judge is listed in it. A judge sitting in the court room moves with it
 export default function CourtNoMover({ row, high, onClose }) {
   const { addToast } = useApp()
   const { rows, hierarchy } = useCourts()
@@ -44,7 +41,6 @@ export default function CourtNoMover({ row, high, onClose }) {
   const sameAsNow = district === row.district && target.toLowerCase() === row.building.toLowerCase()
     && targetFloor.toLowerCase() === (row.floor || '').toLowerCase()
 
-  // The same court no. is already in the target place
   const taken = rows.some(r => r.id !== row.id && r.court === row.court && (r.district || '') === district
     && (r.building || '').toLowerCase() === target.toLowerCase()
     && (r.floor || '').toLowerCase() === targetFloor.toLowerCase()

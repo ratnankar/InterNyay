@@ -8,23 +8,17 @@ import ChangeHolderNumber from './ChangeHolderNumber'
 import { isClosedCase } from '../../constants/data'
 import { getErrorMessage } from '../../utils/errorMessages'
 
-// True for an open case that has no file number yet
 export const lacksFileNumber = c => !String(c.fileNo || '').trim() && !isClosedCase(c)
 
-// Popup listing the open cases that have no file number, where each one can be given a number: typed, the next free
-// automatic number, or one of the released numbers
 export default function NoFileNumberModal({ cases, onClose, onSave, onOpenCase }) {
   const overlayHandlers = useOverlayClose(onClose)
 
-  // The cases that still need a number; a case drops off the list as soon as it is saved
   const missing = cases.filter(lacksFileNumber)
 
-  // What has been typed per case id, the case being saved, and the case whose released-numbers window is open
   const [drafts, setDrafts] = useState({})
   const [savingId, setSavingId] = useState(null)
   const [pickFor, setPickFor] = useState(null)
   const [next, setNext] = useState(null)
-  // Open cases and the numbers they hold, to tell when a typed number is already taken
   const [holders, setHolders] = useState([])
   const [error, setError] = useState('')
 
@@ -35,7 +29,6 @@ export default function NoFileNumberModal({ cases, onClose, onSave, onOpenCase }
   }
   useEffect(() => { loadNext() }, [])
 
-  // The next free number, skipping any that are already typed in another row of this window
   function nextFree() {
     if (next == null) return ''
     const used = new Set(Object.values(drafts).map(v => String(v || '').trim()))
@@ -46,10 +39,8 @@ export default function NoFileNumberModal({ cases, onClose, onSave, onOpenCase }
 
   const setDraft = (id, value) => setDrafts(d => ({ ...d, [id]: value }))
 
-  // The open case holding the number typed in a row, if any
   const heldBy = value => holders.find(h => String(h.number) === String(value || '').trim())
 
-  // The number the holding case moves to when the two exchange: the next number after the highest one in use
   const handOver = holders.reduce((m, h) => Math.max(m, h.number), 0) + 1
 
   async function save(c) {

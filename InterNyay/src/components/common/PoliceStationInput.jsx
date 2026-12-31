@@ -4,28 +4,20 @@ import FloatingList, { inFloatingList } from './FloatingList'
 import usePoliceDirectory from '../../hooks/usePoliceDirectory'
 import { buildStationIndex, searchStations } from '../../utils/policeDirectory'
 
-// Maximum number of suggestions shown at once
 const MAX_RESULTS = 10
 
-// Text field that suggests police stations while typing
 export default function PoliceStationInput({ value, onChange, placeholder, maxLength = 255 }) {
-  // Police station directory loaded by the hook
   const { directory, loading, error } = usePoliceDirectory()
-  // Search index built once per directory load
   const index = useMemo(() => buildStationIndex(directory), [directory])
 
-  // Whether the suggestion list is showing
   const [open, setOpen] = useState(false)
   const toggleProps = useFieldToggle(open, setOpen)
-  // Highlighted suggestion index for keyboard navigation (-1 means none)
   const [active, setActive] = useState(-1)
   const boxRef = useRef(null)
 
-  // While the list is open, a click outside it closes it
   useEffect(() => {
     if (!open) return undefined
 
-    // Close the suggestions when the click lands outside the field
     const onDown = e => {
       if (boxRef.current && !boxRef.current.contains(e.target) && !inFloatingList(e.target)) setOpen(false)
     }
@@ -33,21 +25,16 @@ export default function PoliceStationInput({ value, onChange, placeholder, maxLe
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [open])
 
-  // The field stays free text so a station missing from the directory can still be typed
   const text = value || ''
-  // Stations matching what the user has typed
   const matches = useMemo(() => searchStations(index, text, 'all'), [index, text])
-  // Only the top few matches are displayed
   const shown = matches.slice(0, MAX_RESULTS)
 
-  // Fill the field with the chosen station and close the list
   function pick(station) {
     onChange(station)
     setOpen(false)
     setActive(-1)
   }
 
-  // Arrow keys move through suggestions, Enter picks one, Escape or Tab closes the list
   function onKeyDown(e) {
     if (e.key === 'Escape' || e.key === 'Tab') { setOpen(false); return }
 

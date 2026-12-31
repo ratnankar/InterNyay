@@ -1,16 +1,12 @@
+import { orEmpty } from './text'
 
-// Always gives a string so the UI never shows "null" or "undefined"
-const str = v => (v == null ? '' : String(v))
-
-// Normalises an office (DCP, Addl. DCP, CAW cell, ACP) into post, address, email and phone
 const office = o => ({
-  post:    str(o?.post),
-  address: str(o?.address),
-  email:   str(o?.email),
-  phone:   str(o?.phone),
+  post:    orEmpty(o?.post),
+  address: orEmpty(o?.address),
+  email:   orEmpty(o?.email),
+  phone:   orEmpty(o?.phone),
 })
 
-// Flattens districts -> sub-divisions -> stations into one searchable list, with the officers above each station attached
 export function buildStationIndex(directory) {
   const out = []
 
@@ -20,20 +16,20 @@ export function buildStationIndex(directory) {
         out.push({
           key: `${d.id}:${sd.id}:${ps.id}`,
           stationId: ps.id,
-          station: str(ps.name),
-          stationAddress: str(ps.address),
-          stationPin: str(ps.pin),
-          stationPhone: str(ps.phone),
-          stationEmail: str(ps.email),
+          station: orEmpty(ps.name),
+          stationAddress: orEmpty(ps.address),
+          stationPin: orEmpty(ps.pin),
+          stationPhone: orEmpty(ps.phone),
+          stationEmail: orEmpty(ps.email),
           districtId: d.id,
-          district: str(d.name),
-          range: str(d.range),
-          hq: str(d.hq),
+          district: orEmpty(d.name),
+          range: orEmpty(d.range),
+          hq: orEmpty(d.hq),
           dcp: office(d.dcp),
           addlDcp: (d.addlDcp || []).map(office),
           caw: office(d.caw),
           acp: office({ post: sd.acp, address: sd.address, email: sd.email, phone: sd.phone }),
-          subDivision: str(sd.acp).replace(/^ACP\s*\/\s*/, ''),
+          subDivision: orEmpty(sd.acp).replace(/^ACP\s*\/\s*/, ''),
         })
       })
     })
@@ -42,13 +38,10 @@ export function buildStationIndex(directory) {
   return out.sort((a, b) => a.station.localeCompare(b.station))
 }
 
-// Searches stations by name, sub-division, pin, district or address; best matches come first
 export function searchStations(index, query, districtId = 'all') {
-  // Lowercase and strip spaces/punctuation so "Hauz Khas" matches "hauzkhas"
   const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
   const q = norm(query)
 
-  // Limit the search to one district, or to a list of districts (an array of ids), unless "all" is selected
   const wanted = Array.isArray(districtId) ? districtId.map(String) : null
   const scope = index.filter(
     e => districtId === 'all'
@@ -56,7 +49,6 @@ export function searchStations(index, query, districtId = 'all') {
   )
   if (!q) return scope
 
-  // Lower score = better match: exact name, name starts with, name contains, then other fields
   const score = e => {
     const st = norm(e.station)
     if (st === q) return 0
@@ -76,7 +68,6 @@ export function searchStations(index, query, districtId = 'all') {
     .map(x => x.e)
 }
 
-// Options for the district dropdown, with an "All Districts" entry first
 export function districtOptions(directory) {
   return [
     { id: 'all', name: 'All Districts' },
@@ -84,7 +75,6 @@ export function districtOptions(directory) {
   ]
 }
 
-// Summary line like "190 police stations · 45 sub-divisions · 15 districts" plus the data source note
 export function buildSourceNote(directory) {
   const districts = directory?.districts || []
   const subs      = districts.reduce((n, d) => n + (d.subDivisions || []).length, 0)

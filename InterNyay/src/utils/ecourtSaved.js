@@ -1,4 +1,3 @@
-// eCourts answers remembered in this browser: the saved copy is shown at once while it is fetched again
 const LISTS = 'ecs.'
 const RESULTS = 'ecs.saved.'
 const LIST_LIFE = 24 * 60 * 60 * 1000
@@ -12,14 +11,12 @@ function read(key, life) {
   } catch { return null }
 }
 
-// Dropdown lists (courts, police stations, …): public, so shared by every account on this browser
 export const savedList = name => read(LISTS + name, LIST_LIFE)?.rows || null
 
 export function saveList(name, rows) {
-  try { if (rows.length) localStorage.setItem(LISTS + name, JSON.stringify({ at: Date.now(), rows })) } catch { /* storage full or blocked */ }
+  try { if (rows.length) localStorage.setItem(LISTS + name, JSON.stringify({ at: Date.now(), rows })) } catch {}
 }
 
-// Search results: kept per account, newest MAX_RESULTS only, and removed on sign out
 const resultKey = (user, name) => `${RESULTS}${user ?? 'guest'}.${name}`
 
 const resultKeys = () => Object.keys(localStorage).filter(k => k.startsWith(RESULTS))
@@ -38,13 +35,26 @@ export function saveResult(user, name, data) {
       .sort((a, b) => b.at - a.at)
     others.slice(MAX_RESULTS - 1).forEach(o => localStorage.removeItem(o.k))
     localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }))
-  } catch { /* storage full or blocked */ }
+  } catch {}
+}
+
+export function recentCases(user, limit = 6) {
+  try {
+    const start = resultKey(user, 'cnr.')
+    return resultKeys()
+      .filter(k => k.startsWith(start))
+      .map(k => read(k, RESULT_LIFE))
+      .filter(hit => hit?.data?.detail?.cnr)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, limit)
+      .map(hit => hit.data.detail)
+  } catch { return [] }
 }
 
 export function dropResult(user, name) {
-  try { localStorage.removeItem(resultKey(user, name)) } catch { /* storage blocked */ }
+  try { localStorage.removeItem(resultKey(user, name)) } catch {}
 }
 
 export function clearSavedResults() {
-  try { resultKeys().forEach(k => localStorage.removeItem(k)) } catch { /* storage blocked */ }
+  try { resultKeys().forEach(k => localStorage.removeItem(k)) } catch {}
 }

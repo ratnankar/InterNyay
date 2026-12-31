@@ -8,8 +8,6 @@ import HearingDateInput from '../common/HearingDateInput'
 import Icon from '../common/Icon'
 import ModalPortal from '../common/ModalPortal'
 
-// "Update Next Hearing" window of a misc. application: the new date and a note for the hearing just held,
-// the same window as a case's. The date of the application is kept apart from the case's own next hearing date
 export default function MiscNextHearingModal({ app, onClose, onChange }) {
   const { addToast, bumpHearings } = useApp()
 
@@ -18,7 +16,6 @@ export default function MiscNextHearingModal({ app, onClose, onChange }) {
   const [saving, setSaving] = useState(false)
 
   const canSave = !saving && !!date
-  // A note belongs to the hearing just held, so it only makes sense when the application had a date until now
   const hasHeld = !!app.hearingDate
 
   async function save() {
@@ -26,7 +23,6 @@ export default function MiscNextHearingModal({ app, onClose, onChange }) {
 
     setSaving(true)
     try {
-      // The edit request carries the whole application, so its type and filing date are sent back unchanged
       const updated = await api.miscApplications.update(app.id, {
         applicationType: app.applicationType,
         filingDate: app.filingDate || null,
@@ -44,7 +40,6 @@ export default function MiscNextHearingModal({ app, onClose, onChange }) {
     }
   }
 
-  // Clicking outside never closes the form; the cross asks to save or discard a chosen date
   const { requestClose, dialog, overlayHandlers } = useUnsavedGuard({
     dirty: !!date || !!note.trim(),
     onSave: save,

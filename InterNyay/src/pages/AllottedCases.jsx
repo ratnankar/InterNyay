@@ -4,9 +4,8 @@ import { useApp } from '../context/AppContext'
 import SearchInput from '../components/common/SearchInput'
 import SeeMore from '../components/common/SeeMore'
 import useSeeMore from '../hooks/useSeeMore'
+import { formatDay } from '../utils/dateUtils'
 
-// For an advocate a corporate account created: the cases the corporate account allotted to them. A case is added with its CNR number; once it is in the
-// advocate's own Cases list it shows as added
 export default function AllottedCases() {
   const { currentUser, openAddCase } = useApp()
   const [rows, setRows] = useState([])
@@ -64,7 +63,7 @@ export default function AllottedCases() {
             <div className="corp-row__main corp-muted">
               {[r.ccNo && `CC ${r.ccNo}`, r.courtName].filter(Boolean).join(' • ') || '—'}
               {r.accused && <><br />{r.accused}</>}
-              {r.nextDate && <><br />Next hearing {r.nextDate}</>}
+              {r.nextDate && <><br />Next hearing {formatDay(r.nextDate)}</>}
             </div>
             <div><span className={`corp-badge ${r.added ? 'corp-badge--ok' : ''}`}>{r.added ? 'Added' : 'Not added yet'}</span></div>
             <div className="corp-row__actions">

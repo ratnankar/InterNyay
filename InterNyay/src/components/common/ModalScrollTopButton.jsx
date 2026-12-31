@@ -1,36 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import useScrollUpHint from '../../hooks/useScrollUpHint'
 import '../../styles/components/scroll-top.css'
 
-// "Go to top" button for long pop-up windows. Pop-ups scroll inside themselves (.modal), not the page, so the page button
-// cannot help there. One copy is mounted for the whole app: it watches every .modal that scrolls and, once the open window
-// has been scrolled down a little, shows a small button at the bottom right corner of that window.
-export default function ModalScrollTopButton({ threshold = 300 }) {
+const SHOW_AFTER = 300
+
+export default function ModalScrollTopButton() {
   const [pos, setPos] = useState(null)
   const modalRef = useRef(null)
+  const [shown, setShown] = useState(false)
+  const track = useScrollUpHint(setShown)
 
   useEffect(() => {
     const place = modal => {
-      if (!modal || !modal.isConnected || modal.scrollTop <= threshold) {
+      if (!modal || !modal.isConnected || modal.scrollTop <= SHOW_AFTER) {
         modalRef.current = null
         setPos(null)
         return
       }
       modalRef.current = modal
       const r = modal.getBoundingClientRect()
-      // Clear of the window's own Save / Cancel row
       setPos({ left: r.right - 56, top: Math.min(r.bottom, window.innerHeight) - 118 })
     }
 
     const onScroll = e => {
       const t = e.target
-      if (t && t.nodeType === 1 && t.classList.contains('modal')) place(t)
+      if (t && t.nodeType === 1 && t.classList.contains('modal')) { track(t.scrollTop, SHOW_AFTER); place(t) }
     }
     const refresh = () => { if (modalRef.current) place(modalRef.current) }
 
     document.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', refresh)
-    // A window that closes takes its button with it
     const watcher = new MutationObserver(refresh)
     watcher.observe(document.body, { childList: true, subtree: true })
     return () => {
@@ -38,9 +38,9 @@ export default function ModalScrollTopButton({ threshold = 300 }) {
       window.removeEventListener('resize', refresh)
       watcher.disconnect()
     }
-  }, [threshold])
+  }, [track])
 
-  if (!pos) return null
+  if (!pos || !shown) return null
   return createPortal(
     <button
       type="button"

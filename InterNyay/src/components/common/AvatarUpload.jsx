@@ -1,7 +1,5 @@
 import Icon from './Icon'
 
-// Round avatar. With a photo: clicking the photo opens it full size, and the camera badge changes it.
-// Without a photo: the default person avatar shows, and clicking anywhere on it uploads one.
 export default function AvatarUpload({ className, photo, alt, uploadTitle, onFile, onView }) {
   if (!photo) {
     return (

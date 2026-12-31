@@ -1,13 +1,7 @@
-// Reads the "My Cases" file that eCourts lets an advocate download (a .txt with the saved cases as JSON) and sorts the
-// cases into categories. Only what is needed to show the list and pick a case is kept; when the advocate adds a case
-// only its CNR is used, and everything else comes from eCourts again (the normal "Add by CNR" lookup).
-
 import { ecourtsImport } from '../services/api'
 
-// A CNR number is 16 letters and digits
 const CNR = /^[A-Z0-9]{16}$/
 
-// Categories in the order they are listed. A case type code (the "type_name" of eCourts) falls into the first one it matches
 export const IMPORT_CATEGORIES = [
   { key: 'bail',      label: 'Bail',                         test: t => /^(bail|ba$)/.test(t) },
   { key: 'ni',        label: 'Cheque Bounce (NI Act)',       test: t => /(ni act|^nact$|^cc ni)/.test(t) },
@@ -24,10 +18,8 @@ export const IMPORT_CATEGORIES = [
   { key: 'other',     label: 'Other',                        test: () => true },
 ]
 
-// "Cr. Case" and "CR CASES" are the same type: lower case, no dots, single spaces
 const normalType = t => String(t || '').toLowerCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim()
 
-// Category of a case from its type code. A code that is not known falls back to the court it is in
 function categoryOf(typeName, courtName = '') {
   const t = normalType(typeName)
   const hit = IMPORT_CATEGORIES.find(c => c.key !== 'other' && c.test(t))
@@ -41,7 +33,6 @@ function categoryOf(typeName, courtName = '') {
 
 export const categoryLabel = key => IMPORT_CATEGORIES.find(c => c.key === key)?.label || 'Other'
 
-// The file holds JSON inside a JSON string (sometimes twice): open it until a list comes out
 function openJson(text) {
   let value = String(text || '').replace(/^\uFEFF/, '').trim()
   for (let i = 0; i < 4 && typeof value === 'string'; i++) value = JSON.parse(value)
@@ -50,7 +41,6 @@ function openJson(text) {
 
 const text = v => (v == null ? '' : String(v).trim())
 
-// One case of the file in the shape the list uses. Null when it has no valid CNR
 function toItem(raw) {
   const cnr = text(raw?.cino).toUpperCase()
   if (!CNR.test(cnr)) return null
@@ -70,7 +60,6 @@ function toItem(raw) {
     district: text(raw.district_name),
     state: text(raw.state_name),
     nextDate: text(raw.date_next_list),
-    lastDate: text(raw.date_last_list),
     decisionDate: text(raw.date_of_decision),
     disposal: text(raw.disp_name),
     purpose: text(raw.purpose_name),
@@ -78,7 +67,6 @@ function toItem(raw) {
   }
 }
 
-// Cases of the downloaded file. Throws an Error with a message for the advocate when the file is not a My Cases file
 export function parseMyCases(fileText) {
   let list
   try {
@@ -104,9 +92,6 @@ export function parseMyCases(fileText) {
   return items
 }
 
-// The list belongs to the account and is kept on the server, so it is still there on another device, in a new browser
-// or after the tab was closed. This browser also keeps a copy for the session, so the window opens at once and a
-// refresh does not wait for the server.
 const KEY = 'internyay.myCasesImport'
 
 function activeUserId() {
@@ -120,15 +105,13 @@ function keyFor(userId) {
   return `${KEY}.${userId}`
 }
 
-// Saves the copy of this browser
 export function saveImported(items, userId = activeUserId()) {
   if (!userId) return
-  try { sessionStorage.setItem(keyFor(userId), JSON.stringify(items)) } catch { /* too big or not allowed: the list just is not kept here */ }
+  try { sessionStorage.setItem(keyFor(userId), JSON.stringify(items)) } catch {}
 }
 
-// The copy of this browser (null when there is none)
 export function loadImported(userId = activeUserId()) {
-  try { sessionStorage.removeItem(KEY) } catch { /* nothing to clear */ }
+  try { sessionStorage.removeItem(KEY) } catch {}
   if (!userId) return null
   try {
     const items = JSON.parse(sessionStorage.getItem(keyFor(userId)) || 'null')
@@ -136,15 +119,13 @@ export function loadImported(userId = activeUserId()) {
   } catch { return null }
 }
 
-// Removes the copy of this browser only. Used when signing out: the list stays on the account
 export function clearImported(userId = activeUserId()) {
   try {
     sessionStorage.removeItem(KEY)
     if (userId) sessionStorage.removeItem(keyFor(userId))
-  } catch { /* nothing to clear */ }
+  } catch {}
 }
 
-// The list of the account from the server. Null when nothing was imported or the server cannot be reached
 export async function fetchImported() {
   try {
     const res = await ecourtsImport.get()
@@ -152,16 +133,12 @@ export async function fetchImported() {
   } catch { return null }
 }
 
-// Keeps the list on the account. A failure is not shown: this browser still has its copy and the next upload tries again
 export async function uploadImported(items) {
-  try { await ecourtsImport.save(items, Date.now()) } catch { /* kept in this browser only for now */ }
+  try { await ecourtsImport.save(items, Date.now()) } catch {}
 }
 
-// "Clear" in the import window: the list is forgotten on the account and in this browser
 export async function forgetImported(userId = activeUserId()) {
   clearImported(userId)
-  try { await ecourtsImport.clear() } catch { /* the next sign-in shows it again; clear once more */ }
+  try { await ecourtsImport.clear() } catch {}
 }
 
-// Same CNR with spaces and dashes taken out
-export const cleanCnrText = t => String(t || '').toUpperCase().replace(/[\s-]/g, '')

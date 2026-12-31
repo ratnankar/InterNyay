@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
+import useScrollUpHint from '../../hooks/useScrollUpHint'
 import '../../styles/components/scroll-top.css'
 
-// Floating "back to top" button. It appears once the page has been scrolled down a little.
-// It sits in the middle of the page area.
-// The page scrolls inside .app-main on desktop and in the window on small screens, so both are watched.
-export default function ScrollToTopButton({ threshold = 400 }) {
+const SHOW_AFTER = 400
+
+export default function ScrollToTopButton() {
   const [show, setShow] = useState(false)
   const btnRef = useRef(null)
+  const track = useScrollUpHint(setShow)
 
   useEffect(() => {
     const main = document.querySelector('.app-main')
 
     const check = () => {
       const y = Math.max(window.scrollY || 0, main ? main.scrollTop : 0)
-      setShow(y > threshold)
+      track(y, SHOW_AFTER)
 
       const btn = btnRef.current
       if (!btn) return
 
-      // Horizontal centre of the page area (the sidebar is not part of it)
       const area = main ? main.getBoundingClientRect() : null
       const centre = area && area.width > 0 ? area.left + area.width / 2 : window.innerWidth / 2
       btn.style.setProperty('--st-x', `${centre}px`)
@@ -33,7 +33,7 @@ export default function ScrollToTopButton({ threshold = 400 }) {
       window.removeEventListener('resize', check)
       main?.removeEventListener('scroll', check)
     }
-  }, [threshold])
+  }, [track])
 
   function goTop() {
     window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })

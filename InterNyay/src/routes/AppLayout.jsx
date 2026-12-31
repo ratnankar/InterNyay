@@ -1,8 +1,6 @@
-// Main app layout: sidebar on the left, the current page (the matched child route) on the right,
-// and every global modal mounted once so any page can open them through context state.
 import ScrollToTopButton from '../components/common/ScrollToTopButton'
 import ModalScrollTopButton from '../components/common/ModalScrollTopButton'
-import { useEffect, useLayoutEffect } from 'react'
+import { Suspense, useEffect, useLayoutEffect } from 'react'
 import { applyTheme } from '../utils/theme'
 import { useTheme } from '../hooks/useTheme'
 import { Outlet, useLocation } from 'react-router-dom'
@@ -26,8 +24,8 @@ import DocPreviewModal from '../components/common/DocPreviewModal'
 import ImportantNotificationPopup from '../components/common/ImportantNotificationPopup'
 import ChatWidget from '../components/chat/ChatWidget'
 import useStickyBars from '../hooks/useStickyBars'
+import PageSkeleton from '../components/common/PageSkeleton'
 
-// Renders the chat assistant only when the user's plan includes it
 function ChatGate() {
   const { can } = usePlanFeatures()
   return can('chat_assistant') ? <ChatWidget /> : null
@@ -38,7 +36,6 @@ export default function AppLayout() {
   const { pathname } = useLocation()
   useStickyBars()
   const [theme] = useTheme()
-  // The theme only applies inside the signed-in app (the landing and sign-in pages stay light)
   useLayoutEffect(() => {
     applyTheme(theme)
     return () => applyTheme('light')
@@ -53,15 +50,14 @@ export default function AppLayout() {
     <div className="app-shell">
       <Sidebar />
       <main className={`app-main${!isAdmin ? ' app-main--chat' : ''}`}>
-        {/* A crash in one page shows a Try again panel here and keeps the sidebar; moving to another page tries again by itself */}
         <ErrorBoundary resetKey={pathname}>
-          <Outlet />
+          <Suspense key={pathname.split('/')[1]} fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </main>
-      {/* Back-to-top buttons: one for the page, one for pop-up windows that scroll */}
       <ScrollToTopButton />
       <ModalScrollTopButton />
-      {/* Global modals live here so any page can open them through context state. A crash in one of them hides it, not the page */}
       <ErrorBoundary fallback={null} resetKey={pathname}>
       <AddCaseModal />
       <AddClientModal />
@@ -71,7 +67,6 @@ export default function AppLayout() {
       <UploadEvidenceModal />
       <RenameDocModal />
       <ClientDetailModal />
-      {/* Fee and invoice screens are hidden from associates */}
       {!isAssociate && (
         <>
           <TransactionDrawer />
@@ -82,7 +77,6 @@ export default function AppLayout() {
       <NextHearingModal />
       <DocPreviewModal />
       <ImportantNotificationPopup />
-      {/* Chat assistant is for advocates only, not the admin console */}
       {!isAdmin && <ChatGate />}
       </ErrorBoundary>
     </div>

@@ -4,12 +4,9 @@ import FloatingList, { inFloatingList } from '../common/FloatingList'
 import api from '../../services/api'
 
 import Icon from '../common/Icon'
-// Wait in milliseconds after typing before searching
 const DEBOUNCE_MS = 120
-// Maximum number of judges returned for each search
 const RESULT_LIMIT = 10
 
-// One line summary of a judge: designation, court or district, and court room
 export const judgeSub = j =>
   [j.designation,
    j.district && j.district !== j.court ? `${j.district} (${j.court})` : j.court,
@@ -17,7 +14,6 @@ export const judgeSub = j =>
     .filter(Boolean)
     .join(' · ')
 
-// Search box for picking one judge or several from the Judges List
 export default function JudgeSearchSelect({
   label,
   required = false,
@@ -26,34 +22,26 @@ export default function JudgeSearchSelect({
   showDistrictToggle = true,
   value,
   onChange,
-  placeholder = 'Type the judge’s name…',
   error,
   hint,
   districtScope = '',
 }) {
-  // Selected judges as a list for both single and multiple mode
   const selected = multiple ? (value || []) : (value ? [value] : [])
   const selectedIds = new Set(selected.map(j => j.id))
-  // False once the maximum number of judges is selected
   const canPick = multiple ? (maxItems == null || selected.length < maxItems) : selected.length === 0
 
-  // Typed text, dropdown open state, search results and the failed flag
   const [query,        setQuery]        = useState('')
   const [open,         setOpen]         = useState(false)
   const toggleProps = useFieldToggle(open, setOpen)
   const [results,      setResults]      = useState([])
   const [failed,       setFailed]       = useState(false)
-  // Highlighted result, 'this district only' toggle and the search the results belong to
   const [active,       setActive]       = useState(0)
   const [onlyDistrict, setOnlyDistrict] = useState(true)
   const [loadedKey,    setLoadedKey]    = useState('')
 
-  // Ref to the picker, used to close the list on outside clicks
   const boxRef = useRef(null)
-  // Counter used to ignore results of older searches
   const requestId = useRef(0)
 
-  // Search text, the district it is limited to, and whether the loaded results match them
   const term = query.trim()
   const scope = districtScope && onlyDistrict ? districtScope : ''
   const searchKey = `${term}|${scope}`
@@ -61,7 +49,6 @@ export default function JudgeSearchSelect({
   const showList = open && canPick && term.length > 0
   const shown = showList && fresh ? results : []
 
-  // Runs the search after a short delay and ignores outdated responses
   useEffect(() => {
     const id = ++requestId.current
 
@@ -96,16 +83,13 @@ export default function JudgeSearchSelect({
     return () => clearTimeout(timer)
   }, [term, scope, searchKey])
 
-  // Closes the list when the user clicks outside the picker
   useEffect(() => {
     if (!open) return undefined
-    // Close the list when the click lands outside the box
     const onDown = e => { if (boxRef.current && !boxRef.current.contains(e.target) && !inFloatingList(e.target)) setOpen(false) }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  // Adds the clicked judge, or sets it in single mode, and closes the list
   function choose(judge) {
     if (multiple) {
       if (!selectedIds.has(judge.id)) onChange([...selected, judge])
@@ -117,13 +101,11 @@ export default function JudgeSearchSelect({
     setOpen(false)
   }
 
-  // Removes a selected judge
   function remove(id) {
     if (multiple) onChange(selected.filter(j => j.id !== id))
     else onChange(null)
   }
 
-  // Keyboard control: arrows move through the results, Enter picks one and Escape closes the list
   function onKeyDown(e) {
     if (e.key === 'Escape') { setOpen(false); return }
     if (!showList) return
@@ -142,7 +124,6 @@ export default function JudgeSearchSelect({
 
       {selected.length > 0 && (
         <div className="picker__chips">
-          {/* Chips for the judges already selected */}
           {selected.map(j => (
             <span className="picker__chip" key={j.id} title={judgeSub(j)}>
               <span className="picker__chip-text">
@@ -154,14 +135,13 @@ export default function JudgeSearchSelect({
         </div>
       )}
 
-      {/* Search input and the 'this district only' toggle */}
       <div className="picker__field">
         {canPick && (
           <input
             className={`form-input${error ? ' form-input--error' : ''}`}
             type="search"
             value={query}
-            placeholder={placeholder}
+            placeholder="Type the judge’s name…"
             autoComplete="off"
             onChange={e => { setQuery(e.target.value); setOpen(true) }}
             {...toggleProps}
@@ -176,7 +156,6 @@ export default function JudgeSearchSelect({
           </label>
         )}
 
-        {/* Dropdown with search status messages and matching judges */}
         {showList && (
           <FloatingList className="picker__list" role="listbox">
             {!fresh && <div className="picker__empty">Searching…</div>}
@@ -209,7 +188,6 @@ export default function JudgeSearchSelect({
         )}
       </div>
 
-      {/* Error or hint text under the picker */}
       {error ? <p className="admin__hint admin__hint--error">{error}</p> : hint && <p className="admin__hint">{hint}</p>}
     </div>
   )

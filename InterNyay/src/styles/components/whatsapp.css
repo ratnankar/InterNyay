@@ -1,5 +1,3 @@
-
-/* On/off toggle switch, also used for the case reminder toggle */
 .wa-switch {
   display: inline-flex;
   align-items: center;
@@ -49,11 +47,7 @@
 }
 
 .wa-switch--disabled { cursor: not-allowed; opacity: 0.55; }
-
-/* WhatsApp reminder buttons */
 .wa-remind-btn { white-space: nowrap; }
-
-/* Icon-style on/off button for automatic reminders */
 .wa-icon-btn {
   width: 2.375rem;
   height: 2.375rem;
@@ -72,9 +66,6 @@
 .wa-icon-btn--off { color: var(--color-text-muted); }
 .wa-icon-btn:hover:not(:disabled) { background: var(--color-bg); }
 .wa-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-
-/* Choose whether the reminder goes out 1 or 2 days before the hearing */
 .wa-days-toggle {
   display: inline-flex;
   border: var(--border-default);
@@ -90,7 +81,6 @@
   color: var(--color-text-muted);
   font-family: var(--font-body);
   font-size: var(--fs-xs);
-  font-weight: 600;
   padding: 0.4375rem 0.875rem;
   cursor: pointer;
   white-space: nowrap;
@@ -110,8 +100,6 @@
   cursor: not-allowed;
   opacity: 0.55;
 }
-
-/* WhatsApp section inside the case detail */
 .case-detail__whatsapp {
   margin-top: 1rem;
   padding-top: 1rem;
@@ -140,12 +128,9 @@
 
 .case-detail__whatsapp-timing-label {
   font-size: var(--fs-xs);
-  font-weight: 600;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
-
-/* Hint text on the transaction history page */
 .txn-hint {
   margin-bottom: 0.625rem;
   font-size: var(--fs-xs);

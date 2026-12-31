@@ -30,8 +30,6 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
 }
-
-/* Opened card keeps the normal soft border (no dark navy outline); it just fades in with the shadow */
 .hearing-card.hearing-card--expanded {
   border: var(--border-default);
   animation: hearing-card-fade 0.2s var(--ease-out, ease-out) both;
@@ -55,8 +53,6 @@
   .hearing-card.hearing-card--expanded,
   .hearing-card--expanded > .hearing-card__detail { animation: none; }
 }
-
-/* Opened card: the left accent bar stays at its widened hover size and the caret turns navy */
 .hearing-card--expanded .hearing-row__bar { transform: scaleX(1.75); transform-origin: left center; }
 .hearing-card--expanded .hearing-row__caret { color: var(--sk-blue, #16386f); }
 

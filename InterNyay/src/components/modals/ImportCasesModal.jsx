@@ -6,15 +6,9 @@ import ModalPortal from '../common/ModalPortal'
 import Icon from '../common/Icon'
 import SearchInput from '../common/SearchInput'
 import { formatDate, formatDisplayDate, parseIsoDate } from '../../utils/dateUtils'
-import {
-  IMPORT_CATEGORIES,
-  categoryLabel,
-  cleanCnrText,
-  parseMyCases,
-} from '../../utils/myCasesImport'
+import { IMPORT_CATEGORIES, categoryLabel, parseMyCases } from '../../utils/myCasesImport'
+import { cleanCnr } from '../../utils/text'
 
-// Next-hearing filter, two levels. First level: every hearing, the upcoming ones (today or later), the ones whose date has
-// passed and the ones with no date. Second level, shown under "Upcoming": how soon. Dates are YYYY-MM-DD, so they compare as text.
 const HEARING_CHIPS = [
   { key: 'all',      label: 'All hearings' },
   { key: 'upcoming', label: 'Upcoming' },
@@ -29,12 +23,12 @@ const RANGE_CHIPS = [
   { key: 'month',    label: 'This month' },
 ]
 
-// Does a case's next hearing date fall under the chosen first-level chip and, for Upcoming, the chosen range
-function matchesHearing(nextDate, when, range, now = new Date()) {
+function matchesHearing(nextDate, when, range) {
   if (when === 'all') return true
   const valid = nextDate && !Number.isNaN(parseIsoDate(nextDate).getTime())
   if (when === 'none') return !valid
   if (!valid) return false
+  const now = new Date()
   const day = offset => formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))
   if (when === 'passed') return nextDate < day(0)
   if (nextDate < day(0)) return false
@@ -47,14 +41,8 @@ function matchesHearing(nextDate, when, range, now = new Date()) {
   }
 }
 
-// How many cases are drawn at first, and added each time the end of the list scrolls into view
 const PAGE = 40
 
-// Upload the "My Cases" file downloaded from eCourts, see the cases sorted into categories and add them one by one.
-//  items    - cases of the uploaded file (null before a file is uploaded)
-//  onLoaded - a file was read: its cases
-//  onClear  - forget the uploaded list
-//  onAdd    - the advocate wants to add this case: only its CNR is used, eCourts is asked for the rest
 export default function ImportCasesModal({ items, onLoaded, onClear, onAdd, onClose }) {
   const { cases } = useApp()
 
@@ -62,22 +50,19 @@ export default function ImportCasesModal({ items, onLoaded, onClear, onAdd, onCl
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // The filter choices are remembered per account (this browser), so the window opens the way it was left
   const [category, setCategory] = usePersistedState('import_category', 'all', ['all', ...IMPORT_CATEGORIES.map(c => c.key)])
-  const [when, setWhen] = usePersistedState('import_hearing', 'all', ['all', 'upcoming', 'passed', 'none'])   // next hearing: all | upcoming | passed | none
-  const [range, setRange] = usePersistedState('import_range', 'all', ['all', 'today', 'tomorrow', 'week', 'month'])   // how soon, under Upcoming
-  const [status, setStatus] = usePersistedState('import_status', 'pending', ['pending', 'decided', 'all'])   // pending | decided | all
-  const [onlyNew, setOnlyNew] = usePersistedState('import_only_new', true, [true, false])      // hide the cases that are already saved
+  const [when, setWhen] = usePersistedState('import_hearing', 'all', ['all', 'upcoming', 'passed', 'none'])
+  const [range, setRange] = usePersistedState('import_range', 'all', ['all', 'today', 'tomorrow', 'week', 'month'])
+  const [status, setStatus] = usePersistedState('import_status', 'pending', ['pending', 'decided', 'all'])
+  const [onlyNew, setOnlyNew] = usePersistedState('import_only_new', true, [true, false])
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState(PAGE)
 
-  // CNRs of the cases the advocate already has
   const saved = useMemo(
-    () => new Set((cases || []).map(c => cleanCnrText(c.cnrNo)).filter(Boolean)),
+    () => new Set((cases || []).map(c => cleanCnr(c.cnrNo)).filter(Boolean)),
     [cases]
   )
 
-  // Reads the chosen file
   async function pick(e) {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -96,7 +81,6 @@ export default function ImportCasesModal({ items, onLoaded, onClear, onAdd, onCl
     }
   }
 
-  // Cases after the status and "not yet added" choices; the category counts are taken from these
   const base = useMemo(() => {
     if (!items) return []
     return items.filter(i =>
@@ -105,17 +89,14 @@ export default function ImportCasesModal({ items, onLoaded, onClear, onAdd, onCl
     )
   }, [items, status, onlyNew, saved])
 
-  // Number of cases in each category
   const counts = useMemo(() => {
     const out = {}
     for (const i of base) out[i.category] = (out[i.category] || 0) + 1
     return out
   }, [base])
 
-  // Hearing chips only make sense for cases that are still pending
   const showWhen = status !== 'decided'
 
-  // Number of cases under each hearing chip, within the chosen category (pending cases only)
   const pendingInCategory = useMemo(
     () => base.filter(i => i.pending && (category === 'all' || i.category === category)),
     [base, category]
@@ -131,14 +112,12 @@ export default function ImportCasesModal({ items, onLoaded, onClear, onAdd, onCl
     return out
   }, [pendingInCategory])
 
-  // The list on screen: the chosen category, hearing chip and the search
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     return base
       .filter(i => category === 'all' || i.category === category)
       .filter(i => !showWhen || when === 'all' || (i.pending && matchesHearing(i.nextDate, when, range)))
       .filter(i => !q || [i.cnr, i.petitioner, i.respondent, i.caseNo, i.type, i.court].some(v => String(v).toLowerCase().includes(q)))
-      // Cases with the nearest hearing first, then the ones with no hearing date
       .sort((a, b) => (a.nextDate || '9999').localeCompare(b.nextDate || '9999'))
   }, [base, category, query, showWhen, when, range])
 

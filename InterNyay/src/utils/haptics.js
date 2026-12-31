@@ -8,5 +8,5 @@ export function haptic(kind) {
   last = now
   try {
     navigator.vibrate?.(PATTERNS[kind] ?? PATTERNS.commit)
-  } catch { /* vibration is not available on this device */ }
+  } catch {}
 }

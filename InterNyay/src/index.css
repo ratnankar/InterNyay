@@ -1,14 +1,7 @@
-/* Import order IS the cascade: a later file wins when rules clash. Add new files at the end of the right group. */
-
-/* Design tokens and the browser reset */
 @import './styles/base/variables.css';
 @import './styles/base/reset.css';
-
-/* Shared components and the app layout */
 @import './styles/components/components.css';
 @import './styles/layout/layout.css';
-
-/* Sign in, pricing, calendar, dashboard, notifications and WhatsApp */
 @import './styles/pages/auth.css';
 @import './styles/pages/pricing.css';
 @import './styles/components/calendar.css';
@@ -16,8 +9,6 @@
 @import './styles/components/notifications.css';
 @import './styles/components/archive.css';
 @import './styles/components/whatsapp.css';
-
-/* Cases, hearings, clients, documents, fee calculator, legal forms and to do list */
 @import './styles/pages/cases.css';
 @import './styles/pages/hearings.css';
 @import './styles/pages/clients.css';
@@ -28,164 +19,88 @@
 @import './styles/pages/corporate.css';
 @import './styles/components/forms.css';
 @import './styles/pages/todos.css';
-
-/* Quick Access, modals, profile, image crop and case fees */
 @import './styles/pages/quickaccess.css';
 @import './styles/components/modals.css';
 @import './styles/pages/profile.css';
 @import './styles/pages/courtprefs.css';
 @import './styles/components/imagecrop.css';
 @import './styles/pages/fees.css';
-
-/* Admin console */
 @import './styles/admin/admin.css';
-
-/* Hover effects, transaction gate, chat, contact page, icons and landing page (later imports win when rules clash) */
 @import './styles/components/hover.css';
 @import './styles/pages/txngate.css';
 @import './styles/components/chat.css';
 @import './styles/pages/contact.css';
 @import './styles/base/icons.css';
 @import './styles/pages/landing.css';
-
-/* Gradients, duotone icon tones, animations and small hover/active motion (transform and opacity only) */
 @import './styles/theme/polish.css';
-
-/* Landing-page skin for every app screen, plus controls (filter pills, sort dropdowns, toggles, chips, small buttons). Sits before responsive/small-screen.css so phone rules still win */
 @import './styles/theme/appskin.css';
-
-/* Responsive layers (small screens and touch). Order matters: each file below was written to win over the ones before it */
-/* 1. Small-screen layout */
 @import './styles/responsive/small-screen.css';
-
-/* In-app confirmation dialog (replaces window.confirm) */
 @import './styles/components/confirm.css';
 @import './styles/components/casecards.css';
 @import './styles/components/share.css';
 @import './styles/components/caseviews.css';
-
-/* Sign in / Register gradients */
 @import './styles/pages/authgradient.css';
-
-/* Judges on Leave date title hierarchy */
 @import './styles/pages/leavetitle.css';
-
-/* Landing card, fonts and gold button on every screen. Keep before responsive/touch */
 @import './styles/pages/landingcards.css';
-
-/* 2. Phone and tablet touch fixes (16px fields so iOS does not zoom, bigger targets, court preference on small screens) */
 @import './styles/responsive/touch.css';
-
-/* Error screens (page not found, something went wrong) */
 @import './styles/pages/errorpage.css';
 @import './styles/components/buttons.css';
-
-/* 3. Small-screen overrides plus the final phone pass (40px touch targets, 12px text floor) */
 @import './styles/responsive/small-screen-extra.css';
-
-/* Size hierarchy of admin bars and buttons, image preview, sidebar arrow and rename pencil */
 @import './styles/theme/unified.css';
-
-/* 4. Alignment pass: one phone gutter, wrapping rows */
 @import './styles/responsive/alignment.css';
-
-/* Landing page buttons sized like the application buttons */
 @import './styles/pages/landing-buttons.css';
-
-/* Desktop sizes of every button, field, search, filter and sort control */
 @import './styles/theme/control-sizes.css';
-
-/* One text scale for desktop and for phones */
 @import './styles/base/typography.css';
-
-/* Sign in, Register, plan, court preference and Google sign-up window sizes */
 @import './styles/pages/auth-flow.css';
-
-/* Weight hierarchy: which controls and labels are 700, 600, 500 or 400 */
 @import './styles/theme/weight-hierarchy.css';
-
-/* Smaller secondary controls on desktop: pills, chips and card buttons */
 @import './styles/theme/compact-controls.css';
-
-/* One step bigger and firmer buttons, options and controls on desktop only */
 @import './styles/theme/control-larger.css';
-
-/* Late phone and desktop fixes and alignment, plus the admin Refresh button */
 @import './styles/theme/late-fixes.css';
-
-/* Admin > Courts tree hierarchy and add rows, and the Listing edit form correction block */
 @import './styles/admin/admin-courts.css';
 @import './styles/admin/admin-schedulers.css';
-
-/* Smooth colour blending for gradient buttons, tabs, active items and looping gradients */
 @import './styles/theme/blend.css';
-
-/* Chat assistant: previous chats list */
 @import './styles/components/chat-history.css';
 @import './styles/components/chat-assistant.css';
-
-/* Responsive fixes: calendar buttons, Contact Messages sub tabs, narrower sidebar drawer */
 @import './styles/responsive/phone-fixes.css';
-
-/* Miscellaneous Application: cards, windows and pickers on phones */
 @import './styles/responsive/misc-apps.css';
 
 @import './styles/pages/hearing-cards.css';
-
-/* Phone fixes: page header wrap, search and sort size, Remind buttons, safety nets. Keep last */
 @import './styles/responsive/phone-layout.css';
 
 @import './styles/components/sticky-windows.css';
-
-/* Search / filter bars that stay in view while the page scrolls */
 @import './styles/components/sticky-bars.css';
 
 @import './styles/pages/attendance.css';
-
-/* Expenses / Transactions: shadow band under the payment card, Year chip shape. Keep last */
 @import './styles/pages/expenses-filters.css';
-
-/* Last responsive pass: very narrow phones and phones held sideways. Keep last */
 @import './styles/responsive/final-fixes.css';
 
 @import './styles/components/hearing-link.css';
 
 @import './styles/pages/legal.css';
-
-/* Scale the whole interface up on large screens (laptops at 1920px, 2K/4K monitors) */
 @import './styles/theme/ui-scale.css';
-
-/* Touch, press feedback and keyboard focus for every control (adds only; keep last) */
 @import './styles/theme/interaction.css';
-
-/* Dark theme (only active inside the signed-in app when switched on): generated rules first, then the hand-made ones */
 @import './styles/theme/dark.generated.css';
 @import './styles/theme/dark.css';
 @import './styles/theme/fluid.css';
-
-/* Tablet and phone polish: icon rail sidebar, dashboard order, squeezed cards. Keep last */
 @import './styles/responsive/tablet-polish.css';
 @import './styles/responsive/sidebar-rail.css';
-
-/* App look: floating bottom bar, round cards, pill chips. Keep before phone-compact */
 @import './styles/responsive/app-look.css';
-
-/* Phone compact pass: chips, tabs, calendar buttons. Keep last */
 @import './styles/responsive/phone-compact.css';
-
-/* Chip rows scroll sideways everywhere and run edge to edge on phones. Keep last */
 @import './styles/responsive/chip-scroll.css';
 
 @import './styles/theme/performance.css';
-
-/* Sidebar highlight colour, and the hearing card look on case cards */
 @import './styles/theme/menu-and-case-rows.css';
-
-/* Floating buttons hidden while typing or while something is open on top (keep last) */
 @import './styles/responsive/floating-hide.css';
 @import './styles/components/smooth.css';
 
-/* No gold borders on case sections (open or hovered) or on the Next Hearing box */
+@import './styles/refine/base.css';
+@import './styles/refine/dock.css';
+@import './styles/refine/pages.css';
+@import './styles/refine/admin.css';
+@import './styles/refine/public.css';
+@import './styles/refine/contrast.css';
+@import './styles/refine/screens.css';
+@import './styles/refine/case-cards.css';
 :root .exp-card,
 :root .exp-card:hover,
 :root .exp-card.exp-card--open,

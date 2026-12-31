@@ -10,24 +10,16 @@ import NotificationDetailModal from './NotificationDetailModal'
 import Dropdown from './Dropdown'
 
 import Icon from './Icon'
-// Dashboard panel only shows the latest few; the full list is on the Notifications page
 const PREVIEW_LIMIT = 5
 
-// Short notifications panel with a source filter
 export default function Notifications() {
-  // Used to jump to the full Notifications page
   const { setActiveNav } = useApp()
-  // Source filter, items and loading state come from the notifications hook
   const { source, setSource, items, loading, error, refetch } = useNotifications()
-  // PDF preview state for opening a notification's attachment
   const { preview, viewPdf, closePreview, pdfError, clearPdfError } = useNotificationPdf()
 
-  // Notification opened in the detail window
   const [selected, setSelected] = useState(null)
 
-  // Only the first few items are rendered in this panel, in date order
   const shown = items.slice(0, PREVIEW_LIMIT)
-  // A failed list fetch or a failed PDF open both show in the same error area
   const errorMessage = error || pdfError
 
   return (

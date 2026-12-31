@@ -10,62 +10,46 @@ import PdfFormViewer from './PdfFormViewer'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { printPages } from '../../utils/printPages'
 import { canEmbedPdf } from '../../utils/pdfSupport'
-// Text shown for a case in the picker, "Title - Case No"
 const caseLabel = c => (c.title || c.name || 'Case') + (c.caseNo ? ` - ${c.caseNo}` : '')
 
-// All the case fields the search box matches against, lower-cased
 const caseSearchText = c => [
   c.title, c.name, c.caseNo, c.clientName, c.firNo, c.policeStation, c.opposingParty,
   ...(c.additionalClients || []).map(x => x?.name),
 ].filter(Boolean).join(' ').toLowerCase()
 
-// Window to pick a case and fill a legal form with its details
 export default function FormFillWindow({ form, initialCaseId = '', standalone = false, onClose }) {
-  // All cases, used for the picker and for filling the form
   const { cases = [] } = useApp()
 
-  // Case the form is being filled for (empty means the blank form)
   const [selectedCase, setSelectedCase] = useState('')
-  // Text in the case search box and whether its result list is open
   const [query, setQuery] = useState('')
   const [listOpen, setListOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const searchRef = useRef(null)
-  // Blob URL of the form preview, plus loading and error state for it
   const [viewUrl, setViewUrl] = useState('')
   const [viewBusy, setViewBusy] = useState(false)
   const [viewError, setViewError] = useState('')
-  // Width to height ratio of the form page, so the preview frame can match it
   const [pageRatio, setPageRatio] = useState(0)
   const [ratioDone, setRatioDone] = useState(false)
 
-  // Date layout of each date field, so the boxes on the form get their separators while typing
   const dateFormats = useMemo(() => {
     const map = {}
     getFormFields(form).filter(f => f.type === 'date').forEach(f => { map[f.name] = f.dateFormat || 'dd/mm/yyyy' })
     return map
   }, [form])
-  // The form viewer, asked for the PDF with everything typed into it
   const viewerRef = useRef(null)
   const [saving, setSaving] = useState(false)
-  // True while the form is being prepared for printing
   const [printing, setPrinting] = useState(false)
 
-  // Current preview URL, kept so it can be released
   const urlRef = useRef('')
-  // Counter to ignore responses from older requests
   const seqRef = useRef(0)
-  // Case id passed in by the caller, applied once the cases have loaded
   const pendingCaseRef = useRef(String(initialCaseId || ''))
 
-  // Swap in a new preview URL and release the previous one
   function showUrl(url) {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     urlRef.current = url
     setViewUrl(url)
   }
 
-  // Load the blank form preview when the form changes
   useEffect(() => {
     let alive = true
     const seq = ++seqRef.current
@@ -81,7 +65,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     return () => { alive = false }
   }, [form.id])
 
-  // Load the page size of the form to get its aspect ratio
   useEffect(() => {
     let alive = true
     setRatioDone(false)
@@ -94,10 +77,8 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     return () => { alive = false }
   }, [form.id])
 
-  // Release the preview URL when the window closes
   useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current) }, [])
 
-  // In the standalone tab, keep the selected case in the page URL (?caseId=), replacing the entry so Back is not filled with changes
   const [searchParams, setSearchParams] = useSearchParams()
   useEffect(() => {
     if (!standalone) return
@@ -106,10 +87,8 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     if (selectedCase) next.set('caseId', selectedCase)
     else next.delete('caseId')
     setSearchParams(next, { replace: true })
-    // searchParams and setSearchParams change with every URL update: only a new selection should trigger this
   }, [selectedCase, standalone])
 
-  // In the standalone tab, set the browser tab title to the form name
   useEffect(() => {
     if (!standalone) return
     const previous = document.title
@@ -117,7 +96,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     return () => { document.title = previous }
   }, [standalone, form.name])
 
-  // Cases matching every word typed in the search box (max 50)
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return []
@@ -127,17 +105,14 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
       .slice(0, 50)
   }, [cases, query])
 
-  // Show the selected case's label in the search box
   useEffect(() => {
     if (!selectedCase) return
     const c = cases.find(x => String(x.id) === String(selectedCase))
     if (c) setQuery(caseLabel(c))
   }, [selectedCase, cases])
 
-  // While the result list is open, a click outside closes it
   useEffect(() => {
     if (!listOpen) return undefined
-    // Close the case list when the click lands outside the search box
     const onDown = e => {
       if (searchRef.current && !searchRef.current.contains(e.target) && !inFloatingList(e.target)) setListOpen(false)
     }
@@ -145,7 +120,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [listOpen])
 
-  // Typing clears any selected case and reopens the list
   function onQueryChange(text) {
     setQuery(text)
     setListOpen(true)
@@ -153,7 +127,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     if (selectedCase) chooseCase('')
   }
 
-  // Select a case from the list and fill the form with it
   function pickCase(c) {
     setQuery(caseLabel(c))
     setListOpen(false)
@@ -161,14 +134,12 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     chooseCase(String(c.id))
   }
 
-  // Clear the search and go back to the blank form
   function clearCase() {
     setQuery('')
     setListOpen(false)
     if (selectedCase) chooseCase('')
   }
 
-  // Arrow keys move through results, Enter picks one, Escape or Tab closes the list
   function onSearchKeyDown(e) {
     if (e.key === 'Escape' || e.key === 'Tab') { setListOpen(false); return }
     if (e.key === 'ArrowDown') {
@@ -181,7 +152,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     }
   }
 
-  // Fill the form from the chosen case, or show the blank form when none is chosen; late responses from older picks are dropped
   async function chooseCase(caseId) {
     pendingCaseRef.current = ''
     setSelectedCase(caseId)
@@ -205,7 +175,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     }
   }
 
-  // Download the form as it is on screen: case details and anything typed into the boxes
   async function downloadFilled() {
     setSaving(true)
     try {
@@ -227,8 +196,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
     }
   }
 
-  // Print the form as it is on screen: case details and anything typed into the boxes.
-  // The PDF is loaded into a hidden frame and the browser's print dialog is opened for it
   async function printFilled() {
     setPrinting(true)
     setViewError('')
@@ -250,7 +217,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
       const frame = document.createElement('iframe')
       frame.setAttribute('aria-hidden', 'true')
       frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
-      // Remove the frame and release the PDF after printing (or after a while if the dialog never reports back)
       let cleaned = false
       const cleanup = () => {
         if (cleaned) return
@@ -265,7 +231,6 @@ export default function FormFillWindow({ form, initialCaseId = '', standalone = 
           win.addEventListener('afterprint', cleanup)
           win.print()
         } catch (e) {
-          // The browser would not print from the hidden frame: open the PDF in a tab so it can be printed from there
           console.warn('Printing from the hidden frame failed', e)
           window.open(href, '_blank')
         }

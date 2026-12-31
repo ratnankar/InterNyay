@@ -3,16 +3,10 @@ import { canEmbedPdf } from '../../utils/pdfSupport'
 
 const PdfCanvasViewer = lazy(() => import('./PdfCanvasViewer'))
 
-// Shows a file from a blob URL where a PDF viewer would go.
-// Desktop browsers: the browser's own viewer in an <iframe>. Phones and tablets cannot do that
-// (they show a grey "PDF - Open" box), so PDFs are drawn page by page instead; images are shown as images.
-// `hash` is an optional #zoom=... string for the desktop viewer only.
-// `fullLength` shows the whole document at its natural height inside the page (no inner scroll box) on every device;
-// the browser's own iframe viewer cannot size itself to its content, so the page-by-page viewer is used for it everywhere.
-export default function PdfFrame({ url, title, className = '', hash = '', fullLength = false }) {
+export default function PdfFrame({ url, title, className = '', fullLength = false }) {
   const native = canEmbedPdf() && !fullLength
   if (fullLength) className = `${className} pdf-canvas--auto`.trim()
-  const [kind, setKind] = useState(native ? 'frame' : 'checking') // frame | pdf | image | other | checking | error
+  const [kind, setKind] = useState(native ? 'frame' : 'checking')
   const [data, setData] = useState(null)
 
   useEffect(() => {
@@ -55,7 +49,7 @@ export default function PdfFrame({ url, title, className = '', hash = '', fullLe
     }
   }, [url, native])
 
-  if (native) return <iframe src={hash ? `${url}${hash}` : url} title={title} className={className} />
+  if (native) return <iframe src={url} title={title} className={className} />
 
   if (kind === 'pdf') {
     return (

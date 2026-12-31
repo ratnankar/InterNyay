@@ -3,21 +3,17 @@ import { useApp } from '../../context/AppContext'
 import { copyText } from '../../utils/clipboard'
 
 import Icon from './Icon'
-// Button that copies a text to the clipboard
 export default function CopyButton({ text, label = 'Copy', title = 'Copy link', className = 'qa-copy-btn' }) {
   const { addToast } = useApp()
   const [copied, setCopied] = useState(false)
   const timer = useRef(null)
 
-  // Clear the pending timer if the button unmounts before the "Copied" label resets
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  // Copy the text and flash "Copied" for under 2 seconds (stopPropagation keeps row clicks from firing)
   async function handleClick(e) {
     e.stopPropagation()
     const ok = await copyText(text)
 
-    // Clipboard can be blocked, so tell the user to copy it by hand
     if (!ok) {
       addToast('Could not copy — please select the link and copy it manually', 'error')
       return

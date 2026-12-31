@@ -3,19 +3,14 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { AUTH_PATHS, CORPORATE_AUTH_PATHS, NAV_IDS, NAV_SLUGS } from './src/routes/paths.js'
 
-// Every address the app answers to, built from the same lists the router uses (src/routes/paths.js), so a new page
-// is picked up here without a second edit. Pages with an id behind them (/cases/12, /forms/fill/3) get a trailing /*
 const APP_PATHS = [
   '/home', ...Object.values(AUTH_PATHS), ...Object.values(CORPORATE_AUTH_PATHS), '/admin',
   ...NAV_IDS.flatMap(id => (NAV_SLUGS[id] ? [`/${id}`, `/${NAV_SLUGS[id]}`] : [`/${id}`])),
 ]
 const APP_PATH_PREFIXES = ['/admin', '/cases', '/clients', '/forms']
 
-// Pages that need an account (kept out of search engines): everything except the landing page
 const PRIVATE_PATHS = APP_PATHS.filter(path => path !== '/home')
 
-// Host rule file (Netlify and Cloudflare Pages both read it): the known addresses get the app (index.html, status 200),
-// every other address falls through to 404.html and is answered with a real 404 status instead of a soft 404
 function redirectRules() {
   const rules = [...APP_PATHS, ...APP_PATH_PREFIXES.map(p => `${p}/*`)]
   const width = Math.max(...rules.map(r => r.length)) + 2

@@ -2,20 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import useFieldToggle from '../../hooks/useFieldToggle'
 import FloatingList, { inFloatingList } from './FloatingList'
 
-// Text field with a list of suggestions
 export default function SuggestInput({ value, onChange, options, placeholder, maxLength }) {
-  // Whether the suggestion list is showing
   const [open, setOpen] = useState(false)
   const toggleProps = useFieldToggle(open, setOpen)
-  // Index of the highlighted suggestion for keyboard navigation (-1 means none)
   const [active, setActive] = useState(-1)
   const boxRef = useRef(null)
 
-  // While the list is open, a click outside it closes it
   useEffect(() => {
     if (!open) return undefined
 
-    // Close the suggestions when the click lands outside the field
     const onDown = e => {
       if (boxRef.current && !boxRef.current.contains(e.target) && !inFloatingList(e.target)) setOpen(false)
     }
@@ -23,23 +18,19 @@ export default function SuggestInput({ value, onChange, options, placeholder, ma
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [open])
 
-  // The input stays free text; suggestions are only hints
   const text = value || ''
-  // Filter suggestions by what the user has typed so far
   const shown = useMemo(() => {
     const q = text.trim().toLowerCase()
     if (!q) return options
     return options.filter(o => o.toLowerCase().includes(q))
   }, [options, text])
 
-  // Fill the input with the chosen suggestion and close the list
   function pick(option) {
     onChange(option)
     setOpen(false)
     setActive(-1)
   }
 
-  // Arrow keys move through suggestions, Enter picks one, Escape or Tab closes the list
   function onKeyDown(e) {
     if (e.key === 'Escape' || e.key === 'Tab') { setOpen(false); return }
 

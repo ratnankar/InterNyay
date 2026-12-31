@@ -3,7 +3,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider, Outlet, useLocation } from 'react-router-dom'
 
-// The guards only read a few values from the app context, so the context and the heavy screens are replaced
 const app = vi.hoisted(() => ({ value: {} }))
 vi.mock('../context/AppContext', () => ({ useApp: () => app.value }))
 vi.mock('../components/auth/ChoosePlan', () => ({ default: () => <div>CHOOSE PLAN</div> }))
@@ -13,7 +12,6 @@ vi.mock('./AppLayout', () => ({ default: () => <div>ADMIN LAYOUT<Outlet /></div>
 
 import { AdminArea, PublicOnly, RequireAuth } from './guards'
 
-// Shows where the router ended up, plus any "from" state the redirect carried
 function Where({ label }) {
   const l = useLocation()
   return <div>{label}|{l.pathname}|{l.state?.from?.pathname || ''}</div>

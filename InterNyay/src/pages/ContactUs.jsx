@@ -20,44 +20,35 @@ import { getErrorMessage } from '../utils/errorMessages'
 import useSessionState from '../hooks/useSessionState'
 import Linkify from '../components/common/Linkify'
 
-// Contact Us page: send a message to support and read earlier messages and replies
 export default function ContactUs() {
   const { addToast } = useApp()
 
-  // "Give Feedback" in the sidebar opens this page as /contact?topic=feedback
   const location = useLocation()
   const feedbackMode = new URLSearchParams(location.search).get('topic') === 'feedback'
 
-  // Message form values and their validation errors
   const [form, setForm] = useState({
     category: feedbackMode ? 'Feedback' : CONTACT_CATEGORIES[0],
     subject:  '',
     message:  '',
   })
-  // Photos, videos or PDFs chosen to go with the message
   const [files, setFiles]     = useState([])
-  // Validation errors per field and whether a message is being sent
   const [errors, setErrors]   = useState({})
   const [sending, setSending] = useState(false)
 
-  // Previously sent messages with their loading and error state, and the id of the open thread
   const [history, setHistory] = useState([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError]     = useState('')
   const [openId, setOpenId]   = useSessionState('contact_open', null)
 
-  // Choosing Give Feedback while already on this page selects the Feedback topic too
   useEffect(() => {
     if (feedbackMode) setForm(f => (f.category === 'Feedback' ? f : { ...f, category: 'Feedback' }))
   }, [feedbackMode, location.key])
 
-  // Update one form field and clear that field's error
   const set = (key, value) => {
     setForm(f => ({ ...f, [key]: value }))
     if (errors[key]) setErrors(e => ({ ...e, [key]: undefined }))
   }
 
-  // Load the user's earlier messages and replies
   const loadHistory = useCallback(async () => {
     setHistoryError('')
     try {
@@ -69,10 +60,8 @@ export default function ContactUs() {
     }
   }, [])
 
-  // Load the message history once on mount
   useEffect(() => { loadHistory() }, [loadHistory])
 
-  // Open or close a message thread; opening one with an unread reply marks it as seen
   function toggle(m) {
     const opening = openId !== m.id
     setOpenId(opening ? m.id : null)
@@ -84,7 +73,6 @@ export default function ContactUs() {
     }
   }
 
-  // Check the subject and the message length; returns the errors found
   function validate() {
     const found = {}
     const len = form.message.trim().length
@@ -96,7 +84,6 @@ export default function ContactUs() {
     return found
   }
 
-  // Validate the form, send the message and refresh the history
   async function handleSubmit(e) {
     e.preventDefault()
     if (sending) return
@@ -129,26 +116,21 @@ export default function ContactUs() {
     }
   }
 
-  // Characters left in the message
   const remaining = CONTACT_MESSAGE_MAX - form.message.length
 
   return (
     <div>
-      {/* Page title */}
       <div className="page-header">
         <div>
           <h1 className="page-title">{feedbackMode ? 'Give Feedback' : 'Contact Us'}</h1>
         </div>
       </div>
 
-      {/* Left: send-message form. Right: message history */}
       <div className="contact-layout">
-        {/* Send message form */}
         <form className="card contact-card" onSubmit={handleSubmit} noValidate>
           <h3 className="section-title">{feedbackMode ? 'Tell us what to improve' : 'Send a message'}</h3>
 
           <div className="form-group">
-            {/* Topic dropdown */}
             <label className="form-label">{starLabel('Topic')}</label>
             <Dropdown
               className="form-input"
@@ -161,7 +143,6 @@ export default function ContactUs() {
           </div>
 
           <div className="form-group">
-            {/* Subject input */}
             <label className="form-label">Subject</label>
             <input
               aria-label="Subject"
@@ -175,7 +156,6 @@ export default function ContactUs() {
           </div>
 
           <div className="form-group">
-            {/* Message box with character counter */}
             <label className="form-label">{starLabel('Message')}</label>
             <textarea
               aria-label="Message"
@@ -194,7 +174,6 @@ export default function ContactUs() {
             </div>
           </div>
 
-          {/* Optional photos, videos or a PDF */}
           <div className="form-group">
             <label className="form-label">Attachments</label>
             <AttachmentPicker
@@ -205,7 +184,6 @@ export default function ContactUs() {
             />
           </div>
 
-          {/* Submit button */}
           <div className="form-actions">
             <button type="submit" className="btn-gold" disabled={sending}>
               {sending ? 'Sending…' : 'Send message'}
@@ -213,11 +191,9 @@ export default function ContactUs() {
           </div>
         </form>
 
-        {/* Message history panel */}
         <aside className="card contact-card">
           <h3 className="section-title">Your messages</h3>
 
-          {/* Loading, error with retry, empty, and list states for the history */}
           {historyLoading && <p className="contact-muted">Loading…</p>}
 
           {!historyLoading && historyError && (
@@ -231,18 +207,15 @@ export default function ContactUs() {
             <p className="contact-muted">Messages you send will be listed here, along with any replies posted to your account.</p>
           )}
 
-          {/* List of messages; clicking one opens its thread */}
           {!historyLoading && !historyError && history.length > 0 && (
             <SeeMoreList items={history} step={10}>
             {shownHistory => (
             <ul className="contact-history__list">
               {shownHistory.map(m => {
-                // Whether this message is open and its replies
                 const open = openId === m.id
                 const replies = m.replies || []
                 return (
                   <li key={m.id} className="contact-history__item">
-                    {/* Message summary: subject, new-reply badge, status, category, date and reply count */}
                     <button
                       type="button"
                       className="contact-history__head"
@@ -264,7 +237,6 @@ export default function ContactUs() {
                       </span>
                     </button>
 
-                    {/* Conversation thread: the user's message followed by replies from support */}
                     {open && (
                       <div className="contact-thread">
                         <div className="contact-bubble contact-bubble--me">

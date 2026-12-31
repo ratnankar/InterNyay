@@ -53,8 +53,8 @@ import AdminPasswordModal from '../components/modals/AdminPasswordModal'
 import SearchInput from '../components/common/SearchInput'
 import ClearableDateInput from '../components/common/ClearableDateInput'
 import Linkify from '../components/common/Linkify'
+import Chevron from '../components/common/Chevron'
 
-// Admin sidebar: groups of tabs, each group with an icon and its tabs
 const TAB_GROUPS = [
   { id: 'overview', icon: 'chart', label: 'Overview', tabs: [
     { id: 'overview', label: 'Overview' },
@@ -112,10 +112,8 @@ const TAB_GROUPS = [
   ] },
 ]
 
-// Every tab name that can appear in the address (/admin/:tab)
 const ADMIN_TAB_IDS = TAB_GROUPS.flatMap(g => g.tabs.map(t => t.id))
 
-// Turn a byte count into B, KB or MB text
 function formatBytes(n) {
   if (!n && n !== 0) return '—'
   if (n < 1024) return `${n} B`
@@ -123,7 +121,6 @@ function formatBytes(n) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
-// Read the fillable fields saved on a legal form, or an empty list if none or unreadable
 function detectedFormFields(row) {
   if (!row?.fillable || !row.fieldConfig) return []
   try {
@@ -134,7 +131,6 @@ function detectedFormFields(row) {
   }
 }
 
-// Fields of the account editor: label, input type, choices and hint text
 const USER_FIELDS = [
   { key: 'name',           label: 'Full name' },
   { key: 'email',          label: 'Email', type: 'email' },
@@ -144,7 +140,7 @@ const USER_FIELDS = [
   { key: 'specialization', label: 'Specialization' },
   { key: 'chamber',        label: 'Chamber' },
   { key: 'role',           label: 'Role', type: 'select', options: ['ADVOCATE', 'ADMIN'] },
-  { key: 'planCode',       label: 'Plan', type: 'select', options: [] }, // filled from the plans table at render time (see planOptions)
+  { key: 'planCode',       label: 'Plan', type: 'select', options: [] },
   { key: 'associateLimit', label: 'Associate limit', type: 'number',
     hint: 'How many associates this advocate can add. Leave blank to follow the plan; -1 means unlimited.' },
   { key: 'active',         label: 'Status', type: 'select', options: ['true', 'false'],
@@ -153,16 +149,12 @@ const USER_FIELDS = [
     hint: 'Min 8 characters with upper, lower, number & symbol. To change it later, use Reset password on the account.' },
 ]
 
-// Role as shown in the table
 const roleLabel = role => role
 
-// Fields an associate account can have
 const ASSOCIATE_FIELD_KEYS = ['name', 'email', 'phone', 'barNo', 'active', 'password']
 
-// Drop the password field, used when editing an existing account
 const withoutPassword = fields => fields.filter(f => f.key !== 'password')
 
-// Account type filter choices
 const ROLE_FILTERS = [
   { value: 'ALL',       label: 'All accounts' },
   { value: 'ADVOCATE',    label: 'Advocates'    },
@@ -170,12 +162,9 @@ const ROLE_FILTERS = [
   { value: 'ADMIN',     label: 'Admins'       },
 ]
 
-// Password rule: 8+ characters with upper case, lower case, a number and a symbol
 const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
-// Basic email shape check
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// Return an error message for an invalid email, phone or password, or null if the field is fine
 function validateUserField(key, rawValue, isNew) {
   const value = (rawValue ?? '').trim()
 
@@ -202,8 +191,6 @@ function validateUserField(key, rawValue, isNew) {
   return null
 }
 
-// Contact messages: the alert on the Overview stays until the admin opens the Contact Messages tab.
-// The highest message id the admin has seen is kept per admin in this browser, so reading a message is not what clears the alert
 const contactSeenKey = userId => `internyay_contact_seen_${userId ?? 'admin'}`
 function readContactSeen(userId) {
   try {
@@ -220,7 +207,6 @@ function writeContactSeen(userId, list) {
     if (prev === null || maxId > prev) localStorage.setItem(contactSeenKey(userId), String(maxId))
   } catch {}
 }
-// Messages the admin has not seen yet. Before the tab was ever opened, the messages still marked New are counted
 function countUnseenContact(list, userId) {
   const seen = readContactSeen(userId)
   return seen === null
@@ -228,19 +214,12 @@ function countUnseenContact(list, userId) {
     : list.filter(m => Number(m.id) > seen).length
 }
 
-// Admin page: dashboard stats, accounts, plans, Quick Access data, court updates, legal forms and contact messages
-// Holiday date used to group the holidays list by year and month
 const holidayDate = h => h.date
 
 export default function Admin() {
-
-  // Shared app state and helpers
   const { currentUser, isAdmin, addToast, setActiveNav } = useApp()
 
-  // The selected tab lives in the URL (/admin/judges), so a refresh, the back button and a shared link all land on the same tab.
-  // An unknown tab name falls back to the overview and the address is corrected
   const navigate = useNavigate()
-  // Account whose login activity popup is open (null when closed)
   const [logUser, setLogUser] = useState(null)
   const { tab: tabParam } = useParams()
   const tab = ADMIN_TAB_IDS.includes(tabParam) ? tabParam : 'overview'
@@ -249,23 +228,16 @@ export default function Admin() {
     if (tabParam && !ADMIN_TAB_IDS.includes(tabParam)) navigate(adminTabPath('overview'), { replace: true })
   }, [tabParam, navigate])
 
-  // Overview and accounts: stats, users, plans, filters and the account being edited
   const [stats,    setStats]    = useState(null)
   const [users,    setUsers]    = useState([])
   const [planList, setPlanList] = useState([])
-  // Contact messages that came in since the admin last opened the Contact Messages tab, shown on the Overview (null until loaded)
   const [newMessages, setNewMessages] = useState(null)
-  // Options for the account Plan dropdown, taken from the plans table (coming soon plans are left out unless the account is already on one)
-  // Only plans shown to this kind of account are offered: ADVOCATE plans for advocates, BUSINESS plans for business
-  // accounts, BOTH plans for either. The plan the account is already on always stays in the list
-  // A corporate account (registered through the corporate sign-up) is also offered the CORPORATE plans; no other account is
   const planOptions = (current, role, corporate = false) => {
     const wanted = role === 'BUSINESS' ? 'BUSINESS' : 'ADVOCATE'
     const fromDb = planList
       .filter(p => p.code === current || (p.enabled !== false && !p.comingSoon && [wanted, 'BOTH', ...(corporate ? ['CORPORATE'] : [])].includes(p.audience || 'ADVOCATE')))
       .map(p => ({ value: p.code, label: p.name }))
     if (fromDb.length) return fromDb
-    // Plans could not be loaded: offer only the account's current plan (or Free) instead of a hard-coded list
     const fallback = current || 'FREE'
     return [{ value: fallback, label: fallback.charAt(0) + fallback.slice(1).toLowerCase() }]
   }
@@ -275,49 +247,38 @@ export default function Admin() {
   const [editing,  setEditing]  = useState(null)
   const [userFormErrors, setUserFormErrors] = useState({})
 
-  // Court calendar list and the calendar being edited
   const [failedTabs, setFailedTabs] = useState({})
   const [calendars,        setCalendars]        = useState([])
   const [calendarLoading,  setCalendarLoading]  = useState(false)
   const [calendarEditing,  setCalendarEditing]  = useState(null)
-  // Court calendar PDF opened for viewing, and the year being fetched
   const calendarViewer = usePdfViewer()
   const [calendarOpening, setCalendarOpening] = useState(null)
 
-  // Legal forms list, the form being edited and the form being marked for fillable fields
   const [forms,            setForms]            = useState([])
   const [formsLoading,     setFormsLoading]     = useState(false)
   const [formEditing,      setFormEditing]      = useState(null)
   const [markingForm,      setMarkingForm]      = useState(null)
 
-  // Notifications list and the notification form
   const [notifs,           setNotifs]           = useState([])
   const [notifsLoading,    setNotifsLoading]    = useState(false)
   const [notifForm,        setNotifForm]        = useState(null)
 
-  // Holidays list and the holiday being edited
   const [holidays,         setHolidaysList]     = useState([])
   const [holidaysLoading,  setHolidaysLoading]  = useState(false)
   const [holidayEditing,   setHolidayEditing]   = useState(null)
 
-  // Close handlers for each editor popup
   const closeUserEditor     = useCallback(() => setEditing(null),         [])
-  // Close handlers for the editors, kept stable so child components don't re-render
   const closeCalendarEditor = useCallback(() => setCalendarEditing(null), [])
   const closeFormEditor     = useCallback(() => setFormEditing(null),     [])
   const closeNotifForm      = useCallback(() => setNotifForm(null),       [])
   const closeHolidayEditor  = useCallback(() => setHolidayEditing(null),  [])
 
-  // Close each popup when its backdrop is clicked
   const userOverlay     = useOverlayClose(closeUserEditor, { backdrop: false })
   const calendarOverlay = useOverlayClose(closeCalendarEditor, { backdrop: false })
   const formOverlay     = useOverlayClose(closeFormEditor, { backdrop: false })
   const notifOverlay    = useOverlayClose(closeNotifForm, { backdrop: false })
   const holidayOverlay  = useOverlayClose(closeHolidayEditor, { backdrop: false })
 
-  // Admin only: load stats, users and plans together.
-  // A request that fails keeps the data already on screen (it is never replaced by an empty list) and the admin is told.
-  // Returns true when all three loaded.
   const load = useCallback(async () => {
     if (!isAdmin) return true
     setLoading(true)
@@ -344,11 +305,8 @@ export default function Admin() {
     }
   }, [isAdmin, addToast])
 
-  // Load admin data on first render
   useEffect(() => { load() }, [load])
 
-  // On a phone the tab bars scroll sideways: bring the open tab into view (a link or refresh can land on a tab that is off screen)
-  // Only the bar itself slides, and only when the open tab is not fully visible; the page never moves and a visible tab never makes the bar jump
   useEffect(() => {
     document.querySelectorAll('.admin__tab--active, .admin__subtab--active').forEach(el => {
       const bar = el.parentElement
@@ -359,11 +317,8 @@ export default function Admin() {
     })
   }, [tab])
 
-  // Remember the open tab (the sidebar's Admin Console link returns to it) and how far each tab was scrolled,
-  // so coming back from another tab or another page lands in the same place
   useEffect(() => { rememberAdminTab(tab) }, [tab])
   useEffect(() => {
-    // Desktop scrolls inside .app-main, phones scroll the window
     const main = window.matchMedia?.('(max-width: 860px)').matches ? null : document.querySelector('.app-main')
     const getTop = () => (main ? main.scrollTop : window.scrollY)
     const setTop = v => { if (main) main.scrollTop = v; else window.scrollTo(0, v) }
@@ -372,7 +327,6 @@ export default function Admin() {
     let restoring = wanted > 0
     let tries = 0
     let timer = 0
-    // The tab may still be loading its data, so retry for a moment until the page is tall enough
     const restore = () => {
       if (!restoring) return
       setTop(wanted)
@@ -387,7 +341,6 @@ export default function Admin() {
     return () => { clearTimeout(timer); target.removeEventListener('scroll', onScroll) }
   }, [tab, currentUser?.id])
 
-  // Re-read the plans and the new contact messages when the Overview opens, so its numbers follow changes made in other tabs
   useEffect(() => {
     if (!isAdmin || tab !== 'overview') return
     api.admin.plans.list().then(r => { if (Array.isArray(r)) setPlanList(r) }).catch(() => {})
@@ -396,9 +349,6 @@ export default function Admin() {
       .catch(() => setNewMessages(null))
   }, [isAdmin, tab, currentUser?.id])
 
-  // Auto-refresh the Overview every 5 minutes while it is open and the browser tab is visible. It runs quietly (no loading state,
-  // no blinking), only re-reads stats, plans and new messages, and keeps the old numbers if a request fails.
-  // Coming back to a tab that was hidden for longer than 5 minutes refreshes straight away. The Refresh button still reloads everything.
   useEffect(() => {
     if (!isAdmin || tab !== 'overview') return
     const EVERY_MS = 5 * 60 * 1000
@@ -424,7 +374,6 @@ export default function Admin() {
     }
   }, [isAdmin, tab, currentUser?.id])
 
-  // Admin only: load court calendars
   const loadCalendars = useCallback(async () => {
     if (!isAdmin) return true
     setCalendarLoading(true)
@@ -442,7 +391,6 @@ export default function Admin() {
     }
   }, [isAdmin, addToast])
 
-  // Admin only: load legal forms
   const loadForms = useCallback(async () => {
     if (!isAdmin) return true
     setFormsLoading(true)
@@ -460,7 +408,6 @@ export default function Admin() {
     }
   }, [isAdmin, addToast])
 
-  // Admin only: load notifications
   const loadNotifs = useCallback(async () => {
     if (!isAdmin) return true
     setNotifsLoading(true)
@@ -478,7 +425,6 @@ export default function Admin() {
     }
   }, [isAdmin, addToast])
 
-  // Admin only: load holidays
   const loadHolidays = useCallback(async () => {
     if (!isAdmin) return true
     setHolidaysLoading(true)
@@ -496,7 +442,6 @@ export default function Admin() {
     }
   }, [isAdmin, addToast])
 
-  // Load each tab's data the first time that tab opens
   useEffect(() => {
     if (tab === 'calendar' && calendars.length === 0 && !calendarLoading) loadCalendars()
     if (tab === 'forms' && forms.length === 0 && !formsLoading) loadForms()
@@ -504,8 +449,6 @@ export default function Admin() {
     if (tab === 'holidays' && holidays.length === 0 && !holidaysLoading) loadHolidays()
   }, [tab])
 
-  // Refresh button: reloads the account data and the open tab. Tabs that load their own data are re-created,
-  // which makes them fetch again (an unsaved edit inside such a tab is discarded)
   const [refreshKey, setRefreshKey] = useState(0)
   const refreshBusy = loading
     || (tab === 'calendar' && calendarLoading) || (tab === 'forms' && formsLoading)
@@ -521,12 +464,9 @@ export default function Admin() {
     if (results.every(Boolean)) addToast('Refreshed')
   }, [tab, load, loadCalendars, loadForms, loadNotifs, loadHolidays, addToast])
 
-  // Password popup for permanent actions (null when closed)
   const [passwordPrompt, setPasswordPrompt] = useState(null)
 
-  // Delete an account (or remove an associate): asks for the acting admin's own password first, then reloads
   function remove(row) {
-
     const label = row.name || `#${row.id}`
 
     const message = row.role === 'ASSOCIATE'
@@ -549,9 +489,7 @@ export default function Admin() {
     })
   }
 
-  // Activate or deactivate an account after confirming. Deactivating an advocate also blocks their associates
   async function toggleActive(row) {
-
     const activate = row.active === false
     const label = row.name || `#${row.id}`
 
@@ -573,12 +511,9 @@ export default function Admin() {
     }
   }
 
-  // Account whose password reset is in progress
   const [resettingId, setResettingId] = useState(null)
 
-  // Email a temporary password to the account after confirming
   async function resetPassword(row) {
-
     const label = row.name || row.email || `#${row.id}`
 
     if (!await confirmDialog(
@@ -597,9 +532,7 @@ export default function Admin() {
     }
   }
 
-  // Open the account editor, blank for a new account or filled from an existing one
   function startEdit(row) {
-
     const form = {}
     USER_FIELDS.forEach(f => {
       const v = row?.[f.key]
@@ -607,7 +540,6 @@ export default function Admin() {
     })
 
     setUserFormErrors({})
-    // Re-read the plans so changes made in the Pricing Plans tab show up in the Plan dropdown
     api.admin.plans.list().then(r => { if (Array.isArray(r)) setPlanList(r) }).catch(() => {})
     setEditing({
       id: row?.id ?? null,
@@ -620,7 +552,6 @@ export default function Admin() {
     })
   }
 
-  // Update a field in the account form and re-validate it
   function updateUserField(key, value) {
     setEditing(s => ({ ...s, form: { ...s.form, [key]: value } }))
     setUserFormErrors(errs => ({
@@ -629,14 +560,11 @@ export default function Admin() {
     }))
   }
 
-  // Validate the account form, then create or update the account
   async function save(adminPassword) {
-
     if (!editing) return
 
     const { id, form, isNew } = editing
 
-    // An advocate becoming an administrator needs the acting admin's password first (asked inside this window)
     const makingAdmin = !isNew && editing.role === 'ADVOCATE' && form.role === 'ADMIN'
 
     const errors = {}
@@ -661,7 +589,6 @@ export default function Admin() {
       else body[f.key] = v
     })
 
-    // A blank associate limit on an existing advocate hands control back to the plan
     if (!isNew && editFields.some(f => f.key === 'associateLimit') && String(form.associateLimit ?? '').trim() === '') {
       body.clearAssociateLimit = true
     }
@@ -683,13 +610,11 @@ export default function Admin() {
       load()
     } catch (e) {
       const message = getErrorMessage(e, 'Save failed')
-      // Keep the password step open and show the problem under the field
       if (makingAdmin) setEditing(s => s && ({ ...s, adminConfirm: { password: adminPassword, error: message, busy: false } }))
       else addToast(message, 'error')
     }
   }
 
-  // Password step for making an administrator: update the field, or send it
   function setAdminConfirm(patch) {
     setEditing(s => s && ({ ...s, adminConfirm: { ...s.adminConfirm, ...patch } }))
   }
@@ -701,7 +626,6 @@ export default function Admin() {
     await save(c.password)
   }
 
-  // Open the calendar editor, defaulting to the current year for a new one
   function startCalendarEdit(row) {
     setCalendarEditing({
       year: row ? String(row.year) : String(new Date().getFullYear()),
@@ -710,7 +634,6 @@ export default function Admin() {
     })
   }
 
-  // Check the year and PDF, then upload the court calendar
   async function saveCalendar() {
     if (!calendarEditing) return
     const { year, file } = calendarEditing
@@ -736,7 +659,6 @@ export default function Admin() {
     }
   }
 
-  // Open a year's court calendar PDF in the viewer, the same way advocates see it in Quick Access
   async function viewCalendar(year) {
     setCalendarOpening(year)
     try {
@@ -748,7 +670,6 @@ export default function Admin() {
     }
   }
 
-  // Delete a year's court calendar after confirming
   async function removeCalendar(year) {
     if (!await confirmDialog(`Delete the ${year} court calendar?`)) return
     try {
@@ -760,10 +681,8 @@ export default function Admin() {
     }
   }
 
-  // Blank legal form
   const EMPTY_FORM_FIELDS = { name: '', description: '', fillable: false }
 
-  // Open the legal form editor, blank for a new form or filled from an existing one
   function startFormEdit(row) {
     setFormEditing({
       id: row?.id ?? null,
@@ -781,7 +700,6 @@ export default function Admin() {
     })
   }
 
-  // Validate and save a legal form, optionally opening the field marker afterwards
   async function saveForm(markAfter = false) {
     if (!formEditing) return
     const { id, isNew, file, form, origFillable } = formEditing
@@ -818,7 +736,6 @@ export default function Admin() {
     }
   }
 
-  // Press and hold the grip of a form and drag it to any place; the order is saved once, on release
   const formDrag = useDragReorder(forms.map(f => f.id), async (_start, finalKeys) => {
     const byId = new Map(forms.map(f => [String(f.id), f]))
     if (finalKeys.some(k => !byId.has(k))) return
@@ -831,7 +748,6 @@ export default function Admin() {
     }
   })
 
-  // Move a form up or down in the list and save the new order, reloading if saving fails
   async function moveForm(id, dir) {
     const i = forms.findIndex(f => f.id === id)
     const j = i + dir
@@ -847,7 +763,6 @@ export default function Admin() {
     }
   }
 
-  // Delete a legal form after confirming
   async function removeForm(id, label) {
     if (!await confirmDialog(`Delete "${label}"?`)) return
     try {
@@ -859,7 +774,6 @@ export default function Admin() {
     }
   }
 
-  // Blank notification, dated today
   const EMPTY_NOTIF_FORM = {
     id: null,
     source: NOTIFICATION_SOURCES.find(s => s !== 'All') || '',
@@ -872,12 +786,10 @@ export default function Admin() {
     important: false,
   }
 
-  // Open the notification form for a new notification
   function startPushNotification() {
     setNotifForm({ ...EMPTY_NOTIF_FORM })
   }
 
-  // Open the notification form filled from an existing notification
   function startEditNotification(n) {
     setNotifForm({
       id: n.id,
@@ -892,7 +804,6 @@ export default function Admin() {
     })
   }
 
-  // Validate and save the notification, creating or updating it
   async function pushNotification() {
     if (!notifForm) return
     const { id, source, title, message, date, file, removeFile, important } = notifForm
@@ -924,7 +835,6 @@ export default function Admin() {
     }
   }
 
-  // Delete a notification after confirming
   async function removeNotification(id, label) {
     if (!await confirmDialog(`Delete "${label}"?`)) return
     try {
@@ -936,10 +846,8 @@ export default function Admin() {
     }
   }
 
-  // Blank holiday, applying to both courts
   const EMPTY_HOLIDAY_FORM = { date: '', label: '', description: '', courtType: 'BOTH' }
 
-  // Open the holiday editor, blank for a new holiday or filled from an existing one
   function startHolidayEdit(row) {
     setHolidayEditing({
       id: row?.id ?? null,
@@ -955,7 +863,6 @@ export default function Admin() {
     })
   }
 
-  // Validate and save the holiday, creating or updating it
   async function saveHoliday() {
     if (!holidayEditing) return
     const { id, isNew, form } = holidayEditing
@@ -982,7 +889,6 @@ export default function Admin() {
     }
   }
 
-  // Delete a holiday after confirming. It disappears from every advocate's hearing calendar
   async function removeHoliday(id, label) {
     if (!await confirmDialog(`Delete the holiday "${label}"? It will disappear from every advocate's hearing calendar.`)) return
     try {
@@ -994,7 +900,6 @@ export default function Admin() {
     }
   }
 
-  // Accounts matching the selected account type and the search text
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return users.filter(r =>
@@ -1003,7 +908,6 @@ export default function Admin() {
     )
   }, [users, search, roleFilter])
 
-  // Show the accounts a page at a time; starts again when the search or account type changes
   const accountsStep = 25
   const {
     visible: visibleAccounts,
@@ -1011,7 +915,6 @@ export default function Admin() {
     showMore: showMoreAccounts,
   } = useSeeMore(visible, `${search}|${roleFilter}`, accountsStep)
 
-  // Number of associates under each advocate, keyed by advocate id
   const associateCounts = useMemo(() => {
     const counts = new Map()
     users.forEach(u => {
@@ -1022,38 +925,31 @@ export default function Admin() {
     return counts
   }, [users])
 
-  // Fields shown in the account editor: associates get fewer, and the password field only appears for a new account
   const editFields = useMemo(() => {
     const base = editing?.role === 'ASSOCIATE'
       ? USER_FIELDS.filter(f => ASSOCIATE_FIELD_KEYS.includes(f.key))
       : USER_FIELDS
-    // Admins have no plan limits: the associate limit only applies to advocates
     const forRole = editing?.form?.role === 'ADMIN' ? base.filter(f => f.key !== 'associateLimit') : base
     return editing?.isNew ? forRole : withoutPassword(forRole)
   }, [editing])
 
-  // The account being edited, looked up from the users list
   const editedRow = useMemo(
     () => (editing?.id != null ? users.find(u => u.id === editing.id) || null : null),
     [editing?.id, users]
   )
 
-  // Associates of the advocate being edited
   const editedAssociates = useMemo(
     () => (editedRow?.role === 'ADVOCATE' ? users.filter(u => u.role === 'ASSOCIATE' && u.advocateId === editedRow.id) : []),
     [editedRow, users]
   )
 
-  // The advocate an associate being edited works for
   const editedAdvocate = useMemo(
     () => (editedRow?.role === 'ASSOCIATE' ? users.find(u => u.id === editedRow.advocateId) || null : null),
     [editedRow, users]
   )
 
-  // Tab group that contains the selected tab
   const activeGroup = TAB_GROUPS.find(g => g.tabs.some(t => t.id === tab)) || TAB_GROUPS[0]
 
-  // The tab bar is one row that slides sideways; keep the open tab in view when it changes (or on a direct link to a tab)
   const tabBarRef = useRef(null)
   useEffect(() => {
     const bar = tabBarRef.current
@@ -1064,7 +960,6 @@ export default function Admin() {
     bar.scrollTo?.({ left: bar.scrollLeft + (r.left + r.width / 2) - (b.left + b.width / 2), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [activeGroup.id])
 
-  // Soft fade on the side of a tab bar that still has hidden tabs (replaces the old scrollbar)
   const subTabBarRef = useRef(null)
   useEffect(() => {
     const bars = [tabBarRef.current, subTabBarRef.current].filter(Boolean)
@@ -1078,14 +973,12 @@ export default function Admin() {
       on()
       bar.addEventListener('scroll', on, { passive: true })
       window.addEventListener('resize', on)
-      const timer = setTimeout(on, 400) // after the smooth scroll to the open tab
+      const timer = setTimeout(on, 400)
       return () => { bar.removeEventListener('scroll', on); window.removeEventListener('resize', on); clearTimeout(timer) }
     })
     return () => cleanups.forEach(fn => fn())
   }, [activeGroup.id, tab])
 
-  // Mouse users can slide the tab bars too: drag with the mouse, or turn the wheel while pointing at the bar.
-  // (Touch and trackpad scroll natively; the bar has no scrollbar on narrow screens.)
   useEffect(() => {
     const bars = [tabBarRef.current, subTabBarRef.current].filter(Boolean)
     const cleanups = bars.map(bar => {
@@ -1101,9 +994,7 @@ export default function Admin() {
         if (moved) bar.scrollLeft = startLeft - dx
       }
       const onUp = () => { down = false; bar.classList.remove('is-dragging') }
-      // A drag must not also click the tab it ended on
       const onClick = e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false } }
-      // Vertical wheel slides the bar sideways, until it reaches an end (then the page scrolls as usual)
       const onWheel = e => {
         if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
         const max = bar.scrollWidth - bar.clientWidth
@@ -1131,7 +1022,12 @@ export default function Admin() {
     return () => cleanups.forEach(fn => fn())
   }, [activeGroup.id, tab])
 
-  // Block anyone who isn't an admin
+  const { requestClose: requestCloseUser, dialog: userDialog } = useUnsavedGuard({
+    dirty: !!editing && !editing.adminConfirm && JSON.stringify(editing.form) !== editing.baseline,
+    onSave: () => save(),
+    onDiscard: closeUserEditor,
+  })
+
   if (!isAdmin) {
     return (
       <div className="empty-state">
@@ -1141,17 +1037,9 @@ export default function Admin() {
     )
   }
 
-  // Closing the account editor with unsaved changes asks Save / Discard / Cancel
-  const { requestClose: requestCloseUser, dialog: userDialog } = useUnsavedGuard({
-    dirty: !!editing && !editing.adminConfirm && JSON.stringify(editing.form) !== editing.baseline,
-    onSave: () => save(),
-    onDiscard: closeUserEditor,
-  })
-
   return (
     <div className="admin">
 
-      {/* Title, who is signed in and a refresh button */}
       <div className="admin__header">
         <div>
           <h1 className="admin__title">Admin Console</h1>
@@ -1162,7 +1050,6 @@ export default function Admin() {
         <div className="admin__header-actions">
           <button type="button" className="btn-outline btn-outline--sm admin__refresh"
             onClick={refreshAll} disabled={refreshBusy} aria-busy={refreshBusy}>
-            {/* Both labels share one grid cell, so the button keeps the width of the longer one and its edge never moves */}
             <span className="admin__refresh-label">
               <span className={refreshBusy ? 'is-hidden' : ''} aria-hidden={refreshBusy}>Refresh</span>
               <span className={refreshBusy ? '' : 'is-hidden'} aria-hidden={!refreshBusy}>Refreshing…</span>
@@ -1171,7 +1058,6 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* Main tabs, one per group. Clicking one opens its first sub tab */}
       <div className="admin__tabs" ref={tabBarRef}>
         {TAB_GROUPS.map(g => (
           <button aria-pressed={!!(activeGroup.id === g.id)} type="button"
@@ -1185,7 +1071,6 @@ export default function Admin() {
         ))}
       </div>
 
-      {/* Sub tabs, only for groups with more than one */}
       {activeGroup.tabs.length > 1 && (
         <div className="admin__subtabs" ref={subTabBarRef}>
           {activeGroup.tabs.map(t => (
@@ -1200,14 +1085,11 @@ export default function Admin() {
         </div>
       )}
 
-      {/* Overview tab */}
       {tab === 'overview' && <Overview stats={stats} plans={planList} newMessages={newMessages} loading={loading}
         onOpenTab={id => setTab(id)} />}
 
-      {/* Accounts tab */}
       {tab === 'users' && (
         <>
-          {/* Search, account type filter, new advocate button and record count */}
           <div className="admin__toolbar">
 
             <SearchInput placeholder="Search…" value={search} onChange={setSearch} />
@@ -1232,18 +1114,16 @@ export default function Admin() {
             </span>
           </div>
 
-          {/* Accounts table */}
           <div className="admin__table-wrap">
             <table className="admin__table">
               <thead>
                 <tr>
                   <th>Name</th><th>Email</th><th>Bar no.</th><th>Works with</th>
-                  <th>Role</th><th>Plan</th><th>Status</th><th className="admin__open-col" aria-label="Open"></th>
+                  <th>Role</th><th>Plan</th><th>Status</th><th className="admin__open-col" aria-label="Open" />
                 </tr>
               </thead>
 
               <tbody>
-                {/* Empty row when there are no records */}
                 {visible.length === 0 && !loading && (
                   <tr>
                     <td colSpan={8} className="admin__empty">No records</td>
@@ -1253,7 +1133,6 @@ export default function Admin() {
                 {visibleAccounts.map(r => {
                   const isSelf = r.id === currentUser?.id
 
-                  // Clicking (or pressing Enter on) a row opens the profile. Admins open their own account from Profile
                   const openProfile = () => (isSelf ? setActiveNav('profile') : startEdit(r))
 
                   return (
@@ -1268,7 +1147,6 @@ export default function Admin() {
                     >
                       <td>
                         {r.name}
-                        {/* Associate count under an advocate's name */}
                         {r.role === 'ADVOCATE' && associateCounts.get(r.id) > 0 && (
                           <div className="u-faint-xs">
                             {associateCounts.get(r.id)} associate{associateCounts.get(r.id) === 1 ? '' : 's'}
@@ -1284,11 +1162,9 @@ export default function Admin() {
                         </span>
                       </td>
                       <td>
-                        {/* Advocate's plan with associate seats used out of the plan limit, shown in red when over */}
                         {r.role === 'ADVOCATE' ? (() => {
                           const plan = planList.find(pl => pl.code === (r.planCode || 'FREE'))
                           const used = associateCounts.get(r.id) || 0
-                          // A limit an admin set for this advocate wins over the plan's limit
                           const custom = r.associateLimit != null
                           const limit = custom ? r.associateLimit : (plan ? plan.associateLimit : null)
                           const over = limit != null && limit >= 0 && used > limit
@@ -1306,7 +1182,6 @@ export default function Admin() {
                         })() : '—'}
                       </td>
                       <td>{r.active === false ? (r.selfDeactivated ? 'Deactivated by user' : 'Disabled') : 'Active'}</td>
-                      {/* Arrow showing that the row opens the profile */}
                       <td className="admin__open-col" aria-hidden="true"><span className="admin__open-icon"><Icon name="arrow-right" /></span></td>
                     </tr>
                   )
@@ -1318,10 +1193,8 @@ export default function Admin() {
         </>
       )}
 
-      {/* Court calendar tab */}
       {tab === 'calendar' && (
         <>
-          {/* Add year button and count */}
           <div className="admin__toolbar">
             <button type="button" className="btn-gold" onClick={() => startCalendarEdit(null)}>
               + Add year
@@ -1331,7 +1204,6 @@ export default function Admin() {
             </span>
           </div>
 
-          {/* Calendars table */}
           <div className="admin__table-wrap">
             <table className="admin__table">
               <thead>
@@ -1376,10 +1248,8 @@ export default function Admin() {
         </>
       )}
 
-      {/* Legal forms tab */}
       {tab === 'forms' && (
         <>
-          {/* New form button and count */}
           <div className="admin__toolbar">
             <button type="button" className="btn-gold" onClick={() => startFormEdit(null)}>
               + New form
@@ -1389,7 +1259,6 @@ export default function Admin() {
             </span>
           </div>
 
-          {/* Forms table with move up and down buttons, fillable or plain PDF type, and mark fields, edit and delete actions */}
           <div className="admin__table-wrap">
             <table className="admin__table">
               <thead>
@@ -1407,9 +1276,9 @@ export default function Admin() {
                       <span {...formDrag.gripProps(f.id)}
                             style={{ ...formDrag.gripProps(f.id).style, display: 'inline-block', padding: '2px 8px 2px 0', fontSize: 18, lineHeight: 1 }}>⠿</span>
                       <button type="button" className="btn-outline btn-outline--sm" title="Move up"
-                              disabled={idx === 0} onClick={() => moveForm(f.id, -1)}>▲</button>
-                      <button type="button" className="btn-outline btn-outline--sm u-ml-4" title="Move down" 
-                              disabled={idx === forms.length - 1} onClick={() => moveForm(f.id, +1)}>▼</button>
+                              disabled={idx === 0} onClick={() => moveForm(f.id, -1)}><Chevron dir="up" /></button>
+                      <button type="button" className="btn-outline btn-outline--sm u-ml-4" title="Move down"
+                              disabled={idx === forms.length - 1} onClick={() => moveForm(f.id, +1)}><Chevron dir="down" /></button>
                     </td>
                     <td>{f.name}</td>
                     <td>
@@ -1453,10 +1322,8 @@ export default function Admin() {
         </>
       )}
 
-      {/* Notifications tab */}
       {tab === 'notifications' && (
         <>
-          {/* Push notification button and count */}
           <div className="admin__toolbar">
             <button type="button" className="btn-gold" onClick={startPushNotification}>
               + Push notification
@@ -1479,10 +1346,8 @@ export default function Admin() {
         </>
       )}
 
-      {/* Holidays tab */}
       {tab === 'holidays' && (
         <>
-          {/* Add holiday button and count */}
           <div className="admin__toolbar">
             <button type="button" className="btn-gold" onClick={() => startHolidayEdit(null)}>
               + Add holiday
@@ -1492,14 +1357,12 @@ export default function Admin() {
             </span>
           </div>
 
-          {/* Explains how holidays show on the Dashboard calendar */}
           <p className="admin__hint u-mb-12">
             Holidays added here appear on every advocate's hearing calendar on the Dashboard —
             green for a District Court holiday, red for a High Court holiday, and both colours
             when both courts are closed.
           </p>
 
-          {/* Holidays grouped year -> month, each with a colour swatch for the court */}
           {holidays.length === 0 ? (
             <div className="admin__table-wrap">
               <p className="admin__empty">
@@ -1555,7 +1418,6 @@ export default function Admin() {
         </>
       )}
 
-      {/* Quick Access, court update and plan tabs are separate admin components */}
       {tab === 'courts' && <CourtsAdmin key={refreshKey} />}
 
       {tab === 'judges' && <JudgesAdmin key={refreshKey} />}
@@ -1568,7 +1430,6 @@ export default function Admin() {
 
       {tab === 'duty' && <DutyMagistrateAdmin key={refreshKey} />}
 
-      {/* Successor courts tab: court history by court, district and building; periods are added, edited and deleted here, the current one too (the judge follows it) */}
       {tab === 'successor' && <SuccessorCourts key={refreshKey} admin />}
 
       {tab === 'police' && <PoliceAdmin key={refreshKey} />}
@@ -1581,10 +1442,8 @@ export default function Admin() {
 
       {tab === 'plans' && <PlansAdmin key={refreshKey} />}
 
-      {/* Fee calculator tab: case type fees, fee scales and notes used by the Court Fee Calculator */}
       {tab === 'feecalc' && <FeeCalculatorAdmin key={refreshKey} />}
 
-      {/* Dropdown choices */}
       {tab === 'options' && <OptionsAdmin key={refreshKey} />}
 
       {tab === 'schedulers' && <SchedulerAdmin key={refreshKey} />}
@@ -1593,19 +1452,15 @@ export default function Admin() {
 
       {tab === 'contact' && <ContactMessagesAdmin key={refreshKey} onLoaded={list => { writeContactSeen(currentUser?.id, list); setNewMessages(0) }} />}
 
-      {/* Sign-in history */}
       {tab === 'loginlog' && <LoginLogAdmin key={refreshKey} />}
 
-      {/* Login activity of one account, opened from its profile */}
       {logUser && <UserLoginLogsModal user={logUser} onClose={() => setLogUser(null)} />}
       {userDialog}
 
-      {/* Password popup for permanent actions such as deleting an account */}
       {passwordPrompt && (
         <AdminPasswordModal {...passwordPrompt} onClose={() => setPasswordPrompt(null)} />
       )}
 
-      {/* Account editor popup */}
       {editing && (
         <ModalPortal>
           <div className="overlay" {...userOverlay}>
@@ -1615,7 +1470,6 @@ export default function Admin() {
                 {editing.isNew ? 'New advocate' : editing.role === 'ASSOCIATE' ? 'Edit associate' : 'Edit record'}
               </h3>
 
-              {/* Note that an associate's advocate and role can't be changed */}
               {editing.role === 'ASSOCIATE' && (
                 <p className="admin__hint u-mb-12">
                   Works with {editing.advocateName || 'an advocate'}. An associate's advocate and
@@ -1623,7 +1477,6 @@ export default function Admin() {
                 </p>
               )}
 
-              {/* One input per field: specialization dropdown with an 'Other' text box, selects, password or plain input */}
               <div className="admin__form">
                 {editFields.map(f => (
                   <div className="form-group" key={f.key}>
@@ -1642,7 +1495,6 @@ export default function Admin() {
                         onChange={e => updateUserField(f.key, e.target.value)}
                       >
                         <option value="">—</option>
-                        {/* Plan options come from the plans table (Admin -> Pricing Plans). Each plan is offered by its "Shown to" setting (Advocates, Business or Both); an account already on a plan keeps showing it so saving never clears it */}
                         {(f.key === 'planCode'
                           ? planOptions(editing.form.planCode, editing.form.role || editing.role, editing.corporateAccount)
                           : f.options.map(o => ({ value: o, label: o }))
@@ -1681,7 +1533,6 @@ export default function Admin() {
                       />
                     )}
 
-                    {/* Validation error, or the hint text when there is no error */}
                     {userFormErrors[f.key]
                       ? <p className="admin__hint admin__hint--error">{userFormErrors[f.key]}</p>
                       : (f.hint && <p className="admin__hint">{f.hint}</p>)}
@@ -1689,7 +1540,6 @@ export default function Admin() {
                 ))}
               </div>
 
-              {/* Associates of this advocate, each with a Remove button */}
               {editedRow && editedRow.role === 'ADVOCATE' && (
                 <div className="admin__related">
                   <h4 className="admin__related-title">Associates ({editedAssociates.length})</h4>
@@ -1718,7 +1568,6 @@ export default function Admin() {
                 </div>
               )}
 
-              {/* The advocate this associate works for */}
               {editedRow && editedRow.role === 'ASSOCIATE' && (
                 <div className="admin__related">
                   <h4 className="admin__related-title">Advocate</h4>
@@ -1740,7 +1589,6 @@ export default function Admin() {
                 </div>
               )}
 
-              {/* Opens a popup with this account's login activity only */}
               {editedRow && (
                 <div className="admin__related">
                   <h4 className="admin__related-title">Login activity</h4>
@@ -1754,7 +1602,6 @@ export default function Admin() {
                 </div>
               )}
 
-              {/* Account actions in three groups: deactivate with delete, reset password on its own, make admin on its own */}
               {editedRow && (
                 <div className="admin__related">
                   <h4 className="admin__related-title">Account</h4>
@@ -1762,14 +1609,14 @@ export default function Admin() {
                     <div className="admin__account-group">
                       <button type="button"
                         className="btn-outline btn-outline--sm u-nowrap"
-                      
+
                         onClick={() => toggleActive(editedRow)}
                       >
                         {editedRow.active === false ? 'Activate account' : 'Deactivate account'}
                       </button>
                       <button type="button"
                         className="btn-outline btn-outline--sm btn-outline--danger u-nowrap"
-                      
+
                         onClick={() => remove(editedRow)}
                       >
                         {editedRow.role === 'ASSOCIATE' ? 'Remove account' : 'Delete account'}
@@ -1806,7 +1653,6 @@ export default function Admin() {
                 </div>
               )}
 
-              {/* Password step: shown when Save would make this advocate an administrator */}
               {editing.adminConfirm && (
                 <div className="admin__related admin__confirm" role="alertdialog" aria-label="Confirm administrator access">
                   <h4 className="admin__related-title">Make {editedRow?.name || 'this advocate'} an administrator?</h4>
@@ -1845,7 +1691,6 @@ export default function Admin() {
                 </div>
               )}
 
-              {/* Cancel and save */}
               {!editing.adminConfirm && (
                 <div className="form-actions">
                   <button type="button" className="btn-outline" onClick={requestCloseUser}>Cancel</button>
@@ -1857,10 +1702,8 @@ export default function Admin() {
         </ModalPortal>
       )}
 
-      {/* Court calendar PDF viewer */}
       <PdfViewerModal viewer={calendarViewer.viewer} onClose={calendarViewer.close} />
 
-      {/* Court calendar popup: year and PDF upload */}
       {calendarEditing && (
         <ModalPortal>
           <div className="overlay" {...calendarOverlay}>
@@ -1906,7 +1749,6 @@ export default function Admin() {
         </ModalPortal>
       )}
 
-      {/* Editor for marking the fillable fields on a legal form PDF */}
       {markingForm && (
         <PdfFieldEditor
           form={markingForm}
@@ -1916,7 +1758,6 @@ export default function Admin() {
         />
       )}
 
-      {/* Legal form popup: name, description and form type */}
       {formEditing && (
         <ModalPortal>
           <div className="overlay" {...formOverlay}>
@@ -1963,7 +1804,6 @@ export default function Admin() {
                   </p>
                 </div>
 
-                {/* Table of the fields detected on the saved PDF and what each auto-fills from */}
                 {formEditing.form.fillable && !formEditing.isNew && !formEditing.file
                   && formEditing.origFillable && (
                   <div className="form-group admin__form-group--full">
@@ -1990,7 +1830,6 @@ export default function Admin() {
                   </div>
                 )}
 
-                {/* Button to mark fields by hand on the PDF */}
                 {!formEditing.isNew && formEditing.form.fillable && (
                   <div className="form-group admin__form-group--full">
                     <label className="form-label">Fields</label>
@@ -2011,7 +1850,6 @@ export default function Admin() {
                   </div>
                 )}
 
-                {/* PDF upload. Leave it empty on edit to keep the existing file */}
                 <div className="form-group admin__form-group--full">
                   <label className="form-label">PDF file</label>
                   <input
@@ -2033,7 +1871,6 @@ export default function Admin() {
                 </div>
               </div>
 
-              {/* Fillable forms can also save and go straight to marking fields */}
               <div className="form-actions">
                 <button type="button" className="btn-outline" onClick={() => setFormEditing(null)}>Cancel</button>
                 {formEditing.form.fillable ? (
@@ -2050,7 +1887,6 @@ export default function Admin() {
         </ModalPortal>
       )}
 
-      {/* Notification popup: source, date, title, message, optional PDF and the important flag */}
       {notifForm && (
         <ModalPortal>
           <div className="overlay" {...notifOverlay}>
@@ -2075,7 +1911,7 @@ export default function Admin() {
                   <label className="form-label">Date</label>
                   <ClearableDateInput aria-label="Date"
                     className="form-input"
-                    
+
                     value={notifForm.date}
                     onChange={e => setNotifForm(s => ({ ...s, date: e.target.value }))}
                   />
@@ -2100,7 +1936,6 @@ export default function Admin() {
                   />
                 </div>
 
-                {/* Attach or replace the PDF, or remove the current one */}
                 <div className="form-group">
                   <label className="form-label">
                     {notifForm.hasExistingPdf ? 'Replace attached PDF (optional)' : 'Attach PDF (optional)'}
@@ -2123,7 +1958,6 @@ export default function Admin() {
                   )}
                 </div>
 
-                {/* Important notifications pop up full screen for every user until closed */}
                 <div className="form-group admin__form-group--full">
                   <label className="checkbox-label">
                     <input
@@ -2150,7 +1984,6 @@ export default function Admin() {
         </ModalPortal>
       )}
 
-      {/* Holiday popup: date, label, which court is closed and description */}
       {holidayEditing && (
         <ModalPortal>
           <div className="overlay" {...holidayOverlay}>
@@ -2164,7 +1997,7 @@ export default function Admin() {
                   <label className="form-label">Date</label>
                   <ClearableDateInput aria-label="Date"
                     className="form-input"
-                    
+
                     value={holidayEditing.form.date}
                     onChange={e => setHolidayEditing(s => ({ ...s, form: { ...s.form, date: e.target.value } }))}
                   />

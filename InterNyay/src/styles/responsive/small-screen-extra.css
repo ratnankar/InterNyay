@@ -1,7 +1,5 @@
-/* ===== Part 1: small-screen overrides ===== */
-/* Small-screen pass 1: overrides loaded after existing styles, focused on phones and touch screens. */
 @media (max-width: 860px) {
-  .overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10, 22, 40, 0.62); }
+  .overlay { background: rgba(10, 22, 40, 0.62); }
   .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: #fff; }
 }
 
@@ -25,13 +23,12 @@
     padding: 0 max(0px, env(safe-area-inset-right)) env(safe-area-inset-bottom, 0px) max(0px, env(safe-area-inset-left));
     background: #fff;
     border-top: 1px solid var(--sk-line, #dde4ee);
-    box-shadow: 0 -0.5rem 1.5rem -0.875rem rgba(10, 22, 40, 0.28);
   }
   .bottom-nav__item {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    display: flex; flex-direction: column; align-items: center;
     gap: 0.1875rem; min-height: 3.625rem; padding: 0.375rem 0.125rem;
     border: 0; background: transparent; cursor: pointer; text-decoration: none;
-    font-family: var(--font-body); font-size: 0.75rem; font-weight: 600; line-height: 1.1;
+    font-family: var(--font-body); font-size: var(--fs-xs); line-height: 1.1;
     color: var(--color-text-muted);
   }
   .bottom-nav__icon {
@@ -39,7 +36,7 @@
     width: 3.25rem; height: 1.75rem; border-radius: 62.44rem; font-size: 1.2rem;
     transition: background 0.15s ease;
   }
-  .bottom-nav__item[aria-current="page"] { color: var(--color-navy); font-weight: 700; }
+  .bottom-nav__item[aria-current="page"] { color: var(--color-navy); }
   .bottom-nav__item[aria-current="page"] .bottom-nav__icon {
     background-image: linear-gradient(180deg, #ecd281 0%, #d8b856 52%, #bf9a3a 100%);
   }
@@ -60,17 +57,7 @@
 }
 
 @media print { .bottom-nav { display: none; } }
-
-/* ===== Part 2: final small-screen pass ===== */
-/* Final phone pass (keep after responsive/small-screen-extra.css). Found by opening every page and pop-up at 360px and 390px wide:
-   1. Small buttons and links were 17-30px tall, under the 2.5rem a finger needs.
-   2. Badges, chips and captions were 10-11px; 0.75rem is the floor on a phone.
-   3. Documents rows pushed their buttons off the screen; wide tables scrolled sideways.
-   Everything here is inside phone/touch media queries, so desktop looks the same. */
-
-/* ---------- Touch targets and text size (phones, small tablets, any touch screen) ---------- */
 @media (max-width: 860px), (hover: none) and (pointer: coarse) {
-  /* Small buttons */
   .btn-outline--sm,
   .btn-gold.btn-outline--sm,
   .btn-danger.btn-outline--sm,
@@ -84,85 +71,97 @@
   .notif-row__pdf-btn,
   .chat__icon-btn { min-width: 2.5rem; }
   label.btn-outline.btn-outline--sm { display: inline-flex; align-items: center; }
-
-  /* Brand link in the menu and on error pages */
   .sidebar__brand-row,
   .errpage__brand { min-height: 2.75rem; display: inline-flex; align-items: center; }
-
-  /* Text links on their own line (Join hearing, e-mail, year reset) */
   .qa-link,
   .qa-link--reset,
   .calendar__upcoming-label--toggle { display: inline-flex; align-items: center; min-height: 2.5rem; }
   .qa-link { padding-block: 0.375rem; }
-  /* Links inside dense cards keep their look: padding makes the tap area 40px, negative margin keeps the card the same height */
   .client-detail__info-grid .qa-link,
   .judge-card .qa-link,
   .qa-chip .qa-link { min-height: 0; display: inline-block; padding: 0.6875rem 0; margin: -0.6875rem 0; line-height: 1.2; }
-
-  /* To-do check box: tap area 40px, negative margins so the row does not get taller */
   .todo-item__checkbox { display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin: -0.5625rem -0.5625rem -0.5625rem -0.625rem; padding: 0; }
   .todo-item__checkbox input { width: 1.375rem; height: 1.375rem; }
-
-  /* Small icon buttons: rename pencil, date clear (x), icon buttons in rows */
   .doc-rename-btn { width: 2.5rem; height: 2.5rem; }
   .doc-rename-btn,
   .btn-icon { min-width: 2.5rem; min-height: 2.5rem; }
   .hdi__clear { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
-
-  /* 12px text floor (!important: several of these are set with higher specificity elsewhere) */
   .dropdown__chevron,
-  .case-fields__label, .case-fields__section-title,
   .archive__count,
-  .badge, .badge--case-type, .badge--individual, .badge--corporate, .badge--nature,
+  .badge,
+  .badge--case-type,
+  .badge--individual,
+  .badge--corporate,
+  .badge--nature,
   .admin__pill,
-  .admin-months span, .admin-months__label, .admin-months em, .admin-months__legend, .admin-months__legend span,
-  .qa-chip, .qa-chip--work, .qa-chip--holiday, .qa-subtext, .qa-filter-btn--sub, .qa-section-header span, .qa-link--reset,
-  .notif-row__time, .notif-row__date,
-  .pricing-card__tag, .pricing-card__seats, .pricing-card__price small, .pricing-card__price span,
-  .judge-card__court, .judge-card dt, .judge-card dd, .judge-card .qa-link,
+  .admin-months span,
+  .admin-months__label,
+  .admin-months em,
+  .admin-months__legend,
+  .admin-months__legend span,
+  .qa-chip,
+  .qa-chip--work,
+  .qa-chip--holiday,
+  .qa-subtext,
+  .qa-filter-btn--sub,
+  .qa-section-header span,
+  .qa-link--reset,
+  .notif-row__time,
+  .notif-row__date,
+  .pricing-card__tag,
+  .pricing-card__seats,
+  .pricing-card__price small,
+  .pricing-card__price span,
+  .judge-card__court,
+  .judge-card dt,
+  .judge-card dd,
+  .judge-card .qa-link,
   .district-pdfs__court,
-  .exp-card__secondary, .exp-card__arrow,
-  .u-faint-xs, .contact-status, .associate-list__meta, .loginlog__note,
-  .wa-switch__label, .wa-days-toggle__btn, .wa-remind-btn,
-  .case-detail__whatsapp-timing-label, .case-detail__transactions-meta, .case-detail .btn-outline--sm,
-  .btn-outline--sm.btn-outline--danger, .calendar__cross-btn, .notif-card__pdf,
+  .exp-card__secondary,
+  .exp-card__arrow,
+  .u-faint-xs,
+  .contact-status,
+  .associate-list__meta,
+  .loginlog__note,
+  .wa-switch__label,
+  .wa-days-toggle__btn,
+  .wa-remind-btn,
+  .case-detail__whatsapp-timing-label,
+  .case-detail__transactions-meta,
+  .case-detail .btn-outline--sm,
+  .btn-outline--sm.btn-outline--danger,
+  .calendar__cross-btn,
+  .notif-card__pdf,
   .courts-row__action,
-  .doc-group__tag, .doc-group__file-count, .doc-group__arrow, .doc-group__meta, .doc-row__meta,
+  .doc-group__tag,
+  .doc-group__file-count,
+  .doc-group__arrow,
+  .doc-group__meta,
+  .doc-row__meta,
   .lx .lx-bubble small,
   .leave-cal__grid-wrap .cal-day__count,
-  pre { font-size: 0.75rem !important; }
+  pre { font-size: var(--fs-xs) !important; }
   .admin .btn-outline--sm,
   .modal .btn-outline--sm,
   .admin .qa-link, .admin td span, .admin dd span { font-size: max(0.75rem, 0.75rem); }
 }
-
-/* ---------- Phones: layout fixes ---------- */
 @media (max-width: 640px) {
-  /* Documents: a case folder's title takes the full width, its actions sit on their own line underneath */
-  /* The card's own 14px phone padding pushed the grey title bar in from the edges; the bar now fills the card edge to edge */
   .doc-group { padding: 0; }
   .doc-group__header { flex-wrap: wrap; row-gap: 0.625rem; padding: 0.875rem 1rem; }
   .doc-group__header > div:first-child { flex: 1 1 100%; min-width: 0; }
   .doc-group__actions { flex: 1 1 100%; justify-content: flex-start; gap: 0.625rem; }
   .doc-group__arrow { margin-left: auto; padding: 0.5rem 0 0.5rem 0.5rem; }
-  .doc-group__tag { display: inline-block; margin: 0.25rem 0.375rem 0 0; }
+  .doc-group__tag { display: inline-block; }
   .doc-group__meta { line-height: 1.7; }
-
-  /* Documents: Open, Download and Delete share a full-width line under the file name (they ran off the right edge) */
   .doc-row { flex-wrap: wrap; align-items: flex-start; gap: 0.625rem 0.75rem; padding-left: 1rem; padding-right: 1rem; }
   .doc-row__body { flex: 1 1 0; min-width: 0; }
   .doc-row__name { overflow-wrap: anywhere; display: flex; align-items: center; gap: 0.125rem; flex-wrap: nowrap; }
   .doc-row__actions { flex: 1 1 100%; justify-content: stretch; flex-wrap: nowrap; gap: 0.5rem; }
-  .doc-row__actions > button { flex: 1 1 0; min-width: 0; min-height: 2.5rem; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.8125rem; gap: 0.375rem; }
-
-  /* Fee rows (stages, hearing fees) with a remove button: name, amount and the X stay on one line */
+  .doc-row__actions > button { min-height: 2.5rem; padding-left: 0.5rem; padding-right: 0.5rem; font-size: var(--fs-sm); gap: 0.375rem; }
   .fee-hearing-row:has(> .btn-icon),
   .fee-additional-row:has(> .btn-icon) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 2.5rem; align-items: center; }
   .fee-hearing-row > .btn-icon,
   .fee-additional-row > .btn-icon { justify-self: end; }
-
-  /* Tables: one card per row, each value with its column heading, instead of a sideways scroll.
-     utils/stackTables.js copies the headings onto the cells (data-label) */
   table.is-stackable { display: block; width: 100%; min-width: 0 !important; border: 0; box-shadow: none; background: transparent; }
   table.is-stackable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   table.is-stackable tbody,
@@ -199,7 +198,7 @@
     flex: 0 0 38%;
     max-width: 38%;
     text-align: left;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--color-text-muted, #5b6778);
@@ -210,8 +209,6 @@
   table.is-stackable td > * { max-width: 100%; }
   .txn-table-wrap { overflow: visible; background: transparent; border: 0; box-shadow: none; padding: 0; }
 }
-
-/* Documents rows (phones): the buttons share the full width under the file name in equal parts, and the case tag sits on the text line */
 @media (max-width: 640px) {
   .doc-row__actions { width: 100%; }
   .doc-row__actions > button,
@@ -221,23 +218,20 @@
   }
   .doc-group__tag { margin: 0 0.25rem; vertical-align: baseline; line-height: 1.4; }
 }
-
-/* Transaction drawer (phones): the same table as on desktop, just compacted so all four columns fit without a sideways scroll;
-   the action buttons share the footer (two on the first line, View Invoice full width under them) */
 @media (max-width: 640px) {
   .drawer__header { padding: 1.125rem 1rem 0.875rem; }
   .drawer__body { padding: 0.875rem 0.75rem; }
   .drawer__section-label { padding-left: 0.25rem; }
   .drawer__table-wrap { overflow-x: visible; }
   .drawer__table-wrap table { white-space: normal; table-layout: auto; width: 100%; }
-  .drawer__table-wrap .fee-summary__table th { padding: 0.6875rem 0.375rem; font-size: 0.8125rem; white-space: nowrap; }
-  .drawer__table-wrap .fee-summary__table td { padding: 0.6875rem 0.375rem; font-size: 0.8125rem; vertical-align: middle; }
+  .drawer__table-wrap .fee-summary__table th { padding: 0.6875rem 0.375rem; font-size: var(--fs-sm); white-space: nowrap; }
+  .drawer__table-wrap .fee-summary__table td { padding: 0.6875rem 0.375rem; font-size: var(--fs-sm); vertical-align: middle; }
   .drawer__table-wrap .fee-summary__table th:first-child,
   .drawer__table-wrap .fee-summary__table td:first-child { padding-left: 0.625rem; }
   .drawer__table-wrap .fee-summary__table th:last-child,
   .drawer__table-wrap .fee-summary__table td:last-child { padding-right: 0.625rem; }
   .drawer__table-wrap .fee-summary__table td:nth-child(3) { white-space: nowrap; }
-  .drawer__table-wrap .fee-summary__table .fee-status-btn { padding: 0.3125rem 0.5625rem; font-size: 0.75rem; white-space: nowrap; min-height: 0; }
+  .drawer__table-wrap .fee-summary__table .fee-status-btn { padding: 0.3125rem 0.5625rem; font-size: var(--fs-xs); white-space: nowrap; min-height: 0; }
   .drawer__table-wrap .fee-summary__table tfoot td:last-child { white-space: nowrap; }
   .drawer__footer { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
   .drawer__footer > button { min-width: 0; width: 100%; justify-content: center; white-space: nowrap; padding-left: 0.5rem; padding-right: 0.5rem; }

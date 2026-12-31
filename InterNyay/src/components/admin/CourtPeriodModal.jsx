@@ -9,18 +9,13 @@ import Icon from '../common/Icon'
 import JudgeSearchSelect from './JudgeSearchSelect'
 import ModalPortal from '../../components/common/ModalPortal'
 import ClearableDateInput from '../common/ClearableDateInput'
+import { withCurrent } from '../../utils/text'
 
-// Keeps a stored value that is no longer in the court table visible until it is changed
-const withCurrent = (list, value) => (value && !list.includes(value) ? [...list, value] : list)
-
-// Add a past court number period for a judge, or edit one (the current period too: the judge's own court details follow it).
-// period: the court number log entry being edited (null when adding); defaults: starting court, district, building and court number for a new one
 export default function CourtPeriodModal({ period, defaults = {}, onSaved, onClose }) {
   const { addToast } = useApp()
   useCourts()
   const overlayHandlers = useOverlayClose(onClose, { backdrop: false })
   const editing = !!period
-  // The current period is open-ended, so it has no till date
   const isCurrent = editing && !period.tillDate
 
   const [judge, setJudge] = useState(null)
@@ -37,7 +32,6 @@ export default function CourtPeriodModal({ period, defaults = {}, onSaved, onClo
 
   const patch = fields => setDraft(d => ({ ...d, ...fields }))
 
-  // Changing the court picks that court's first district and clears the building and court number
   const pickCourt = value => patch({ court: value, district: getDistricts(value)[0] || '', building: '', floor: '', courtRoomNo: '' })
 
   async function save() {

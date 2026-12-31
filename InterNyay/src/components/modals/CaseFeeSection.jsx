@@ -7,7 +7,6 @@ import api from '../../services/api'
 
 import Icon from '../common/Icon'
 import ClearableDateInput from '../common/ClearableDateInput'
-// Small note showing the date a fee amount was set, hidden when there is no date
 function FeeAmountDateNote({ date }) {
   if (!date) return null
   return (
@@ -17,11 +16,10 @@ function FeeAmountDateNote({ date }) {
   )
 }
 
-// Toggle that marks a fee as paid or unpaid
 function PaidStatusToggle({ paid, onChange }) {
   return (
     <div className="paid-status-toggle" role="group" aria-label="Payment status">
-      <button aria-pressed={!!(!paid)}
+      <button aria-pressed={!paid}
         type="button"
         className={`paid-status-btn paid-status-btn--unpaid${!paid ? ' paid-status-btn--active' : ''}`}
         onClick={() => onChange(false)}
@@ -39,8 +37,7 @@ function PaidStatusToggle({ paid, onChange }) {
   )
 }
 
-// One editable row for a hearing fee: amount decided, amount received and whether it is paid
-function HearingFeeUpdateRow({ row, decidedAmount, dateLabel, onChange, onRemove, receivedOnly = false, showDate = true }) {
+function HearingFeeUpdateRow({ row, decidedAmount, dateLabel, onChange, onRemove, receivedOnly = false }) {
   const hasDecided = Number(decidedAmount) > 0
   const askFee = !hasDecided && !receivedOnly
 
@@ -52,14 +49,12 @@ function HearingFeeUpdateRow({ row, decidedAmount, dateLabel, onChange, onRemove
 
   return (
     <div className="fee-hearing-update-row">
-      {(showDate || hasDecided) && (
-        <div className="fee-hearing-update-row__head">
-          {showDate && <span className="fee-hearing-update-row__date"><Icon name="calendar" /> {dateLabel}</span>}
-          {hasDecided && (
-            <span className="fee-hearing-update-row__ref">Hearing Fee: {formatCurrency(decidedAmount)}</span>
-          )}
-        </div>
-      )}
+      <div className="fee-hearing-update-row__head">
+        <span className="fee-hearing-update-row__date"><Icon name="calendar" /> {dateLabel}</span>
+        {hasDecided && (
+          <span className="fee-hearing-update-row__ref">Hearing Fee: {formatCurrency(decidedAmount)}</span>
+        )}
+      </div>
 
       <div className={`fee-hearing-update-row__inputs${!askFee ? ' fee-hearing-update-row__inputs--single' : ''}`}>
         {askFee && (
@@ -106,14 +101,13 @@ function HearingFeeUpdateRow({ row, decidedAmount, dateLabel, onChange, onRemove
   )
 }
 
-// List of hearing fee rows with a button to add another one
-function AdHocHearingFeeList({ hearingFees, addRow, updateRow, removeRow, showDate = true, buttonLabel = '+ Add Hearing Fee', label = 'Hearing Fees' }) {
+function AdHocHearingFeeList({ hearingFees, addRow, updateRow, removeRow }) {
   return (
     <div className="fee-hearing-list">
       <div className="fee-hearing-list__header">
-        <p className="form-label u-mb-0">{label}</p>
+        <p className="form-label u-mb-0">Hearing Fees</p>
         <button type="button" className="btn-outline btn-outline--sm" onClick={addRow}>
-          {buttonLabel}
+          + Add Hearing Fee
         </button>
       </div>
 
@@ -126,17 +120,14 @@ function AdHocHearingFeeList({ hearingFees, addRow, updateRow, removeRow, showDa
       {hearingFees.map(row => (
         <div
           key={row.id}
-          className={`fee-hearing-row${showDate ? ' fee-hearing-row--adhoc' : ' fee-hearing-row--single'}`}
+          className="fee-hearing-row fee-hearing-row--adhoc"
         >
-          {showDate && (
-            <ClearableDateInput
-              className="form-input"
-              
-              aria-label="Hearing date"
-              value={row.date}
-              onChange={e => updateRow(row.id, 'date', e.target.value)}
-            />
-          )}
+          <ClearableDateInput
+            className="form-input"
+            aria-label="Hearing date"
+            value={row.date}
+            onChange={e => updateRow(row.id, 'date', e.target.value)}
+          />
           <div className="form-input-wrap">
             <span className="form-input-prefix">₹</span>
             <input
@@ -163,7 +154,6 @@ function AdHocHearingFeeList({ hearingFees, addRow, updateRow, removeRow, showDa
   )
 }
 
-// One label and amount line in the read-only fee view
 function FeeViewRow({ label, amount }) {
   return (
     <div className="fee-view__row">
@@ -173,7 +163,6 @@ function FeeViewRow({ label, amount }) {
   )
 }
 
-// Read-only summary of the stage fees
 function StageFeeView({ stageFees, feeType }) {
   return (
     <div className="fee-view">
@@ -203,7 +192,6 @@ function StageFeeView({ stageFees, feeType }) {
   )
 }
 
-// Fee section of the case form. Works on the new-case form by default or on a form passed in as props
 export default function CaseFeeSection({
   form,
   setForm,
@@ -218,43 +206,35 @@ export default function CaseFeeSection({
   readOnly = false,
   hideHearingFees = false,
 }) {
-  // Falls back to the shared form state in AppContext when no form is passed in
   const {
     newCaseForm, setNewCaseForm,
     addHearingFeeRow, updateHearingFeeRow, removeHearingFeeRow,
   } = useApp()
 
-  // Props take priority, otherwise the AppContext form and handlers are used
   const feeForm = form || newCaseForm
   const setFeeForm = setForm || setNewCaseForm
   const addHearingRow = addRow || addHearingFeeRow
   const updateHearingRow = updateRow || updateHearingFeeRow
   const removeHearingRow = removeRow || removeHearingFeeRow
 
-  // Fee amounts and dates stored on the form
   const {
     totalFeeAmount, totalFeeAmountDate,
     initialAmount, initialAmountDate,
     dateWiseAmount, hearingFees,
   } = feeForm
 
-  // Stage fees default to an empty list
   const stageFees = feeForm.stageFees || []
 
-  // Fee types allowed for this client, which depends on corporate panel and client selection
   const feeTypes = feeTypesFor({ corporatePanel, hasClient })
   const allowed = feeTypes.map(t => t.value)
 
-  // Use the selected fee type only if it is allowed, else the first allowed one
   const feeType = allowed.includes(feeForm.feeType) ? feeForm.feeType : allowed[0]
 
-  // Reset the form's fee type when the allowed list changes and the current one is no longer valid
   const allowedKey = allowed.join('|')
   useEffect(() => {
     setFeeForm(f => (allowed.includes(f.feeType) ? f : { ...f, feeType: allowed[0] }))
   }, [allowedKey])
 
-  // Stage fee helpers: add, update and remove a row by id
   const addStage = () =>
     setFeeForm(f => ({
       ...f,
@@ -270,13 +250,10 @@ export default function CaseFeeSection({
   const removeStage = id =>
     setFeeForm(f => ({ ...f, stageFees: (f.stageFees || []).filter(row => row.id !== id) }))
 
-  // Dashboard view is update mode opened for one specific hearing date
   const dashboardView = updateMode && !!focusDate
 
-  // True while the case hearings are being loaded
   const [hearingsLoading, setHearingsLoading] = useState(false)
 
-  // In update mode for date wise fees, load the case's hearing dates and merge them with the fee rows already on the form
   useEffect(() => {
     if (!updateMode || feeType !== 'DATEWISE' || !caseId) return
 
@@ -313,23 +290,19 @@ export default function CaseFeeSection({
     return () => { cancelled = true }
   }, [updateMode, feeType, caseId, focusDate])
 
-  // Fee rows to display, limited to the focus date when there is one, sorted by date
   const datewiseRows = useMemo(() => {
     const rows = focusDate ? hearingFees.filter(r => r.date === focusDate) : hearingFees
     return [...rows].sort((a, b) => (a.date || '').localeCompare(b.date || ''))
   }, [hearingFees, focusDate])
 
-  // The extra hearing fee row already added for the focus date, if any
   const todaysAdHocRow = hearingFees.find(r => r.date === focusDate)
 
-  // Adds a hearing fee row for the focus date
   const addTodaysHearingFeeRow = () =>
     setFeeForm(f => ({
       ...f,
       hearingFees: [...(f.hearingFees || []), { id: Date.now(), date: focusDate, amount: '', amountReceived: '', paid: false }],
     }))
 
-  // Read-only mode shows the fee summary and nothing editable
   if (readOnly) {
     return (
       <div className="fee-section">
@@ -338,12 +311,10 @@ export default function CaseFeeSection({
     )
   }
 
-  // Editable fee section
   return (
     <div className="fee-section">
       <p className="client-section__label">Fees</p>
 
-      {/* Fee type is locked when updating a case, otherwise the user picks it with buttons */}
       {updateMode ? (
         <p className="fee-type-locked">
           <span className="fee-type-locked__label">Fee Type</span>
@@ -367,12 +338,10 @@ export default function CaseFeeSection({
         </div>
       )}
 
-      {/* Corporate panel clients are always billed stage wise */}
       {corporatePanel && (
         <p className="fee-panel-note">Corporate Panel client — billed stage wise.</p>
       )}
 
-      {/* Stage wise fees: a list of named stages with amount and paid status */}
       {feeType === 'STAGEWISE' && (
         <div className="fee-stagewise">
           <div className="fee-hearing-list__header">
@@ -433,7 +402,6 @@ export default function CaseFeeSection({
         </div>
       )}
 
-      {/* One time total fee (the dashboard view only records the amount received) */}
       {feeType === 'TOTAL' && (
         dashboardView ? (
           <div className="fee-onetime-dashboard">
@@ -496,7 +464,6 @@ export default function CaseFeeSection({
               </div>
             </div>
 
-            {/* Hearing fees are added later, when the case is edited */}
             {!hideHearingFees && (
               <AdHocHearingFeeList
                 hearingFees={hearingFees}
@@ -509,7 +476,6 @@ export default function CaseFeeSection({
         )
       )}
 
-      {/* Date wise fees: an initial amount plus a fee for each hearing date */}
       {feeType === 'DATEWISE' && (
         <div className="fee-datewise">
           {!dashboardView && (
@@ -555,7 +521,6 @@ export default function CaseFeeSection({
             </div>
           )}
 
-          {/* Hearing dates are added later, when the case or its fee is edited */}
           {!(hideHearingFees && !updateMode) && (
           <div className="fee-hearing-list">
             <div className="fee-hearing-list__header">
@@ -609,7 +574,7 @@ export default function CaseFeeSection({
                   <div key={row.id} className="fee-hearing-row fee-hearing-row--single">
                     <ClearableDateInput
                       className="form-input"
-                      
+
                       value={row.date}
                       onChange={e => updateHearingRow(row.id, 'date', e.target.value)}
                     />

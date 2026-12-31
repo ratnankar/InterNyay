@@ -3,12 +3,9 @@ import { createPortal } from 'react-dom'
 import useOverlayClose from '../../hooks/useOverlayClose'
 import Icon from './Icon'
 
-// Full-window photo viewer: the photo is fitted to the whole window (small photos are enlarged, big ones shrunk, proportions kept).
-// Closes on a click outside the photo, the Close button or Escape
 export default function ImageViewer({ src, alt, caption, onClose }) {
   const overlayHandlers = useOverlayClose(onClose)
 
-  // Escape closes only the viewer, not the window underneath it
   useEffect(() => {
     function onKey(e) {
       if (e.key !== 'Escape') return
@@ -21,8 +18,6 @@ export default function ImageViewer({ src, alt, caption, onClose }) {
 
   if (!src) return null
 
-  // The photo box fills the window and the picture is fitted inside it, so a click on the empty space beside the picture
-  // lands on the box: close when the click is outside the picture itself
   function onPhotoClick(e) {
     const img = e.currentTarget
     const { naturalWidth: nw, naturalHeight: nh } = img
@@ -37,7 +32,6 @@ export default function ImageViewer({ src, alt, caption, onClose }) {
     if (!inside) onClose()
   }
 
-  // Rendered on document.body so it sits above any open modal
   return createPortal(
     <div className="image-viewer" role="dialog" aria-modal="true" aria-label={alt || 'Photo'} {...overlayHandlers}>
       <button

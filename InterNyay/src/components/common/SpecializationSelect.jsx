@@ -5,7 +5,6 @@ import {
   parseSpecializations, joinSpecializations,
 } from '../../constants/specializations'
 
-// Pick one or more specializations. `value` and `onChange` use one string, entries separated by ";".
 export default function SpecializationSelect({ value, onChange, className = 'form-input', inputClassName = 'form-input' }) {
   const [otherOpen, setOtherOpen] = useState(false)
   const [otherText, setOtherText] = useState('')

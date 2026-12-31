@@ -13,8 +13,8 @@ import ModalPortal from '../../components/common/ModalPortal'
 import useSessionState from '../../hooks/useSessionState'
 import SearchInput from '../common/SearchInput'
 import usePersistedState from '../../hooks/usePersistedState'
+import { plural, orEmpty } from '../../utils/text'
 
-// Tabs of the police directory admin
 const VIEWS = [
   { id: 'stations',  label: 'Police stations' },
   { id: 'subs',      label: 'Sub-divisions'   },
@@ -22,19 +22,13 @@ const VIEWS = [
   { id: 'notes',     label: 'CAW HQ & notes'  },
 ]
 
-// Empty contact details for an office
 const blankOffice = () => ({ post: '', address: '', email: '', phone: '' })
-// Turns null or undefined into an empty string
-const orEmpty = v => (v == null ? '' : String(v))
-// Trims every string value in an object
 const trimAll = obj => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]))
 
-// Hook that runs a save call, updates the shared police directory with the result and shows a toast
 function useSaver() {
   const { addToast } = useApp()
   const [saving, setSaving] = useState(false)
 
-  // Runs a save call, stores the returned directory, shows a toast and reports success
   const run = useCallback(async (call, okMessage = 'Saved') => {
     setSaving(true)
     try {
@@ -52,7 +46,6 @@ function useSaver() {
   return { saving, run }
 }
 
-// Shared dialog frame with title, Cancel and Save buttons
 function EditModal({ title, wide, onClose, onSave, saving, children }) {
   const overlay = useOverlayClose(onClose, { backdrop: false })
 
@@ -76,7 +69,6 @@ function EditModal({ title, wide, onClose, onSave, saving, children }) {
   )
 }
 
-// Labelled input or textarea with an error message
 function Field({ label, value, onChange, error, required, full, textarea, ...rest }) {
   const Tag = textarea ? 'textarea' : 'input'
   return (
@@ -94,14 +86,12 @@ function Field({ label, value, onChange, error, required, full, textarea, ...res
   )
 }
 
-// Post, phone, email and address inputs for one office
-function OfficeFields({ title, value, onChange, showPost = true }) {
-  // Updates one field of the office value
+function OfficeFields({ title, value, onChange }) {
   const set = (k, v) => onChange({ ...value, [k]: v })
   return (
     <>
       <p className="admin__hint admin__form-group--full u-bold u-mt-8" >{title}</p>
-      {showPost && <Field label="Post"    value={value.post}    onChange={v => set('post', v)} />}
+      <Field label="Post"    value={value.post}    onChange={v => set('post', v)} />
       <Field label="Phone"   value={value.phone}   onChange={v => set('phone', v)} />
       <Field label="E-mail"  value={value.email}   onChange={v => set('email', v)} />
       <Field label="Office address" full value={value.address} onChange={v => set('address', v)} />
@@ -109,7 +99,6 @@ function OfficeFields({ title, value, onChange, showPost = true }) {
   )
 }
 
-// Toolbar row with the filter controls and a count
 function Toolbar({ children, count }) {
   return (
     <div className="admin__toolbar">
@@ -119,10 +108,6 @@ function Toolbar({ children, count }) {
   )
 }
 
-// Number with the word in singular or plural form
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-// Police stations tab: list, search, add, edit and delete stations
 function StationsView({ directory }) {
   const { saving, run } = useSaver()
   const [search, setSearch] = useSessionState('admin_police_search', '')
@@ -130,10 +115,8 @@ function StationsView({ directory }) {
   const [editing, setEditing] = useState(null)
   const [errors, setErrors] = useState({})
 
-  // Every police station flattened into one list with its sub-division and district
   const districts = directory.districts
 
-  // Every station flattened into one list with its district and sub division, sorted by name
   const rows = useMemo(() => {
     const out = []
     districts.forEach(d => (d.subDivisions || []).forEach(sd => (sd.stations || []).forEach(ps =>
@@ -141,7 +124,6 @@ function StationsView({ directory }) {
     return out.sort((a, b) => a.name.localeCompare(b.name))
   }, [districts])
 
-  // Rows matching the district filter and the search text
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return rows.filter(r =>
@@ -150,12 +132,10 @@ function StationsView({ directory }) {
         .some(v => orEmpty(v).toLowerCase().includes(q))))
   }, [rows, search, districtFilter])
 
-  // Show the stations a page at a time; starts again when the search or district changes
   const rowsStep = 25
   const { visible: visibleRows, remaining: rowsRemaining, showMore: showMoreRows } =
     useSeeMore(visible, `${search}|${districtFilter}`, rowsStep)
 
-  // Opens the editor with a blank form or the selected station, starting from a sensible district and sub-division
   function startEdit(row) {
     const firstDistrict = districts.find(d => (d.subDivisions || []).length) || districts[0]
     const districtId = row ? row.districtId : (districtFilter ? Number(districtFilter) : firstDistrict?.id)
@@ -171,16 +151,13 @@ function StationsView({ directory }) {
     })
   }
 
-  // Updates one form field and clears its error
   const set = (k, v) => { setEditing(s => ({ ...s, [k]: v })); setErrors(e => ({ ...e, [k]: undefined })) }
 
-  // Changing the district also resets the sub-division to that district's first one
   function setDistrict(id) {
     const d = districts.find(x => String(x.id) === String(id))
     setEditing(s => ({ ...s, districtId: d?.id ?? '', subDivisionId: d?.subDivisions?.[0]?.id ?? '' }))
   }
 
-  // Validates the name and sub-division, then creates or updates the station
   async function save() {
     const errs = {}
     if (!editing.name.trim()) errs.name = 'Police station name is required'
@@ -196,18 +173,15 @@ function StationsView({ directory }) {
     if (ok) setEditing(null)
   }
 
-  // Deletes a station after confirmation
   async function remove(row) {
     if (!await confirmDialog(`Delete Police Station ${row.name}?`)) return
     await run(() => api.police.stations.remove(row.id), 'Police station deleted')
   }
 
-  // Sub-divisions of the district chosen in the form
   const subOptions = districts.find(d => d.id === editing?.districtId)?.subDivisions || []
 
   return (
     <>
-      {/* Search box, district filter and add button */}
       <Toolbar count={plural(visible.length, 'police station')}>
         <SearchInput placeholder="Search name, PIN, sub-division…" value={search} onChange={setSearch} />
         <Dropdown className="form-input" wrapperClassName="u-maxw-200" value={districtFilter}
@@ -219,7 +193,6 @@ function StationsView({ directory }) {
       </Toolbar>
 
       <div className="admin__table-wrap">
-        {/* Police stations table */}
         <table className="admin__table">
           <thead>
             <tr><th>Police station</th><th>Sub-division</th><th>District</th><th>Phone</th><th>E-mail</th><th>PIN</th><th /></tr>
@@ -245,7 +218,6 @@ function StationsView({ directory }) {
       </div>
       <SeeMore remaining={rowsRemaining} onClick={showMoreRows} />
 
-      {/* Add / edit dialog */}
       {editing && (
         <EditModal title={editing.id ? 'Edit police station' : 'Add police station'}
                    onClose={() => setEditing(null)} onSave={save} saving={saving}>
@@ -275,7 +247,6 @@ function StationsView({ directory }) {
   )
 }
 
-// Sub-divisions tab: list, search, add, edit and delete sub-divisions
 function SubDivisionsView({ directory }) {
   const { saving, run } = useSaver()
   const [search, setSearch] = useSessionState('admin_police_links_search', '')
@@ -285,7 +256,6 @@ function SubDivisionsView({ directory }) {
 
   const districts = directory.districts
 
-  // Every sub-division flattened into one list with its district and station count
   const rows = useMemo(() => {
     const out = []
     districts.forEach(d => (d.subDivisions || []).forEach(sd =>
@@ -293,7 +263,6 @@ function SubDivisionsView({ directory }) {
     return out
   }, [districts])
 
-  // Rows matching the district filter and the search text
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return rows.filter(r =>
@@ -301,12 +270,10 @@ function SubDivisionsView({ directory }) {
       (!q || [r.acp, r.address, r.email, r.phone, r.district].some(v => orEmpty(v).toLowerCase().includes(q))))
   }, [rows, search, districtFilter])
 
-  // Show the sub-divisions a page at a time; starts again when the search or district changes
   const rowsStep = 25
   const { visible: visibleRows, remaining: rowsRemaining, showMore: showMoreRows } =
     useSeeMore(visible, `${search}|${districtFilter}`, rowsStep)
 
-  // Opens the editor with a blank form or the selected sub-division
   function startEdit(row) {
     setErrors({})
     setEditing({
@@ -317,10 +284,8 @@ function SubDivisionsView({ directory }) {
     })
   }
 
-  // Updates one field and clears its error
   const set = (k, v) => { setEditing(s => ({ ...s, [k]: v })); setErrors(e => ({ ...e, [k]: undefined })) }
 
-  // Validates the ACP post and district, then creates or updates the sub-division
   async function save() {
     const errs = {}
     if (!editing.acp.trim()) errs.acp = 'ACP post is required (e.g. “ACP / Hauz Khas”)'
@@ -336,7 +301,6 @@ function SubDivisionsView({ directory }) {
     if (ok) setEditing(null)
   }
 
-  // Deletes a sub-division after confirmation, warning that its stations go with it
   async function remove(row) {
     const extra = row.stationCount
       ? ` Its ${plural(row.stationCount, 'police station')} will be deleted with it.` : ''
@@ -346,7 +310,6 @@ function SubDivisionsView({ directory }) {
 
   return (
     <>
-      {/* Search box, district filter and add button */}
       <Toolbar count={plural(visible.length, 'sub-division')}>
         <SearchInput placeholder="Search…" value={search} onChange={setSearch} />
         <Dropdown className="form-input" wrapperClassName="u-maxw-200" value={districtFilter}
@@ -358,7 +321,6 @@ function SubDivisionsView({ directory }) {
       </Toolbar>
 
       <div className="admin__table-wrap">
-        {/* Sub-divisions table */}
         <table className="admin__table">
           <thead>
             <tr><th>ACP / Sub-division</th><th>District</th><th>Phone</th><th>E-mail</th><th>Stations</th><th /></tr>
@@ -383,7 +345,6 @@ function SubDivisionsView({ directory }) {
       </div>
       <SeeMore remaining={rowsRemaining} onClick={showMoreRows} />
 
-      {/* Add / edit dialog */}
       {editing && (
         <EditModal title={editing.id ? 'Edit sub-division' : 'Add sub-division'}
                    onClose={() => setEditing(null)} onSave={save} saving={saving}>
@@ -404,7 +365,6 @@ function SubDivisionsView({ directory }) {
   )
 }
 
-// Builds the district form values from a district, or blank values for a new one
 function districtForm(d) {
   return {
     id: d?.id ?? null,
@@ -416,26 +376,21 @@ function districtForm(d) {
   }
 }
 
-// Districts tab: list, add, edit and delete districts
 function DistrictsView({ directory }) {
   const { courtNames } = useCourts()
   const { saving, run } = useSaver()
   const [editing, setEditing] = useState(null)
   const [errors, setErrors] = useState({})
 
-  // Districts with their sub-division and station counts
   const rows = directory.districts.map(d => ({
     ...d,
     subCount: (d.subDivisions || []).length,
     stationCount: (d.subDivisions || []).reduce((n, sd) => n + (sd.stations || []).length, 0),
   }))
 
-  // Updates one field and clears its error
   const set = (k, v) => { setEditing(s => ({ ...s, [k]: v })); setErrors(e => ({ ...e, [k]: undefined })) }
-  // Updates one additional DCP office in the form
   const setAddl = (i, office) => setEditing(s => ({ ...s, addlDcp: s.addlDcp.map((a, j) => (j === i ? office : a)) }))
 
-  // Validates the name, then creates or updates the district with its DCP and CAW details
   async function save() {
     if (!editing.name.trim()) { setErrors({ name: 'District name is required' }); return }
 
@@ -452,7 +407,6 @@ function DistrictsView({ directory }) {
     if (ok) setEditing(null)
   }
 
-  // Deletes a district after confirmation, warning that its sub-divisions and stations go with it
   async function remove(row) {
     if (!await confirmDialog(
       `Delete the ${row.name} district? Its ${plural(row.subCount, 'sub-division')} and ` +
@@ -462,13 +416,11 @@ function DistrictsView({ directory }) {
 
   return (
     <>
-      {/* Add button and district count */}
       <Toolbar count={plural(rows.length, 'district')}>
         <button type="button" className="btn-gold" onClick={() => { setErrors({}); setEditing(districtForm(null)) }}>+ Add district</button>
       </Toolbar>
 
       <div className="admin__table-wrap">
-        {/* Districts table */}
         <table className="admin__table">
           <thead>
             <tr><th>District</th><th>Range</th><th>Court</th><th>DCP phone</th><th>Additional DCPs</th><th>Sub-divisions</th><th>Stations</th><th /></tr>
@@ -494,7 +446,6 @@ function DistrictsView({ directory }) {
         </table>
       </div>
 
-      {/* Add / edit dialog */}
       {editing && (
         <EditModal wide title={editing.id ? 'Edit district' : 'Add district'}
                    onClose={() => setEditing(null)} onSave={save} saving={saving}>
@@ -511,7 +462,6 @@ function DistrictsView({ directory }) {
           <Field label="Type" value={editing.defaultType} onChange={v => set('defaultType', v)} />
           <Field label="District headquarters" full value={editing.hq} onChange={v => set('hq', v)} />
 
-          {/* DCP and Crime Against Women cell offices, followed by any additional DCP offices */}
           <OfficeFields title="DCP" value={editing.dcp} onChange={o => set('dcp', o)} />
           <OfficeFields title="Crime Against Women (CAW) cell" value={editing.caw} onChange={o => set('caw', o)} />
 
@@ -539,11 +489,9 @@ function DistrictsView({ directory }) {
   )
 }
 
-// Tab for the CAW headquarters details and the directory footnote
 function NotesView({ directory }) {
   const { saving, run } = useSaver()
 
-  // Form values taken from the directory settings
   const fromDirectory = useCallback(() => ({
     cawHqPost: orEmpty(directory.cawHeadquarter?.post),
     cawHqAddress: orEmpty(directory.cawHeadquarter?.address),
@@ -552,10 +500,8 @@ function NotesView({ directory }) {
   }), [directory])
 
   const [form, setForm] = useState(fromDirectory)
-  // Reset the form when the directory changes
   useEffect(() => { setForm(fromDirectory()) }, [fromDirectory])
 
-  // Updates one field of the form
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
   return (
@@ -578,15 +524,12 @@ function NotesView({ directory }) {
   )
 }
 
-// Admin screen for the Police Directory with a tab for each kind of record
 export default function PoliceAdmin() {
   const { directory, loading, error, reload } = usePoliceDirectory()
-  // Tab currently showing
   const [view, setView] = useSessionState('admin_police_view', 'stations')
 
   return (
     <>
-      {/* Tab buttons */}
       <div className="admin__subtabs admin__level3">
         {VIEWS.map(v => (
           <button aria-pressed={!!(view === v.id)} key={v.id}
@@ -597,7 +540,6 @@ export default function PoliceAdmin() {
         ))}
       </div>
 
-      {/* Loading, error or empty state while the directory is not available */}
       {!directory && (
         <p className="admin__empty">
           {error
@@ -606,7 +548,6 @@ export default function PoliceAdmin() {
         </p>
       )}
 
-      {/* Hint shown when the directory has no data yet */}
       {directory && directory.districts.length === 0 && (
         <p className="admin__hint">
           The Police Directory is empty. Run <code>sql/police_directory.sql</code> (in the backend project)
@@ -615,7 +556,6 @@ export default function PoliceAdmin() {
         </p>
       )}
 
-      {/* Only the selected tab is shown */}
       {directory && view === 'stations'  && <StationsView directory={directory} />}
       {directory && view === 'subs'      && <SubDivisionsView directory={directory} />}
       {directory && view === 'districts' && <DistrictsView directory={directory} />}

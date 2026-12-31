@@ -66,7 +66,6 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
   const acts = useEcourtOptions(ready && mode === 'act' ? { type: 'acts', ...location, search: actSearch } : null, attempt)
   const listError = [districts, complexes, establishments, caseTypes, stations, acts].map(l => l.error).find(Boolean)
 
-  // Stops waiting for the answer; a saved copy on screen stays
   function cancel() {
     latest.current++
     setBusy(false)
@@ -89,7 +88,6 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
   useEffect(() => {
     if (mode === 'cnr') return
     setFields(f => ({ ...f, status: NO_BOTH.includes(mode) && f.status === 'Both' ? 'Pending' : f.status }))
-    // Coming back from a case opened out of these results: keep them
     if (result && result.mode === mode && isFresh(result)) return
     reset()
   }, [mode])
@@ -142,7 +140,6 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
     reset()
     const query = { type: mode, ...location, fields }
     restart.current = () => api.caseSearch.search(query)
-    // The date only matters for an advocate's date case list, otherwise it would hide yesterday's saved copy
     const dated = mode === 'advocate' && fields.mode === '3'
     savedAs.current = `case.${JSON.stringify({ ...query, fields: { ...fields, date: dated ? fields.date : '' } })}`
     const before = savedResult(currentUser?.id, savedAs.current)

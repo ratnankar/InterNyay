@@ -1,4 +1,3 @@
-/* Client picker in the add case modal: selected clients and the add more button */
 .client-section {
   background: var(--color-surface-alt);
   border: var(--border-default);
@@ -62,8 +61,6 @@
   margin-top: 0.5rem;
 }
 .client-add-row .btn-outline { white-space: normal; text-align: left; }
-
-/* Wide case modal */
 .modal.modal--case { max-width: 61.25rem; }
 
 .modal--case .case-sec138 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -75,8 +72,6 @@
 @media (max-width: 640px) {
   .modal--case .case-sec138 { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* File number row */
 .file-no-row {
   display: flex;
   gap: 0.5rem;
@@ -85,8 +80,6 @@
 
 .file-no-row .form-input { flex: 1; min-width: 0; }
 .file-no-row .btn-outline { flex-shrink: 0; white-space: nowrap; }
-
-/* File numbers: stats, notes and the list of cases */
 .file-numbers__stats {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -142,8 +135,6 @@
   background: var(--color-surface-alt);
   border-radius: var(--border-radius-md);
 }
-
-/* The whole dialog body scrolls as one; the lists inside never shrink, scroll or overlap each other */
 .file-numbers__body { display: block; }
 .file-numbers__body > * { flex-shrink: 0; }
 
@@ -191,8 +182,6 @@
 }
 
 .file-numbers__meta { margin: 0; font-size: var(--fs-xs); color: var(--color-text-muted); }
-
-/* Challan details fields */
 .case-challan {
   grid-column: 1 / -1;
   display: grid;
@@ -215,8 +204,6 @@
 @media (max-width: 640px) {
   .case-challan { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* Section 138 cheque complaint fields */
 .case-sec138 {
   grid-column: 1 / -1;
   display: grid;
@@ -231,8 +218,6 @@
 @media (max-width: 640px) {
   .case-sec138 { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* Judge hint text */
 .case-judge-hint {
   margin: 0.375rem 0 0;
   font-size: var(--fs-xs);
@@ -241,11 +226,6 @@
 
 .case-judge-hint strong { color: var(--color-navy); }
 .case-judge-hint--none  { color: var(--color-text-faint); }
-
-/* Case parties */
-.case-parties {
-  margin-bottom: 0;
-}
 
 .case-parties__title {
   margin: 0 0 0.75rem;
@@ -298,8 +278,6 @@
 .case-title-row .form-input { flex: 1; min-width: 0; }
 .case-title-row .btn-outline { white-space: nowrap; }
 @media (max-width: 560px) { .case-title-row { flex-direction: column; } }
-
-/* Client search and results */
 .client-search-row {
   display: flex;
   align-items: stretch;
@@ -312,8 +290,6 @@
   min-width: 0;
   width: auto;
 }
-
-/* Compact gold-outline button beside the search box: clearly an action, but lighter than the gold Select buttons */
 .client-search-row .btn-add-client {
   flex: 0 0 auto;
   display: inline-flex;
@@ -341,15 +317,12 @@
   outline: 0.125rem solid var(--color-gold);
   outline-offset: 0.125rem;
 }
-
-/* Select button in a result row stays small so the name and email get the room */
 .client-result .client-result__select {
   flex: 0 0 auto;
   padding: 0.375rem 1rem;
 }
 
 @media (max-width: 380px) {
-  /* Very narrow phones: Add Client drops under the search box instead of squeezing it */
   .client-search-row { flex-wrap: wrap; }
   .client-search-row .btn-add-client { flex: 1 1 100%; justify-content: center; padding: 0.5rem 0.875rem; }
 }
@@ -396,8 +369,6 @@
 }
 
 .client-not-found__text { font-size: var(--fs-sm); color: #854F0B; }
-
-/* File drop zone and file name */
 .upload-dropzone {
   border: 0.125rem dashed #d3dbe8;
   padding: 2rem;
@@ -418,15 +389,11 @@
   color: var(--color-navy);
   margin-bottom: 1rem;
 }
-
-/* New client form */
 .client-form {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
-
-/* Opposing party field and its modal */
 .opposing-field {
   display: flex;
   flex-direction: column;
@@ -463,7 +430,6 @@
   color: var(--color-critical);
 }
 
-
 .case-parties__client .client-selected {
   padding: 0.625rem 0.75rem;
   background: #fff4d6;
@@ -471,8 +437,6 @@
   border-left: 0.25rem solid var(--color-gold);
   border-radius: var(--radius-md, 0.625rem);
 }
-
-/* Opposite parties: same card as a client, in navy instead of gold */
 .case-parties__opponents .client-selected {
   padding: 0.625rem 0.75rem;
   background: var(--color-surface-alt);
@@ -480,8 +444,6 @@
   border-left: 0.25rem solid var(--color-navy);
   border-radius: var(--radius-md, 0.625rem);
 }
-
-/* A person on our side who is not saved as a client: dashed, so it reads as not (yet) a client */
 .case-parties__client .client-selected--nonclient {
   padding: 0.625rem 0.75rem;
   background: var(--color-surface-alt);
@@ -495,8 +457,6 @@
   border: 1px solid var(--color-gold-border);
   color: var(--color-text-muted);
 }
-
-/* Buttons beside a party card; they wrap under the name on a narrow screen */
 .client-selected__actions {
   display: flex;
   flex-wrap: wrap;
@@ -585,11 +545,8 @@
   color: #7a5a0a;
   font-weight: 600;
 }
-
-/* Add window: the two choices stacked so long labels fit */
 .add-party-choices { display: flex; flex-direction: column; gap: 0.5rem; }
 .add-party-choices button { width: 100%; white-space: normal; }
-/* Import from eCourts: the list of cases of the uploaded My Cases file */
 .modal--import { max-width: 56.25rem; }
 .import-summary {
   display: flex;
@@ -614,9 +571,6 @@
 .import-row .client-selected__name { overflow-wrap: anywhere; }
 .import-row .client-selected__email { overflow-wrap: anywhere; }
 .import-row__vs { font-style: italic; color: var(--color-text-faint); }
-
-/* Import from eCourts: compact filter bar. Row 1: Status chips and the "hide added" tick. Row 2: Case type and Next hearing as
-   two equal drop-downs, then the search box. Counts sit in the option names, so nothing wraps into extra chip rows. */
 .import-bar__row {
   display: flex;
   align-items: center;
@@ -627,26 +581,9 @@
 }
 .import-bar__row .import-filters { margin-bottom: 0; }
 .import-bar__row .import-filters__check { margin-left: 0; }
-.import-bar__selects {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.625rem 0.75rem;
-  margin-bottom: 0.625rem;
-}
-.import-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
-.import-field__label {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
 .import-bar__row .case-filter-btn { min-height: 2.125rem; display: inline-flex; align-items: center; justify-content: center; }
 .modal--import .modal__toolbar { max-height: none; overflow: visible; }
-
-/* Import from eCourts: chip rows. Each row stays on one line and scrolls sideways (swipe, drag, trackpad or Shift + wheel).
-   No edge fade and no mask, the chips are cut off plainly at the edge. */
-.import-chiprow { display: flex; align-items: center; gap: 0.625rem; min-width: 0; margin-bottom: 0.5rem; }
+.import-chiprow { display: flex; align-items: center; gap: 0.625rem; margin-bottom: 0.5rem; }
 .import-chiprow__label {
   flex: none;
   min-width: 5.5rem;
@@ -677,12 +614,8 @@
   .import-chiprow__label { min-width: 0; }
 }
 @media (max-width: 640px) {
-  .import-bar__selects { grid-template-columns: minmax(0, 1fr); }
   .modal--import .modal__toolbar { position: static; }
 }
-
-/* Case details: the party cards, Hearing History, Documents and Evidence are one even stack.
-   Same 0.5rem gap between every card and the same light shadow, so no card looks heavier than the next. */
 .case-detail .case-parties { margin: 0.875rem 0 0.5rem !important; gap: 0.5rem; }
 .case-detail .exp-card,
 .case-detail .case-parties .exp-card {
@@ -695,7 +628,6 @@
 .case-detail .case-parties .exp-card + .exp-card { margin-top: 0 !important; }
 .case-detail .exp-card:hover,
 .case-detail .exp-card.exp-card--open { box-shadow: var(--shadow-sm); }
-/* Client form: "son of" selector with the relative's name, other names, already-added clients */
 .client-relation { display: flex; gap: 0.5rem; }
 .client-relation__type { flex: 0 0 11rem; min-width: 0; }
 .client-relation .form-input { min-width: 0; }
@@ -721,8 +653,6 @@
   .client-relation__type { flex-basis: auto; }
   .client-dup__row { flex-direction: column; align-items: stretch; }
 }
-
-/* Notice under the file number field when the typed number is held by another case */
 .file-no-clash {
   display: flex;
   align-items: center;
@@ -739,7 +669,5 @@
 .file-no-clash__msg { flex: 1 1 100%; min-width: 0; }
 .file-no-clash__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; flex: 1 1 100%; }
 .file-no-clash .btn-outline { flex-shrink: 0; white-space: nowrap; }
-
-/* Row note: the typed number is held by another case */
 .file-numbers__row { flex-wrap: wrap; }
 .file-numbers__clash { flex: 1 1 100%; margin: 0; color: var(--color-navy); }

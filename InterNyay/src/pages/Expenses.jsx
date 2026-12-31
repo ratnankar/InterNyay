@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { onLiveRefresh } from '../utils/liveRefresh'
 import { useApp } from '../context/AppContext'
 import { formatCurrency } from '../utils/formatUtils'
-import { formatDisplayDate } from '../utils/dateUtils'
-import { PERIOD_PRESETS, periodRange } from '../utils/txnPeriods'
+import { PERIOD_PRESETS, periodRange, describeRange } from '../utils/txnPeriods'
 import api from '../services/api'
 import useOverlayClose from '../hooks/useOverlayClose'
 import useUnsavedGuard from '../hooks/useUnsavedGuard'
@@ -18,26 +17,21 @@ import { getErrorMessage } from '../utils/errorMessages'
 import ModalPortal from '../components/common/ModalPortal'
 import ClearableDateInput from '../components/common/ClearableDateInput'
 import Linkify from '../components/common/Linkify'
-// Payment status filters
+import Chevron from '../components/common/Chevron'
 const STATUS_FILTERS = ['All', 'Paid', 'Due']
-// Blank values for the Add Expense form
 const EMPTY_FORM = { description: '', amount: '' }
 
-// Expenses show all dates until a period is picked
 const DEFAULT_EXPENSE_PERIOD = 'all'
 
-// Format a date like '5 Oct 2026', or a dash when empty
 function formatDateTime(iso) {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-// Day an expense was submitted, as YYYY-MM-DD
 function expenseDay(exp) {
   return exp?.createdAt ? String(exp.createdAt).slice(0, 10) : ''
 }
 
-// Keep only the expenses submitted inside the date range
 function filterExpensesByRange(rows, { from = '', to = '' } = {}) {
   if (!from && !to) return rows
   return rows.filter(exp => {
@@ -49,9 +43,8 @@ function filterExpensesByRange(rows, { from = '', to = '' } = {}) {
   })
 }
 
-// Years that have expenses (plus the current year), newest first
-function expenseYears(rows, today = new Date()) {
-  const years = new Set([today.getFullYear()])
+function expenseYears(rows) {
+  const years = new Set([new Date().getFullYear()])
   rows.forEach(exp => {
     const y = Number(expenseDay(exp).slice(0, 4))
     if (y) years.add(y)
@@ -59,69 +52,50 @@ function expenseYears(rows, today = new Date()) {
   return [...years].sort((a, b) => b - a)
 }
 
-// Readable text for the selected date range
-function describeRange({ from, to }) {
-  if (from && to) return `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`
-  if (from) return `From ${formatDisplayDate(from)}`
-  if (to) return `Up to ${formatDisplayDate(to)}`
-  return 'All dates'
-}
-
-// Expenses page: office expenses submitted by the advocate and associates, with payment tracking (embedded hides the page title)
 export default function Expenses({ embedded = false }) {
   const { currentUser, isAssociate, addToast, handleUpdateQrCode, handleUpdateUpiId } = useApp()
 
-  // UPI ID being edited and whether it is being saved
   const [upiIdInput, setUpiIdInput] = useState(currentUser?.upiId || '')
   const [savingUpiId, setSavingUpiId] = useState(false)
 
-  // Loaded expenses with their loading and error state, and the status filter
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = usePersistedState('expenses_status', 'All', STATUS_FILTERS)
 
-  // Associate filter, the advocate's associates, and whether the payment details card is open
   const [associateFilter, setAssociateFilter] = usePersistedState('expenses_associate', 'all')
   const [associates, setAssociates] = useState([])
   const [associatesLoaded, setAssociatesLoaded] = useState(false)
   const [paymentOpen, setPaymentOpen] = useState(false)
-  // Selected period preset, year and custom from/to dates
   const [period, setPeriod] = usePersistedState('expenses_period', DEFAULT_EXPENSE_PERIOD, v => v === 'all' || v === 'year' || v === 'custom' || PERIOD_PRESETS.some(p => p.key === v))
   const [year, setYear] = usePersistedState('expenses_year', new Date().getFullYear(), v => Number.isInteger(v))
   const [fromDate, setFromDate] = usePersistedState('expenses_from', '', v => typeof v === 'string')
   const [toDate, setToDate] = usePersistedState('expenses_to', '', v => typeof v === 'string')
 
-  // Add Expense popup: visibility, form values, saving state, expense being saved or removed, and the expense waiting for delete confirmation
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({ ...EMPTY_FORM })
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
 
-  // QR code shown full size in a popup
   const [qrPreview, setQrPreview] = useState(null)
 
-  // Picker with a square crop window for the UPI QR code
   const { pick: pickQr, cropper: qrCropper } = useImageCrop({
     shape: 'square',
     title: 'Adjust QR code',
     onError: msg => addToast(msg, 'error'),
   })
 
-  // Reset the file input, then crop and save the chosen QR code
   function onQrSelected(e) {
     const file = e.target.files?.[0]
     e.target.value = ''
     pickQr(file, dataUrl => handleUpdateQrCode(dataUrl))
   }
 
-  // Keep the UPI ID input in step with the saved value
   useEffect(() => {
     setUpiIdInput(currentUser?.upiId || '')
   }, [currentUser?.upiId])
 
-  // Save the UPI ID, skipping the request when it has not changed
   async function saveUpiId() {
     const value = upiIdInput.trim()
     if (value === (currentUser?.upiId || '')) return
@@ -133,8 +107,6 @@ export default function Expenses({ embedded = false }) {
     }
   }
 
-  // Load all office expenses
-  // silent: a background reload, no spinner and no error flash
   const fetchData = useCallback(async (silent = false) => {
     if (!silent) { setLoading(true); setError('') }
     try {
@@ -147,12 +119,10 @@ export default function Expenses({ embedded = false }) {
     }
   }, [])
 
-  // Load the expenses on mount, then again when the tab is back in view (an associate may have added one)
   useEffect(() => { fetchData() }, [fetchData])
   useEffect(() => onLiveRefresh(() => fetchData(true)), [fetchData])
 
   useEffect(() => {
-    // Advocates load their associates for the payment details card and the filter; associates skip this
     if (isAssociate) return
     api.auth.associates()
       .then(rows => setAssociates(Array.isArray(rows) ? rows : []))
@@ -160,7 +130,6 @@ export default function Expenses({ embedded = false }) {
       .finally(() => setAssociatesLoaded(true))
   }, [isAssociate])
 
-  // A remembered associate that is gone (removed, or this account has none) would hide every row with no way to clear it
   useEffect(() => {
     if (associateFilter === 'all') return
     if (isAssociate) { setAssociateFilter('all'); return }
@@ -168,16 +137,13 @@ export default function Expenses({ embedded = false }) {
     if (associateFilter !== 'me' && !associates.some(a => String(a.id) === associateFilter)) setAssociateFilter('all')
   }, [associateFilter, associates, associatesLoaded, isAssociate, setAssociateFilter])
 
-  // Date range for the selected period
   const range = useMemo(
     () => periodRange({ period, year, from: fromDate, to: toDate }),
     [period, year, fromDate, toDate]
   )
 
-  // Years that have expenses, for the year dropdown
   const years = useMemo(() => expenseYears(expenses), [expenses])
 
-  // Expenses in the date range, limited to one submitter when an associate filter is chosen (totals use this list)
   const scoped = useMemo(() => {
     let rows = filterExpensesByRange(expenses, range)
     if (!isAssociate) {
@@ -187,20 +153,17 @@ export default function Expenses({ embedded = false }) {
     return rows
   }, [expenses, isAssociate, range, associateFilter])
 
-  // Scoped expenses that also match the Paid / Due filter
   const filtered = useMemo(() => {
     if (statusFilter === 'All') return scoped
     return scoped.filter(e => (e.paid ? 'Paid' : 'Due') === statusFilter)
   }, [scoped, statusFilter])
 
-  // Total submitted, paid and due for the scoped expenses
   const totals = useMemo(() => {
     const total = scoped.reduce((s, e) => s + Number(e.amount || 0), 0)
     const paid = scoped.filter(e => e.paid).reduce((s, e) => s + Number(e.amount || 0), 0)
     return { total, paid, due: total - paid }
   }, [scoped])
 
-  // Show the rows a page at a time; starts again when the status, period or submitter changes
   const rowsStep = 25
   const {
     visible: visibleRows,
@@ -208,19 +171,16 @@ export default function Expenses({ embedded = false }) {
     showMore: showMoreRows,
   } = useSeeMore(filtered, [statusFilter, period, year, fromDate, toDate, associateFilter].join('|'), rowsStep)
 
-  // Select a period preset
   function pickPeriod(key) {
     setPeriod(key)
   }
 
-  // Select a whole year from the dropdown
   function pickYear(value) {
     if (!value) return
     setYear(Number(value))
     setPeriod('year')
   }
 
-  // Switch to a custom range, starting from the current range
   function pickCustom() {
     if (period !== 'custom') {
       setFromDate(range.from)
@@ -229,14 +189,12 @@ export default function Expenses({ embedded = false }) {
     setPeriod('custom')
   }
 
-  // Close the Add Expense popup and clear the form (not while saving)
   function closeAdd() {
     if (saving) return
     setShowAdd(false)
     setForm({ ...EMPTY_FORM })
   }
 
-  // Submit a new expense and add it to the top of the list
   async function submitExpense() {
     if (!form.description.trim() || !form.amount || saving) return
     setSaving(true)
@@ -256,7 +214,6 @@ export default function Expenses({ embedded = false }) {
     }
   }
 
-  // Mark an expense as paid or unpaid
   async function togglePaid(exp) {
     setBusyId(exp.id)
     try {
@@ -269,7 +226,6 @@ export default function Expenses({ embedded = false }) {
     }
   }
 
-  // Delete an expense after confirmation
   async function removeExpense(exp) {
     setBusyId(exp.id)
     try {
@@ -284,11 +240,8 @@ export default function Expenses({ embedded = false }) {
     }
   }
 
-  // Only unpaid expenses can be deleted, and associates can delete only their own
   const canDelete = exp => !exp.paid && (!isAssociate || exp.submittedById === currentUser?.id)
 
-  // Close handlers for the Add, Delete and QR popups when their overlay is clicked
-  // Clicking outside the Add Expense form never closes it; the cross asks to save or discard what was typed
   const { requestClose: requestCloseAdd, dialog: addDialog, overlayHandlers } = useUnsavedGuard({
     dirty: showAdd && !!(form.description.trim() || form.amount),
     onSave: submitExpense,
@@ -299,10 +252,8 @@ export default function Expenses({ embedded = false }) {
 
   return (
     <div>
-      {/* QR code crop window */}
       {qrCropper}
       <div className={`page-header${embedded ? ' page-header--top' : ''}`}>
-        {/* Page title and subtitle (hidden when embedded in Transaction History) */}
         {!embedded && (
           <div>
             <h1 className="page-title">Expenses</h1>
@@ -319,7 +270,6 @@ export default function Expenses({ embedded = false }) {
         </button>
       </div>
 
-      {/* Stat cards: total submitted, paid and due */}
       <div className="txn-summary-row">
         <div className="stat-card">
           <p className="stat-card__label">{isAssociate ? 'Your Total Submitted' : 'Total Submitted'}</p>
@@ -335,7 +285,6 @@ export default function Expenses({ embedded = false }) {
         </div>
       </div>
 
-      {/* Associate payment details: UPI ID and QR code used to reimburse them */}
       {isAssociate && (
         <div className="card profile-card payment-details-card u-mb-20">
           <h3 className="section-title">Your Payment Details</h3>
@@ -361,7 +310,6 @@ export default function Expenses({ embedded = false }) {
               <Icon name="upload" /> {currentUser?.qrImage ? 'Change QR' : 'Upload QR'}
               <input type="file" accept="image/*" className="u-hidden" onChange={onQrSelected} />
             </label>
-            {/* QR code thumbnail (click to enlarge) and a Remove button */}
             {currentUser?.qrImage && (
               <>
                 <img
@@ -388,7 +336,6 @@ export default function Expenses({ embedded = false }) {
         </div>
       )}
 
-      {/* Advocate view: collapsible card with each associate's UPI ID and QR code */}
       {!isAssociate && associates.length > 0 && (
         <div className={`exp-card exp-card--section${paymentOpen ? ' exp-card--open' : ''}`}>
           <button
@@ -404,10 +351,9 @@ export default function Expenses({ embedded = false }) {
                 {associates.length} {associates.length === 1 ? 'associate' : 'associates'}
               </p>
             </div>
-            <span className="exp-card__arrow">{paymentOpen ? '▲' : '▼'}</span>
+            <span className="exp-card__arrow"><Chevron open={paymentOpen} /></span>
           </button>
 
-          {/* Associate payment details, shown when the card is open */}
           {paymentOpen && (
             <div className="exp-card__body">
               <p className="profile-note">
@@ -450,34 +396,33 @@ export default function Expenses({ embedded = false }) {
         </div>
       )}
 
-      {/* Add Expense popup */}
       {showAdd && (
         <>
-        <ModalPortal>
-          <div className="overlay" {...overlayHandlers}>
-            <div className="modal modal--sm" onClick={e => e.stopPropagation()}>
-              <div className="modal__header">
-                <h2 className="modal__title">New Expense</h2>
-                <button type="button" aria-label="Close" title="Close" className="btn-icon" onClick={requestCloseAdd}><Icon name="close" /></button>
-              </div>
+          <ModalPortal>
+            <div className="overlay" {...overlayHandlers}>
+              <div className="modal modal--sm" onClick={e => e.stopPropagation()}>
+                <div className="modal__header">
+                  <h2 className="modal__title">New Expense</h2>
+                  <button type="button" aria-label="Close" title="Close" className="btn-icon" onClick={requestCloseAdd}><Icon name="close" /></button>
+                </div>
 
-              <div className="form-grid-2">
-                <div className="form-group">
-                  <label className="form-label">What was it for? *</label>
-                  <input aria-label="What was it for?"
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">What was it for? *</label>
+                    <input aria-label="What was it for?"
                     className="form-input"
                     autoFocus
                     placeholder="e.g. Stamp paper, courier, stationery"
                     value={form.description}
                     onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                   />
-                </div>
+                  </div>
 
-                <div className="form-group">
-                  <label className="form-label">Amount *</label>
-                  <div className="form-input-wrap">
-                    <span className="form-input-prefix">₹</span>
-                    <input aria-label="0"
+                  <div className="form-group">
+                    <label className="form-label">Amount *</label>
+                    <div className="form-input-wrap">
+                      <span className="form-input-prefix">₹</span>
+                      <input aria-label="0"
                       className="form-input form-input--prefix"
                       type="number"
                       min="0"
@@ -486,41 +431,39 @@ export default function Expenses({ embedded = false }) {
                       value={form.amount}
                       onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
                     />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Note that payment goes to the UPI details set above */}
-              {isAssociate && (
+                {isAssociate && (
                 <p className="profile-note u-mt-8">
                   Paid using the UPI ID / QR code set above. Update those any time — no need to
                   re-enter them here.
                 </p>
               )}
 
-              <div className="form-actions">
-                <button type="button" className="btn-outline" onClick={closeAdd} disabled={saving}>
-                  Cancel
-                </button>
-                <button type="button"
+                <div className="form-actions">
+                  <button type="button" className="btn-outline" onClick={closeAdd} disabled={saving}>
+                    Cancel
+                  </button>
+                  <button type="button"
                   className="btn-gold"
                   disabled={saving || !form.description.trim() || !form.amount}
                   onClick={submitExpense}
                 >
-                  {saving ? 'Submitting…' : 'Submit Expense'}
-                </button>
+                    {saving ? 'Submitting…' : 'Submit Expense'}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </ModalPortal>
-        {addDialog}
+          </ModalPortal>
+          {addDialog}
         </>
       )}
 
-      {/* Filters: submitted by, Paid / Due and period */}
-      <div className="list-toolbar">
-        {/* Submitted By dropdown (advocate only) */}
-        {!isAssociate && (
+      <div className="card txn-filters">
+        <div className="list-toolbar">
+          {!isAssociate && (
           <div className="sort-control">
             <label htmlFor="expense-associate-filter">Submitted By:</label>
             <Dropdown
@@ -538,25 +481,23 @@ export default function Expenses({ embedded = false }) {
           </div>
         )}
 
-        <div className="case-filters u-mb-0">
-          {/* Paid / Due filter buttons */}
-          {STATUS_FILTERS.map(s => (
-            <button aria-pressed={!!(statusFilter === s)}
+          <div className="case-filters u-mb-0">
+            {STATUS_FILTERS.map(s => (
+              <button aria-pressed={!!(statusFilter === s)}
               key={s}
               className={`case-filter-btn${statusFilter === s ? ' case-filter-btn--active' : ''}`}
               onClick={() => setStatusFilter(s)}
             >
-              {s}
-            </button>
+                {s}
+              </button>
           ))}
+          </div>
         </div>
-      </div>
 
-      {/* Period selector: presets, year, custom range and all time */}
-      <div className="txn-period">
-        <p className="form-label txn-period__label">Period</p>
+        <div className="txn-period">
+          <p className="form-label txn-period__label">Period</p>
 
-        <div className="txn-period__chips">
+          <div className="txn-period__chips">
             {PERIOD_PRESETS.map(p => (
               <button aria-pressed={!!(period === p.key)}
                 key={p.key}
@@ -591,16 +532,15 @@ export default function Expenses({ embedded = false }) {
             >
               All Time
             </button>
-        </div>
+          </div>
 
-        {/* From and To date inputs for the custom range */}
-        {period === 'custom' && (
+          {period === 'custom' && (
           <div className="txn-timeline-filter">
             <div className="txn-timeline-filter__field">
               <label className="form-label">From</label>
               <ClearableDateInput aria-label="From"
                 className="form-input"
-                
+
                 value={fromDate}
                 max={toDate || undefined}
                 onChange={e => setFromDate(e.target.value)}
@@ -610,7 +550,7 @@ export default function Expenses({ embedded = false }) {
               <label className="form-label">To</label>
               <ClearableDateInput aria-label="To"
                 className="form-input"
-                
+
                 value={toDate}
                 min={fromDate || undefined}
                 onChange={e => setToDate(e.target.value)}
@@ -619,12 +559,11 @@ export default function Expenses({ embedded = false }) {
           </div>
         )}
 
-        <p className="txn-period__range">Showing {describeRange(range)}</p>
+          <p className="txn-period__range">Showing {describeRange(range)}</p>
+        </div>
       </div>
 
-      {/* Expenses table */}
       <div className="card txn-table-wrap">
-        {/* Loading, error, empty state, or the table */}
         {loading ? (
           <p className="profile-note">Loading…</p>
         ) : error ? (
@@ -645,7 +584,7 @@ export default function Expenses({ embedded = false }) {
             </p>
           </div>
         ) : (
-          <table className="fee-summary__table txn-table">
+          <table className="fee-summary__table txn-table txn-table--cards">
             <thead>
               <tr>
                 {!isAssociate && <th>Submitted By</th>}
@@ -657,15 +596,13 @@ export default function Expenses({ embedded = false }) {
               </tr>
             </thead>
             <tbody>
-              {/* One row per expense */}
               {visibleRows.map(exp => (
                 <tr key={exp.id}>
-                  {!isAssociate && <td>{exp.submittedByAdvocate ? 'Office' : exp.submittedByName}</td>}
-                  <td><Linkify text={exp.description} /></td>
-                  <td>{formatDateTime(exp.createdAt)}</td>
-                  <td>{formatCurrency(exp.amount)}</td>
-                  <td>
-                    {/* Status: read-only for associates, fixed as Paid for office expenses, otherwise a button to mark paid */}
+                  {!isAssociate && <td className="txn-cell--sub">{exp.submittedByAdvocate ? 'Office' : exp.submittedByName}</td>}
+                  <td className="txn-cell--main"><Linkify text={exp.description} /></td>
+                  <td className="txn-cell--date">{formatDateTime(exp.createdAt)}</td>
+                  <td className="txn-cell--amount" data-state={exp.paid ? 'Paid' : 'Due'}>{formatCurrency(exp.amount)}</td>
+                  <td className="txn-cell--act">
                     {isAssociate ? (
                       <span className={`badge ${exp.paid ? 'badge--paid' : 'badge--due'}`}>
                         {exp.paid ? <>Paid <Icon name="check" /></> : 'Due'}
@@ -687,8 +624,7 @@ export default function Expenses({ embedded = false }) {
                       </button>
                     )}
                   </td>
-                  <td>
-                    {/* Remove button, or a lock for paid expenses */}
+                  <td className={canDelete(exp) ? 'txn-cell--act' : 'txn-cell--none'}>
                     {canDelete(exp) ? (
                       <button type="button"
                         className="btn-outline btn-outline--sm btn-outline--danger"
@@ -712,7 +648,6 @@ export default function Expenses({ embedded = false }) {
         <SeeMore remaining={rowsRemaining} onClick={showMoreRows} />
       </div>
 
-      {/* Confirmation popup for removing an expense */}
       {deleteTarget && (
         <ModalPortal>
           <div className="overlay" {...deleteOverlayHandlers}>
@@ -748,7 +683,6 @@ export default function Expenses({ embedded = false }) {
         </ModalPortal>
       )}
 
-      {/* Full-size QR code popup */}
       {qrPreview && (
         <ModalPortal>
           <div className="overlay overlay--stacked" {...qrOverlayHandlers}>

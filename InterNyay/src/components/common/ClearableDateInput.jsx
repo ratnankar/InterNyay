@@ -1,7 +1,5 @@
 import Icon from './Icon'
 
-// A date field with a small × to clear the chosen date. Drop-in for <input type="date">: the same props, and onChange
-// receives an event-like { target: { value: '' } } when the date is cleared, so existing handlers keep working
 export default function ClearableDateInput({ value, onChange, disabled, className = 'form-input', ...rest }) {
   const canClear = !!value && !disabled && !rest.readOnly
 
