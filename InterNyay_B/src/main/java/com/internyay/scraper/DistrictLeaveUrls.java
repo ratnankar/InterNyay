@@ -2,15 +2,11 @@ package com.internyay.scraper;
 
 import java.util.List;
 
-// The district court websites, one per district: the Judges on Leave page of each is scraped, and the same websites give
-// the district cause lists (DistrictSiteUrls takes each site's address from here)
 public final class DistrictLeaveUrls {
 
-    // Only static data, no need to create an object
     private DistrictLeaveUrls() {
     }
 
-    // Court complex, district name and the Judges on Leave page url (the site's address is that url without its last page)
     public record DistrictInfo(
             String court,
             String district,
@@ -18,7 +14,6 @@ public final class DistrictLeaveUrls {
     ) {
     }
 
-    // Used by the daily judge leave scraper
     public static final List<DistrictInfo> URLS = List.of(
 
             new DistrictInfo(
@@ -87,7 +82,6 @@ public final class DistrictLeaveUrls {
                     "https://rohini.dcourts.gov.in/judges-on-leave/"
             ),
 
-            // Haryana, not Delhi. Its website is read for judges on leave and for the cause list like the Delhi ones
             new DistrictInfo(
                     "Gurugram",
                     "Gurugram",

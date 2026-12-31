@@ -7,7 +7,6 @@ import lombok.Data;
 
 import java.time.LocalDate;
 
-// Used by the admin to add or edit a judge leave
 @Data
 public class JudgeLeaveRequest {
 

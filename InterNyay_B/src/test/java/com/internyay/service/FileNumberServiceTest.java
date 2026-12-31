@@ -17,7 +17,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
-// A file number typed by the advocate is kept as typed; it is refused, never swapped, when an open case holds it
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class FileNumberServiceTest {
@@ -46,7 +45,6 @@ class FileNumberServiceTest {
 
     @Test
     void typedNumberAboveTheNextOneIsAllowed() {
-        // assign() would pull 1043 back to the next number (4); a typed number is kept
         when(caseRepo.maxOpenFileSeq(USER)).thenReturn(3);
         when(caseRepo.countOpenHolders(eq(USER), eq(1043), anyLong())).thenReturn(0L);
         Case c = Case.builder().build();
@@ -75,12 +73,12 @@ class FileNumberServiceTest {
         assertThat(CaseService.plainFileSeq("  25 ")).isEqualTo(25);
         assertThat(CaseService.plainFileSeq("999999999")).isEqualTo(999_999_999);
 
-        assertThat(CaseService.plainFileSeq("007")).isNull();         // leading zeros are part of the number as typed
+        assertThat(CaseService.plainFileSeq("007")).isNull();
         assertThat(CaseService.plainFileSeq("0")).isNull();
         assertThat(CaseService.plainFileSeq("-5")).isNull();
         assertThat(CaseService.plainFileSeq("12-A")).isNull();
         assertThat(CaseService.plainFileSeq("FILE/2024/045")).isNull();
-        assertThat(CaseService.plainFileSeq("1234567890")).isNull();  // would not fit an int
+        assertThat(CaseService.plainFileSeq("1234567890")).isNull();
         assertThat(CaseService.plainFileSeq("")).isNull();
         assertThat(CaseService.plainFileSeq(null)).isNull();
     }

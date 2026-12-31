@@ -5,11 +5,9 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// District PDF details shown in the admin screen
 @Getter @Builder
 public class DistrictPdfDto {
 
-    // Name of the Quick Access section
     private String section;
     private String court;
     private String district;
@@ -17,7 +15,6 @@ public class DistrictPdfDto {
     private Long sizeBytes;
     private LocalDateTime updatedAt;
 
-    // Builds the DTO, last update falls back to the creation time
     public static DistrictPdfDto from(DistrictPdf p) {
         return DistrictPdfDto.builder()
                 .section(p.getSection().name())

@@ -3,7 +3,6 @@ package com.internyay.dto;
 import com.internyay.entity.ContactAttachment;
 import lombok.*;
 
-// Attachment details shown with a contact message (the file itself is downloaded separately)
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class ContactAttachmentDto {
 
@@ -12,7 +11,6 @@ public class ContactAttachmentDto {
     public String mimeType;
     public Long sizeBytes;
 
-    // Builds the DTO from the entity
     public static ContactAttachmentDto from(ContactAttachment a) {
         return ContactAttachmentDto.builder()
                 .id(a.getId())

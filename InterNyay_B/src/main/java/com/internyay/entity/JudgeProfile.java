@@ -6,8 +6,6 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
-// A judge: name and photo only. Where the judge sits is a listing (see Judge), a judge can hold none, one or several.
-// A removed judge is switched off (active = false), never deleted when there is history behind it
 @Entity
 @Table(name = "judge_profiles")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -20,11 +18,9 @@ public class JudgeProfile {
     @Column(nullable = false)
     private String name;
 
-    // Lower case name with the spaces collapsed, two profiles with the same key are the same judge
     @Column(name = "name_key", nullable = false)
     private String nameKey;
 
-    // Photo stored as base64 text
     @Column(columnDefinition = "LONGTEXT")
     private String photo;
 
@@ -32,8 +28,6 @@ public class JudgeProfile {
     @Column(name = "active", nullable = false, columnDefinition = "boolean default true")
     private boolean active = true;
 
-    // True only for the one special "Vacant" profile that a court holds while it has no judge.
-    // It is never shown as a judge to pick and cannot be edited or removed
     @Builder.Default
     @Column(name = "vacant", nullable = false, columnDefinition = "boolean default false")
     private boolean vacant = false;
@@ -41,7 +35,6 @@ public class JudgeProfile {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    // Name with spaces collapsed and lower case
     public static String keyOf(String name) {
         return name == null ? "" : name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }

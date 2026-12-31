@@ -111,8 +111,6 @@ public class CauseListService {
                 .filter(c -> !(onlyMissing && c.getCauseListNo() != null && hearingDate.equals(c.getListingDate())))
                 .toList();
 
-        // Delhi High Court and Supreme Court cases are read here, from the courts' published PDFs.
-        // District court cases are filled through the admin Cause List relay (CAPTCHA).
         List<Case> delhiHcCases = pending.stream().filter(this::isDelhiHighCourt).toList();
         List<Case> supremeCourtCases = pending.stream().filter(this::isSupremeCourt).toList();
 
@@ -125,10 +123,8 @@ public class CauseListService {
         return new Result(hearingDate, delhiHcCases.size() + supremeCourtCases.size(), saved);
     }
 
-    // What a single-case lookup found: whether the court has published a list for the date, and the case's item number in it
     public record CaseLookup(boolean listPublished, Integer itemNo) {}
 
-    // True when this case's cause list is read from a High Court / Supreme Court PDF (no CAPTCHA involved)
     public boolean readsFromPdf(Case c) {
         return isDelhiHighCourt(c) || isSupremeCourt(c);
     }
@@ -143,7 +139,6 @@ public class CauseListService {
                 : CauseListMatcher.isSearchable(caseNo);
     }
 
-    // Looks one case up in the court's published PDF for the date. Only reads, saving is left to the caller
     public CaseLookup lookUpCase(Case c, LocalDate hearingDate) {
         CauseListFetch fetch;
         Function<List<String>, ? extends ItemNoFinder> matcherFor;

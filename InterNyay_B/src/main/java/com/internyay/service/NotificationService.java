@@ -22,7 +22,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-// Notifications & Circulations: details in MySQL, the attached PDF in file storage
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
@@ -32,24 +31,20 @@ public class NotificationService {
     private final FileStorage storage;
     private final StorageCleaner cleaner;
 
-    // Newest first
     public List<Notification> listAll() {
         return notificationRepo.findAllByOrderByDateDescIdDesc();
     }
 
-    // Newest first for one source (court / bar association)
     public List<Notification> listBySource(String source) {
         return notificationRepo.findBySourceOrderByDateDescIdDesc(source);
     }
 
-    // Count, highest id and latest update time as a string, changes whenever any notification changes
     public String changeStamp() {
         NotificationRepository.ChangeStamp s = notificationRepo.changeStamp();
         return s.getCnt() + "-" + (s.getMaxId() == null ? 0 : s.getMaxId())
                 + "-" + (s.getMaxUpdated() == null ? "" : s.getMaxUpdated().toString());
     }
 
-    // Important notifications posted since the account was created and not yet dismissed
     public List<Notification> listPendingImportant(User account) {
         LocalDateTime since = account.getCreatedAt() != null
                 ? account.getCreatedAt()
@@ -57,13 +52,11 @@ public class NotificationService {
         return notificationRepo.findPendingImportant(account.getId(), since);
     }
 
-    // Notification by id or 404
     public Notification get(Long id) {
         return notificationRepo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Notification not found"));
     }
 
-    // Attached PDF, 404 when none. The caller closes the stream
     public InputStream getBinary(Notification n) {
         if (!n.hasPdf()) {
             throw new NoSuchElementException("This notification has no attached PDF");
@@ -71,7 +64,6 @@ public class NotificationService {
         return storage.open(n.getStorageKey());
     }
 
-    // Admin publishes a notification with an optional PDF
     public Notification push(String source, String title, String message,
                               LocalDate date, MultipartFile file, boolean important) throws IOException {
 
@@ -87,13 +79,11 @@ public class NotificationService {
         try {
             return notificationRepo.save(n);
         } catch (RuntimeException e) {
-            // The row was not saved, so the uploaded PDF would be left behind
             if (n.getStorageKey() != null) storage.delete(n.getStorageKey());
             throw e;
         }
     }
 
-    // Edit fields, replace the PDF or remove it
     public Notification update(Long id, String source, String title, String message,
                                 LocalDate date, MultipartFile file, boolean removeFile,
                                 Boolean important) throws IOException {
@@ -129,12 +119,10 @@ public class NotificationService {
             throw e;
         }
 
-        // The old PDF is removed only after the new state is saved
         if (oldKey != null) storage.delete(oldKey);
         return saved;
     }
 
-    // Deletes the notification, its PDF and everyone's dismissals
     @Transactional
     public void delete(Long id) {
         Notification n = get(id);
@@ -143,18 +131,15 @@ public class NotificationService {
         cleaner.deleteAfterCommit(Collections.singletonList(n.getStorageKey()));
     }
 
-    // Per user dismissal, doing it twice is fine
     public void dismiss(Long accountId, Long notificationId) {
         get(notificationId);
         if (dismissalRepo.existsByUserIdAndNotificationId(accountId, notificationId)) return;
         try {
             dismissalRepo.save(new NotificationDismissal(accountId, notificationId));
         } catch (DataIntegrityViolationException alreadyDismissed) {
-            // dismissed twice at the same moment: the first one counts
         }
     }
 
-    // Stores the PDF in file storage and keeps its name, type and size
     private void attachFileIfPresent(Notification n, MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) return;
 
@@ -172,7 +157,6 @@ public class NotificationService {
         n.setStorageKey(key);
     }
 
-    // Forgets the attached PDF on the record (the file itself is deleted by the caller)
     private void clearFile(Notification n) {
         n.setStorageKey(null);
         n.setFileName(null);

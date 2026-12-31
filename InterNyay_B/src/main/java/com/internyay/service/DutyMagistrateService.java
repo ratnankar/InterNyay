@@ -16,7 +16,8 @@ import java.util.NoSuchElementException;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-// Duty magistrate roster, each entry points to a judge in the Judges List
+import static com.internyay.util.Texts.blankToNull;
+
 @Service
 @RequiredArgsConstructor
 public class DutyMagistrateService {
@@ -24,18 +25,15 @@ public class DutyMagistrateService {
     private final DutyMagistrateRepository dutyMagistrateRepo;
     private final JudgeRepository judgeRepo;
 
-    // Optional court / district filters
     public List<DutyMagistrate> list(String court, String district) {
         return dutyMagistrateRepo.findByFilters(blankToNull(court), blankToNull(district));
     }
 
-    // Entry by id or 404
     public DutyMagistrate get(Long id) {
         return dutyMagistrateRepo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Duty magistrate entry not found"));
     }
 
-    // New entry
     public DutyMagistrate create(DutyMagistrateRequest req) {
         DutyMagistrate entry = new DutyMagistrate();
         entry.setCreatedAt(LocalDateTime.now());
@@ -43,7 +41,6 @@ public class DutyMagistrateService {
         return dutyMagistrateRepo.save(entry);
     }
 
-    // Edit an entry
     public DutyMagistrate update(Long id, DutyMagistrateRequest req) {
         DutyMagistrate entry = get(id);
         applyDetails(entry, req);
@@ -51,12 +48,10 @@ public class DutyMagistrateService {
         return dutyMagistrateRepo.save(entry);
     }
 
-    // Delete an entry
     public void delete(Long id) {
         dutyMagistrateRepo.delete(get(id));
     }
 
-    // Judge fields are copied from the Judges List row
     private void applyDetails(DutyMagistrate entry, DutyMagistrateRequest req) {
         Judge judge = judgeRepo.findById(req.getJudgeId())
                 .orElseThrow(() -> new NoSuchElementException("Judge not found in the Judges List"));
@@ -83,7 +78,6 @@ public class DutyMagistrateService {
         applyValidity(entry, req);
     }
 
-    // Roster validity: from date, and either an end date or "until further order"
     private void applyValidity(DutyMagistrate entry, DutyMagistrateRequest req) {
         entry.setFromDate(req.getFromDate());
         entry.setFurtherOrder(req.isFurtherOrder());
@@ -100,7 +94,6 @@ public class DutyMagistrateService {
         entry.setTillDate(req.getTillDate());
     }
 
-    // Comma separated dates, sorted and without duplicates
     private TreeSet<LocalDate> parseDates(String csv, String what) {
         TreeSet<LocalDate> dates = new TreeSet<>();
         if (csv == null || csv.isBlank()) return dates;
@@ -117,15 +110,9 @@ public class DutyMagistrateService {
         return dates;
     }
 
-    // Dates back to a comma separated string
     private String join(TreeSet<LocalDate> dates) {
         return dates.isEmpty()
                 ? null
                 : dates.stream().map(LocalDate::toString).collect(Collectors.joining(","));
-    }
-
-    // Empty becomes null
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

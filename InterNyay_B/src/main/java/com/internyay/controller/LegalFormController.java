@@ -22,13 +22,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
-// Legal Forms: blank PDFs, fillable versions and the admin field editor
+import static com.internyay.util.Texts.blankToNull;
+
 @RestController
 @RequestMapping("/api/legal-forms")
 @RequiredArgsConstructor
 public class LegalFormController {
 
-    // Folder of the PDFs in file storage
     private static final String FOLDER = "legal-forms";
 
     private final LegalFormRepository formRepo;
@@ -36,15 +36,12 @@ public class LegalFormController {
     private final StoredPdfFiles files;
     private final ObjectMapper mapper;
 
-    // All forms in their display order
     @GetMapping
     public ResponseEntity<List<LegalFormDto>> list() {
         return ResponseEntity.ok(
                 sorted(formRepo.findAll()).stream().map(LegalFormDto::from).toList());
     }
 
-    // Blank form PDF, inline. With plain=true a fillable form is sent without its editable fields;
-    // otherwise it is sent as stored, so the fill window can type into it
     @GetMapping("/{id}/download")
     public ResponseEntity<byte[]> download(@PathVariable Long id,
                                            @RequestParam(defaultValue = "false") boolean plain) throws IOException {
@@ -63,7 +60,6 @@ public class LegalFormController {
             try {
                 data = pdfForms.toPlain(data);
             } catch (RuntimeException | IOException e) {
-                // If the plain copy cannot be made, the stored PDF is sent as it is
             }
         }
 
@@ -74,7 +70,6 @@ public class LegalFormController {
                 .body(data);
     }
 
-    // Admin: upload a new form PDF
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LegalFormDto> upload(
@@ -100,8 +95,6 @@ public class LegalFormController {
                 .uploadedAt(LocalDateTime.now())
                 .build();
 
-        // A plain form is streamed straight into storage. Making it fillable needs the whole PDF in memory
-        // to rebuild it, and then the rebuilt one is what gets stored
         String key;
         if (fillable) {
             byte[] pdf = file.getBytes();
@@ -121,7 +114,6 @@ public class LegalFormController {
         }
     }
 
-    // Admin: rename, replace the file or switch fillable on/off
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LegalFormDto> update(
@@ -139,7 +131,6 @@ public class LegalFormController {
         String oldKey = form.getStorageKey();
         MultipartFile uploadedFile = null;
 
-        // A new file invalidates the old fillable setup, so it is reset
         if (file != null && !file.isEmpty()) {
             uploadedFile = file;
             form.setFileName(file.getOriginalFilename());
@@ -151,7 +142,6 @@ public class LegalFormController {
             if (fillable == null) fillable = false;
         }
 
-        // A new plain file is streamed into storage. Only a fillable rebuild needs the PDF in memory
         String newKey = null;
         if (fillable != null && fillable) {
             byte[] source = uploadedFile != null ? uploadedFile.getBytes() : null;
@@ -172,12 +162,10 @@ public class LegalFormController {
             throw e;
         }
 
-        // The old PDF is removed only after the new state is saved
         if (newKey != null) files.delete(oldKey);
         return ResponseEntity.ok(LegalFormDto.from(saved));
     }
 
-    // Fill the form with the given values and return the PDF
     @PostMapping("/{id}/fill")
     public ResponseEntity<byte[]> fill(@PathVariable Long id, @RequestBody Map<String, String> values) throws IOException {
         LegalForm form = find(id);
@@ -193,9 +181,6 @@ public class LegalFormController {
                 .body(out);
     }
 
-    // Switch a form between plain and fillable, detecting fields when turned on.
-    // Returns the rebuilt PDF to store, or null when the PDF itself did not change.
-    // 'current' is the PDF just uploaded, null means the stored one is used
     private byte[] applyFillable(LegalForm form, boolean fillable, byte[] current) throws IOException {
         if (!fillable) {
             form.setFillable(false);
@@ -217,20 +202,17 @@ public class LegalFormController {
         return r.pdf();
     }
 
-    // Page sizes of the PDF for the field editor
     @GetMapping("/{id}/pages")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<PdfFormService.PageInfo>> pages(@PathVariable Long id) throws IOException {
         return ResponseEntity.ok(pdfForms.pageInfos(files.read(find(id).getStorageKey())));
     }
 
-    // Size of the form as shown to users
     @GetMapping("/{id}/view-size")
     public ResponseEntity<PdfFormService.PageInfo> viewSize(@PathVariable Long id) throws IOException {
         return ResponseEntity.ok(pdfForms.viewSize(files.read(find(id).getStorageKey())));
     }
 
-    // Page rendered as PNG so admin can draw fields on it
     @GetMapping(value = "/{id}/pages/{n}/image", produces = MediaType.IMAGE_PNG_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<byte[]> pageImage(@PathVariable Long id, @PathVariable int n,
@@ -242,7 +224,6 @@ public class LegalFormController {
                 .body(pdfForms.renderPage(files.read(find(id).getStorageKey()), n, s));
     }
 
-    // Fields currently set up, merged with the saved labels and auto-fill sources
     @GetMapping("/{id}/field-specs")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<PdfFormService.FieldSpec>> fieldSpecs(
@@ -251,7 +232,6 @@ public class LegalFormController {
         return ResponseEntity.ok(pdfForms.suggestSpecs(files.read(form.getStorageKey()), redetect, savedConfig(form)));
     }
 
-    // Admin: write the drawn fields into the PDF and save their config
     @PutMapping(value = "/{id}/fields", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LegalFormDto> saveFields(@PathVariable Long id,
@@ -275,7 +255,6 @@ public class LegalFormController {
         return ResponseEntity.ok(LegalFormDto.from(saved));
     }
 
-    // Field config saved with the form: name, label, type, auto-fill and, for dates, the date layout
     private String fieldConfigJson(List<PdfFormService.FieldDef> fields) throws IOException {
         List<Map<String, String>> rows = new java.util.ArrayList<>();
         for (PdfFormService.FieldDef f : fields) {
@@ -290,7 +269,6 @@ public class LegalFormController {
         return mapper.writeValueAsString(rows);
     }
 
-    // Saved field config as a map keyed by field name
     private Map<String, Map<String, String>> savedConfig(LegalForm form) {
         Map<String, Map<String, String>> out = new java.util.HashMap<>();
         if (form.getFieldConfig() == null || form.getFieldConfig().isBlank()) return out;
@@ -298,16 +276,14 @@ public class LegalFormController {
             List<Map<String, String>> rows = mapper.readValue(form.getFieldConfig(),
                     new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, String>>>() {});
             for (Map<String, String> r : rows) if (r.get("name") != null) out.put(r.get("name"), r);
-        } catch (Exception ignored) { /* unreadable field config: no per-field settings */ }
+        } catch (Exception ignored) { }
         return out;
     }
 
-    // Form by id or 404
     private LegalForm find(Long id) {
         return formRepo.findById(id).orElseThrow(() -> new NoSuchElementException("Legal form not found"));
     }
 
-    // Copy the size and field config of a rebuilt PDF onto the form (the PDF itself is stored by the caller)
     private void applyResult(LegalForm form, PdfFormService.Result r) throws IOException {
         form.setSizeBytes(r.pdf().length);
         form.setFillable(true);
@@ -315,7 +291,6 @@ public class LegalFormController {
         form.setFieldConfig(fieldConfigJson(r.fields()));
     }
 
-    // Admin: new display order, forms not in the list are kept after in their old order
     @PutMapping(value = "/reorder", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<LegalFormDto>> reorder(@RequestBody List<Long> ids) {
@@ -338,7 +313,6 @@ public class LegalFormController {
         return ResponseEntity.ok(sorted(formRepo.findAll()).stream().map(LegalFormDto::from).toList());
     }
 
-    // Order by sortOrder, ties by id
     private static List<LegalForm> sorted(List<LegalForm> in) {
         List<LegalForm> out = new java.util.ArrayList<>(in);
         out.sort(java.util.Comparator
@@ -347,7 +321,6 @@ public class LegalFormController {
         return out;
     }
 
-    // Next free position for a new form
     private int nextSortOrder() {
         return formRepo.findAll().stream()
                 .map(LegalForm::getSortOrder)
@@ -355,12 +328,6 @@ public class LegalFormController {
                 .max(Integer::compare).orElse(-1) + 1;
     }
 
-    // Empty strings become null
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
-    }
-
-    // Admin: delete a form
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

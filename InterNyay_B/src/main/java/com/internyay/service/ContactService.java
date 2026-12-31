@@ -31,7 +31,9 @@ import java.util.NoSuchElementException;
 import java.util.Locale;
 import java.util.Set;
 
-// Contact Us messages and admin replies
+import static com.internyay.util.Texts.blankToNull;
+import static com.internyay.util.Texts.trimToEmpty;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -40,7 +42,6 @@ public class ContactService {
     private static final Set<String> STATUSES = Set.of(
             ContactMessage.NEW, ContactMessage.READ, ContactMessage.RESOLVED);
 
-    // Contact Us topics come from the admin-managed option list (CONTACT_CATEGORY)
     private final OptionService options;
     private final ContactMessageRepository repo;
     private final ContactReplyRepository replyRepo;
@@ -50,8 +51,6 @@ public class ContactService {
     private final FileStorage storage;
     private final StorageCleaner cleaner;
 
-    // Photos, videos and PDFs a user may attach: allowed file types with the content type they are served as.
-    // Only these types are accepted, so nothing that could run in a browser (HTML, SVG, scripts) is ever stored
     private static final Map<String, String> ATTACHMENT_TYPES = Map.ofEntries(
             Map.entry("jpg",  "image/jpeg"),
             Map.entry("jpeg", "image/jpeg"),
@@ -66,22 +65,19 @@ public class ContactService {
     public static final int MAX_ATTACHMENTS = 5;
     public static final long MAX_ATTACHMENT_BYTES = 10L * 1024 * 1024;
 
-    // A stored attachment opened for download
     public record AttachmentFile(String fileName, String mimeType, long sizeBytes, InputStream data) {}
 
     @Value("${internyay.contact.max-per-hour:5}")
     private int maxPerHour;
 
-    // Message from a logged in user, the category must be one of the allowed ones
     public ContactMessageDto submit(User account, ContactRequest req) {
         return submit(account, req, List.of());
     }
 
-    // Same, with photos, videos or PDFs attached. The message and its files are saved together or not at all
     @Transactional
     public ContactMessageDto submit(User account, ContactRequest req, List<MultipartFile> files) {
 
-        String category = clean(req.category);
+        String category = trimToEmpty(req.category);
         if (!options.isOffered("CONTACT_CATEGORY", category)) {
             throw new IllegalArgumentException("Choose a valid category");
         }
@@ -92,7 +88,6 @@ public class ContactService {
                     "You've sent several messages in the last hour. Please wait a while before sending another.");
         }
 
-        // Check every file before anything is saved
         List<MultipartFile> uploads = files == null ? List.of()
                 : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
         validateAttachments(uploads);
@@ -100,11 +95,11 @@ public class ContactService {
         ContactMessage saved = repo.save(ContactMessage.builder()
                 .accountId(account.getId())
                 .role(account.getRole())
-                .name(clean(account.getName()))
-                .email(clean(account.getEmail()).toLowerCase())
+                .name(trimToEmpty(account.getName()))
+                .email(trimToEmpty(account.getEmail()).toLowerCase())
                 .phone(blankToNull(account.getPhone()))
                 .category(category)
-                .subject(clean(req.subject).isEmpty() ? category : clean(req.subject).replaceAll("[\\r\\n]+", " "))
+                .subject(trimToEmpty(req.subject).isEmpty() ? category : trimToEmpty(req.subject).replaceAll("[\\r\\n]+", " "))
                 .message(req.message.trim())
                 .build());
 
@@ -112,15 +107,14 @@ public class ContactService {
         return ContactMessageDto.from(saved, List.of(), stored);
     }
 
-    // Landing page message, limited per email per hour to stop spam
     public void submitPublic(ContactPublicRequest req) {
-        String email = clean(req.email).toLowerCase();
+        String email = trimToEmpty(req.email).toLowerCase();
         long recent = repo.countByAccountIdIsNullAndEmailAndCreatedAtAfter(email, LocalDateTime.now().minusHours(1));
         if (recent >= maxPerHour) {
             throw new IllegalArgumentException("You've sent several messages recently. Please wait a while before sending another.");
         }
 
-        String name = clean(req.name).replaceAll("[\\r\\n]+", " ");
+        String name = trimToEmpty(req.name).replaceAll("[\\r\\n]+", " ");
         repo.save(ContactMessage.builder()
                 .role(ContactMessage.VISITOR)
                 .name(name.isEmpty() ? "Website visitor" : name)
@@ -131,17 +125,14 @@ public class ContactService {
                 .build());
     }
 
-    // User's own messages with replies
     public List<ContactMessageDto> mine(Long accountId) {
         return withReplies(repo.findByAccountIdOrderByCreatedAtDesc(accountId), true);
     }
 
-    // Replies the user hasn't opened
     public long unreadReplies(Long accountId) {
         return repo.countByAccountIdAndUserUnreadTrue(accountId);
     }
 
-    // Clears the unread flag, only on the user's own messages
     public void markSeen(Long accountId, Long id) {
         ContactMessage m = repo.findById(id).orElseThrow(() -> new NoSuchElementException("Message not found"));
         if (!m.getAccountId().equals(accountId)) throw new NoSuchElementException("Message not found");
@@ -151,7 +142,6 @@ public class ContactService {
         }
     }
 
-    // Admin: all messages or one status
     public List<ContactMessageDto> list(String status) {
         List<ContactMessage> rows = (status == null || status.isBlank() || "ALL".equalsIgnoreCase(status))
                 ? repo.findAllByOrderByCreatedAtDesc()
@@ -159,7 +149,6 @@ public class ContactService {
         return withReplies(rows, false);
     }
 
-    // Admin: NEW, READ or RESOLVED
     @Transactional
     public ContactMessageDto setStatus(Long id, String status) {
         String s = status == null ? "" : status.trim().toUpperCase();
@@ -172,10 +161,9 @@ public class ContactService {
         return one(repo.save(m));
     }
 
-    // Admin reply, sent by email, shown in the account, or both depending on the channel
     @Transactional
     public ContactMessageDto reply(Long id, String adminName, String body, String channelRaw) {
-        String text = clean(body);
+        String text = trimToEmpty(body);
         if (text.isEmpty()) throw new IllegalArgumentException("Write a reply");
 
         ContactMessage m = repo.findById(id).orElseThrow(() -> new NoSuchElementException("Message not found"));
@@ -196,7 +184,7 @@ public class ContactService {
             } catch (Exception e) {
                 if (!toAccount) {
                     throw new IllegalStateException(
-                            "The reply was not sent — email failed. " + clean(e.getMessage()));
+                            "The reply was not sent — email failed. " + trimToEmpty(e.getMessage()));
                 }
                 log.warn("Reply to contact message {} saved to the account but not emailed: {}",
                         m.getId(), e.getMessage());
@@ -205,7 +193,7 @@ public class ContactService {
 
         replyRepo.save(ContactReply.builder()
                 .messageId(m.getId())
-                .adminName(clean(adminName).isEmpty() ? "InterNyay Support" : clean(adminName))
+                .adminName(trimToEmpty(adminName).isEmpty() ? "InterNyay Support" : trimToEmpty(adminName))
                 .body(text)
                 .channel(channel)
                 .emailed(emailed)
@@ -218,18 +206,15 @@ public class ContactService {
         return one(m);
     }
 
-    // Deletes the message with all its replies and attached files
     @Transactional
     public void delete(Long id) {
         if (!repo.existsById(id)) throw new NoSuchElementException("Message not found");
         List<String> keys = attachmentRepo.findByMessageId(id).stream().map(ContactAttachment::getStorageKey).toList();
         replyRepo.deleteByMessageId(id);
         repo.deleteById(id);
-        // The files go only after the database change has committed
         cleaner.deleteAfterCommit(keys);
     }
 
-    // Opens an attachment. A user can open only the files of their own messages; the admin passes null to open any
     public AttachmentFile openAttachment(Long attachmentId, Long accountId) {
         ContactAttachment a = attachmentRepo.findById(attachmentId)
                 .orElseThrow(() -> new NoSuchElementException("File not found"));
@@ -243,7 +228,6 @@ public class ContactService {
         return new AttachmentFile(a.getFileName(), a.getMimeType(), a.getSizeBytes(), storage.open(a.getStorageKey()));
     }
 
-    // At most 5 files of 10 MB each, photos, videos or PDFs only
     private static void validateAttachments(List<MultipartFile> files) {
         if (files.size() > MAX_ATTACHMENTS) {
             throw new IllegalArgumentException("You can attach up to " + MAX_ATTACHMENTS + " files");
@@ -260,7 +244,6 @@ public class ContactService {
         }
     }
 
-    // Writes the files to file storage and saves one row for each. A file written before a rollback is removed again
     private List<ContactAttachment> storeAttachments(Long messageId, List<MultipartFile> files) {
         List<ContactAttachment> saved = new ArrayList<>();
         for (MultipartFile f : files) {
@@ -283,14 +266,12 @@ public class ContactService {
         return saved;
     }
 
-    // Lower case file extension without the dot, empty when there is none
     private static String extension(String fileName) {
         if (fileName == null) return "";
         int dot = fileName.lastIndexOf('.');
         return dot < 0 ? "" : fileName.substring(dot + 1).trim().toLowerCase(Locale.ROOT);
     }
 
-    // File name without any folder part, at most 255 characters
     private static String shortName(String fileName) {
         String n = fileName == null ? "" : fileName.replace('\\', '/');
         n = n.substring(n.lastIndexOf('/') + 1).replaceAll("[\\r\\n]+", " ").trim();
@@ -298,12 +279,10 @@ public class ContactService {
         return n.length() > 255 ? n.substring(n.length() - 255) : n;
     }
 
-    // Single message with its replies
     private ContactMessageDto one(ContactMessage m) {
         return withReplies(List.of(m), false).get(0);
     }
 
-    // Loads all replies in one query and attaches them
     private List<ContactMessageDto> withReplies(List<ContactMessage> messages, boolean forUser) {
         if (messages.isEmpty()) return List.of();
 
@@ -314,7 +293,6 @@ public class ContactService {
             byMessage.computeIfAbsent(r.getMessageId(), k -> new ArrayList<>()).add(r);
         }
 
-        // Attached files, also in one query
         Map<Long, List<ContactAttachment>> filesByMessage = new HashMap<>();
         for (ContactAttachment a : attachmentRepo.findByMessageIdInOrderByIdAsc(
                 messages.stream().map(ContactMessage::getId).toList())) {
@@ -328,7 +306,6 @@ public class ContactService {
                 .toList();
     }
 
-    // EMAIL, ACCOUNT or BOTH, default BOTH
     private static String parseChannel(String raw) {
         if (raw == null || raw.isBlank()) return ContactReply.BOTH;
         String c = raw.trim().toUpperCase();
@@ -336,15 +313,5 @@ public class ContactService {
             throw new IllegalArgumentException("Send the reply by EMAIL, to the ACCOUNT, or BOTH");
         }
         return c;
-    }
-
-    // Trim, null becomes empty
-    private static String clean(String v) {
-        return v == null ? "" : v.trim();
-    }
-
-    // Empty becomes null
-    private static String blankToNull(String v) {
-        return (v == null || v.isBlank()) ? null : v.trim();
     }
 }

@@ -8,7 +8,6 @@ import lombok.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// A misc. application as the frontend sees it, with the case it is filed in and its documents
 @Data
 @Builder
 @NoArgsConstructor
@@ -21,7 +20,6 @@ public class MiscApplicationDto {
 
     public Long id;
 
-    // The case, read from the case so a changed case title shows here too
     public Long caseId;
     public String caseTitle;
     public String caseNo;
@@ -34,7 +32,6 @@ public class MiscApplicationDto {
     public Long clientId;
     public String clientName;
 
-    // True when the case was created together with the application (its details can be edited from the application)
     public boolean caseCreatedHere;
     public String cnrNo;
     public boolean portalSynced;
@@ -45,30 +42,24 @@ public class MiscApplicationDto {
     public String listingDate;
     public String applicationType;
 
-    // Dates as yyyy-MM-dd
     public String filingDate;
     public String hearingDate;
 
-    // Pending or Disposed Off, and the day it was disposed off
     public String status;
     public String disposedOn;
 
-    // Allowed, Disallowed or Withdrawn once disposed off
     public String disposalOutcome;
 
     public String createdAt;
 
-    // The application file, its order (only once disposed off) and the other documents
     public DocumentDto applicationDocument;
     public DocumentDto orderDocument;
     @Builder.Default
     public List<DocumentDto> additionalDocuments = new ArrayList<>();
 
-    // The dates the application was listed for, newest first
     @Builder.Default
     public List<MiscHearingDto> hearings = new ArrayList<>();
 
-    // Needs the application's case and client to be loaded already (the repository queries do that)
     public static MiscApplicationDto from(MiscApplication a, List<DocumentDto> docs) {
         return from(a, docs, List.of());
     }

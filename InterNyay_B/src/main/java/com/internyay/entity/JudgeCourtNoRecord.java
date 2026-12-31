@@ -26,20 +26,16 @@ public class JudgeCourtNoRecord {
 
     private LocalDate tillDate;
 
-    // Building the court was in during this period, if it has one
     private String building;
 
     private String floor;
 
-    // Court complex and district this court number belonged to during the period
     private String court;
 
     private String district;
 
-    // Judge who sat in this court during the period. Empty = the listing's current judge
     private String judgeName;
 
-    // Judge profile who sat in this court during the period, so a corrected name shows everywhere
     @Column(name = "profile_id")
     private Long profileId;
 }

@@ -27,8 +27,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-// Days on which no hearing can be scheduled: days the advocate blocked and days that already hold as many
-// hearings as the advocate's daily limit allows
 @Service
 @RequiredArgsConstructor
 public class HearingDayService {
@@ -36,10 +34,8 @@ public class HearingDayService {
     private static final DateTimeFormatter PRETTY =
             DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
-    // Highest daily limit that can be set
     public static final int MAX_DAILY_LIMIT = 200;
 
-    // Longest reason that can be given for a no-hearing date
     public static final int MAX_REASON_LENGTH = 255;
 
     private final NoHearingDateRepository repo;
@@ -49,13 +45,10 @@ public class HearingDayService {
     private final UserRepository userRepo;
     private final MiscApplicationHearingRepository miscHearingRepo;
 
-    // Throws when a hearing date falls on a day that is already full
     public void assertAllowed(LocalDate date, Long userId) {
         assertAllowed(date, userId, null);
     }
 
-    // Same check for a case that is being given the date: that case does not count towards the day's limit,
-    // so saving a case on the date it already has never fails
     public void assertAllowed(LocalDate date, Long userId, Long caseId) {
         if (date == null) return;
 
@@ -67,34 +60,28 @@ public class HearingDayService {
         }
     }
 
-    // Limit that applies to a date: the one set for that date, else the usual limit, null when there is none
     public Integer limitFor(LocalDate date, Long userId) {
         return limitRepo.findByUserIdAndLimitDate(userId, date)
                 .map(HearingDayLimit::getMaxHearings)
                 .orElseGet(() -> userRepo.findById(userId).map(u -> u.getDailyHearingLimit()).orElse(null));
     }
 
-    // Different cases with a hearing on the date (next hearing date, hearing history or a misc. application listed that day; withdrawn ones are ignored),
-    // the same count the calendar shows. A given case is left out
     public int countOn(LocalDate date, Long userId, Long excludeCaseId) {
         Set<Long> caseIds = new HashSet<>();
 
         for (Case c : caseRepo.findByUser_IdAndNextHearing(userId, date)) caseIds.add(c.getId());
         for (Hearing h : hearingRepo.findWithCaseByUserAndDate(userId, date)) {
             if (CaseStatuses.WITHDRAWN_OUTCOME.equalsIgnoreCase(h.getOutcome() == null ? "" : h.getOutcome().trim())) continue;
-            // An entry kept only for a misc. application's date (older versions) is not a hearing of the case
             if (MiscHearings.isMiscOnly(h)) continue;
             caseIds.add(h.getLegalCase().getId());
         }
 
-        // A case whose misc. application is listed that day is in court that day too
         caseIds.addAll(miscHearingRepo.caseIdsOnDate(userId, date));
 
         if (excludeCaseId != null) caseIds.remove(excludeCaseId);
         return caseIds.size();
     }
 
-    // The usual limit and the limits of particular dates
     @Transactional(readOnly = true)
     public HearingLimitsDto limits(Long userId) {
         Map<LocalDate, Integer> overrides = new LinkedHashMap<>();
@@ -105,7 +92,6 @@ public class HearingDayService {
         return new HearingLimitsDto(usual, overrides);
     }
 
-    // Change the usual limit, null removes it. 0 is not allowed here: it would close every day
     @Transactional
     public void setDefaultLimit(Integer limit, Long userId) {
         if (limit != null && limit == 0) {
@@ -119,8 +105,6 @@ public class HearingDayService {
         });
     }
 
-    // Set the limit of one date. 0 makes it a no-hearing date, a number from 1 up is a limit (and lifts a no-hearing mark),
-    // null removes the limit so the usual one applies. Hearings already listed are not moved
     @Transactional
     public void setDateLimit(LocalDate date, Integer limit, Long userId) {
         if (date == null) throw new IllegalArgumentException("Date is required");
@@ -142,14 +126,12 @@ public class HearingDayService {
         limitRepo.save(row);
     }
 
-    // Remove the limit of one date: the usual limit applies again and a no-hearing mark (limit 0) is lifted
     @Transactional
     public void resetDateLimit(LocalDate date, Long userId) {
         limitRepo.deleteByUserIdAndLimitDate(userId, date);
         repo.deleteByUserIdAndBlockedDate(userId, date);
     }
 
-    // A limit is a whole number from 0 (a no-hearing date) up to the highest allowed
     private void validateLimit(Integer limit) {
         if (limit == null) return;
         if (limit < 0 || limit > MAX_DAILY_LIMIT) {
@@ -158,32 +140,27 @@ public class HearingDayService {
         }
     }
 
-    // Dates the advocate has blocked
     public List<LocalDate> list(Long userId) {
         return repo.findByUserIdOrderByBlockedDateAsc(userId).stream()
                 .map(NoHearingDate::getBlockedDate)
                 .toList();
     }
 
-    // Dates the advocate has blocked, with the reason given for each
     public List<NoHearingDateDto> listWithReasons(Long userId) {
         return repo.findByUserIdOrderByBlockedDateAsc(userId).stream()
                 .map(n -> new NoHearingDateDto(n.getBlockedDate(), n.getReason()))
                 .toList();
     }
 
-    // Block a date
     @Transactional
     public LocalDate mark(LocalDate date, Long userId) {
         return mark(date, null, userId);
     }
 
-    // Block a date with an optional reason; marking a date that is already blocked just updates its reason
     @Transactional
     public LocalDate mark(LocalDate date, String reason, Long userId) {
         if (date == null) throw new IllegalArgumentException("Date is required");
         String cleaned = cleanReason(reason);
-        // A no-hearing date is a date with a limit of 0, so a limit set earlier for it is dropped
         limitRepo.deleteByUserIdAndLimitDate(userId, date);
         if (!repo.existsByUserIdAndBlockedDate(userId, date)) {
             repo.save(new NoHearingDate(userId, date, cleaned));
@@ -196,7 +173,6 @@ public class HearingDayService {
         return date;
     }
 
-    // Trims the reason; blank means none
     private String cleanReason(String reason) {
         if (reason == null) return null;
         String r = reason.trim();
@@ -207,7 +183,6 @@ public class HearingDayService {
         return r;
     }
 
-    // Unblock a date
     @Transactional
     public void unmark(LocalDate date, Long userId) {
         repo.deleteByUserIdAndBlockedDate(userId, date);

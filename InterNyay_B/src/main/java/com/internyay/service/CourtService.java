@@ -15,7 +15,8 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
-// The court table is the only source of courts, districts, buildings and court numbers
+import static com.internyay.util.Texts.trimToEmpty;
+
 @Service
 @RequiredArgsConstructor
 public class CourtService {
@@ -28,7 +29,6 @@ public class CourtService {
         return repo.findAllByOrderByIdAsc().stream().map(CourtDto::from).toList();
     }
 
-    // Districts under a court, empty when the court is unknown or has none
     public List<String> districtsOf(String court) {
         if (court == null) return List.of();
         String wanted = court.trim();
@@ -37,7 +37,6 @@ public class CourtService {
                 .map(Court::getDistrict).toList()).stream().toList();
     }
 
-    // Court a district belongs to
     public Optional<String> courtOf(String district) {
         if (district == null || district.isBlank()) return Optional.empty();
         String wanted = district.trim();
@@ -46,7 +45,6 @@ public class CourtService {
                 .map(Court::getCourt).findFirst();
     }
 
-    // High courts are the courts flagged as such in the table
     public Optional<String> highCourt(String court) {
         if (court == null || court.isBlank()) return Optional.empty();
         String wanted = court.trim();
@@ -55,7 +53,6 @@ public class CourtService {
                 .map(Court::getCourt).findFirst();
     }
 
-    // Court in its stored spelling, throws when it is not in the table
     public String requireCourt(String court) {
         if (court == null || court.isBlank()) throw new IllegalArgumentException("Court is required");
         String wanted = court.trim();
@@ -64,7 +61,6 @@ public class CourtService {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown court \"" + wanted + "\""));
     }
 
-    // District in its stored spelling, throws when it is not in the table
     public String requireDistrict(String district) {
         if (district == null || district.isBlank()) throw new IllegalArgumentException("District is required");
         String wanted = district.trim();
@@ -73,7 +69,6 @@ public class CourtService {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown district \"" + wanted + "\""));
     }
 
-    // District must exist and belong to the given court
     public String requireDistrictOf(String court, String district) {
         String canonical = requireDistrict(district);
         if (!districtsOf(court).contains(canonical)) {
@@ -82,8 +77,6 @@ public class CourtService {
         return canonical;
     }
 
-    // The row a case is filed at: the court's own row for a high court (it has no district), otherwise the
-    // district row under the court. Names are matched ignoring case. Throws when the court or district is not in the table
     public Court placeOf(String court, String district) {
         if (court == null || court.isBlank()) throw new IllegalArgumentException("Court is required");
         String wantedCourt = court.trim();
@@ -92,7 +85,6 @@ public class CourtService {
         List<Court> ofCourt = all.stream().filter(r -> r.getCourt().equalsIgnoreCase(wantedCourt)).toList();
         if (ofCourt.isEmpty()) throw new IllegalArgumentException("Unknown court \"" + wantedCourt + "\"");
 
-        // The plain court row (no district, building or court no.) is the one a high court case links to
         if (ofCourt.stream().anyMatch(Court::isHighCourt)) {
             return ofCourt.stream()
                     .filter(r -> r.getDistrict().isEmpty() && r.getBuilding().isEmpty() && r.getFloor().isEmpty() && r.getCourtNo().isEmpty())
@@ -111,23 +103,19 @@ public class CourtService {
                     : "Unknown district \"" + wantedDistrict + "\"");
         }
 
-        // The district's own row (no building or court no.) is the one a district court case links to
         return ofDistrict.stream()
                 .filter(r -> r.getBuilding().isEmpty() && r.getFloor().isEmpty() && r.getCourtNo().isEmpty())
                 .findFirst().orElse(ofDistrict.get(0));
     }
 
-    // The row a judge listing links to. Like placeOf, but a listing may be made without a district: then it links to the
-    // plain court row (no district, building or court no.), which is created when the court only had district rows.
-    // Cases keep using placeOf, so a case still always needs a district
     public Court listingBaseOf(String court, String district) {
-        String d = clean(district);
+        String d = trimToEmpty(district);
         if (!d.isEmpty()) return placeOf(court, d);
-        if (clean(court).isEmpty()) throw new IllegalArgumentException("Court is required");
+        if (trimToEmpty(court).isEmpty()) throw new IllegalArgumentException("Court is required");
 
         List<Court> ofCourt = repo.findAllByOrderByIdAsc().stream()
-                .filter(r -> r.getCourt().equalsIgnoreCase(clean(court))).toList();
-        if (ofCourt.isEmpty()) throw new IllegalArgumentException("Unknown court \"" + clean(court) + "\"");
+                .filter(r -> r.getCourt().equalsIgnoreCase(trimToEmpty(court))).toList();
+        if (ofCourt.isEmpty()) throw new IllegalArgumentException("Unknown court \"" + trimToEmpty(court) + "\"");
         if (ofCourt.stream().anyMatch(Court::isHighCourt)) return placeOf(court, "");
 
         return ofCourt.stream()
@@ -137,10 +125,8 @@ public class CourtService {
                         .district("").building("").floor("").courtNo("").highCourt(false).build()));
     }
 
-    // Court no. for a case: must be listed in the table for the case's court and district (any building).
-    // Returns it in the stored spelling, or null when blank
     public String requireCourtNo(Court place, String courtNo) {
-        String n = clean(courtNo);
+        String n = trimToEmpty(courtNo);
         if (n.isEmpty()) return null;
         return repo.findAllByOrderByIdAsc().stream()
                 .filter(r -> r.getCourt().equals(place.getCourt()) && r.getDistrict().equals(place.getDistrict())
@@ -151,11 +137,8 @@ public class CourtService {
                         + " in the court table"));
     }
 
-    // The court table row for a case's court no., narrowed by the building and floor when they are given.
-    // With no building the court no. must be unique in the court and district, else the building has to be chosen.
-    // Returns null for a blank court no.
     public Court requireRoom(Court place, String courtNo, String building, String floor) {
-        String n = clean(courtNo), b = clean(building), f = clean(floor);
+        String n = trimToEmpty(courtNo), b = trimToEmpty(building), f = trimToEmpty(floor);
         if (n.isEmpty()) return null;
         List<Court> hits = repo.findAllByOrderByIdAsc().stream()
                 .filter(r -> r.getCourt().equals(place.getCourt()) && r.getDistrict().equals(place.getDistrict())
@@ -164,7 +147,7 @@ public class CourtService {
                         && (f.isEmpty() || r.getFloor().equalsIgnoreCase(f)))
                 .toList();
         if (hits.isEmpty()) {
-            requireCourtNo(place, courtNo); // throws the usual "not listed" message
+            requireCourtNo(place, courtNo);
             throw new IllegalArgumentException("Court no. \"" + n + "\" is not listed in building \"" + b + "\""
                     + (f.isEmpty() ? "" : ", floor " + f) + " in the court table");
         }
@@ -174,11 +157,9 @@ public class CourtService {
         return hits.get(0);
     }
 
-    // The row for a court, district, building and court no. that all exist in the table, in their stored spelling.
-    // A blank building or court no. is skipped. Nothing is created here: new places are added under Admin > Courts
     public Court requirePlace(String court, String district, String building, String floor, String courtNo) {
         Court base = listingBaseOf(court, district);
-        String b = clean(building), f = clean(floor), n = clean(courtNo);
+        String b = trimToEmpty(building), f = trimToEmpty(floor), n = trimToEmpty(courtNo);
         if (b.isEmpty() && f.isEmpty() && n.isEmpty()) return base;
 
         List<Court> rows = repo.findAllByOrderByIdAsc().stream()
@@ -209,16 +190,14 @@ public class CourtService {
     }
 
     private void insert(String court, String district, String building, String floor, String courtNo, boolean highCourt) {
-        String c = clean(court);
+        String c = trimToEmpty(court);
         if (c.isEmpty()) return;
-        String d = clean(district), b = clean(building), f = clean(floor), n = clean(courtNo);
+        String d = trimToEmpty(district), b = trimToEmpty(building), f = trimToEmpty(floor), n = trimToEmpty(courtNo);
         if (!repo.existsByCourtAndDistrictAndBuildingAndFloorAndCourtNo(c, d, b, f, n)) {
             repo.save(Court.builder().court(c).district(d).building(b).floor(f).courtNo(n).highCourt(highCourt).build());
         }
     }
 
-    // Admin marks a court room as a Mahila court (orders are not declared there) or clears the mark.
-    // Only a row with a court no. can be marked, because the mark belongs to one court room
     @Transactional
     public List<CourtDto> setMahilaCourt(Long id, boolean mahilaCourt) {
         Court row = repo.findById(id).orElseThrow(() -> new NoSuchElementException("Court entry not found"));
@@ -230,12 +209,9 @@ public class CourtService {
         return list();
     }
 
-    // Admin marks a whole court as a Juvenile Justice Board (its cases have no CNR, nothing is fetched from eCourts for
-    // them) or clears the mark. Every row of the court is set, and a court counts as a board when any of its rows is
-    // marked, so rows added to it later need no mark of their own
     @Transactional
     public List<CourtDto> setJuvenileJusticeBoard(String court, boolean juvenileJusticeBoard) {
-        String wanted = clean(court);
+        String wanted = trimToEmpty(court);
         List<Court> rows = repo.findAllByOrderByIdAsc().stream()
                 .filter(r -> r.getCourt().equalsIgnoreCase(wanted)).toList();
         if (rows.isEmpty()) throw new NoSuchElementException("Court not found");
@@ -247,7 +223,6 @@ public class CourtService {
         return list();
     }
 
-    // True when the case's court is marked as a Juvenile Justice Board
     public boolean isJuvenileJusticeBoard(Court place) {
         return place != null && repo.findByJuvenileJusticeBoardTrue().stream()
                 .anyMatch(r -> r.getCourt().equalsIgnoreCase(place.getCourt()));
@@ -257,19 +232,16 @@ public class CourtService {
         return isJuvenileJusticeBoard(c.getCourtPlace());
     }
 
-    // Same check for many cases: the marked courts are read once by the caller (a job going through a day's cases)
     public java.util.function.Predicate<com.internyay.entity.Case> juvenileBoardCases() {
         java.util.Set<String> boards = repo.findByJuvenileJusticeBoardTrue().stream()
                 .map(r -> r.getCourt().toLowerCase()).collect(java.util.stream.Collectors.toSet());
         return c -> c.getCourtPlace() != null && boards.contains(c.getCourtPlace().getCourt().toLowerCase());
     }
 
-    // Admin adds at any level: a court, a district under a court, a building or a court no. A building and a court no. can be
-    // added without a district (they then wait in the court's "no district" list until a district is chosen)
     @Transactional
     public List<CourtDto> add(CourtRequest req) {
-        String court = clean(req.getCourt()), district = clean(req.getDistrict());
-        String building = clean(req.getBuilding()), floor = clean(req.getFloor()), courtNo = clean(req.getCourtNo());
+        String court = trimToEmpty(req.getCourt()), district = trimToEmpty(req.getDistrict());
+        String building = trimToEmpty(req.getBuilding()), floor = trimToEmpty(req.getFloor()), courtNo = trimToEmpty(req.getCourtNo());
         if (court.isEmpty()) throw new IllegalArgumentException("Court is required");
 
         List<Court> rows = repo.findAllByOrderByIdAsc().stream()
@@ -281,18 +253,15 @@ public class CourtService {
         if (isHigh && !district.isEmpty()) {
             throw new IllegalArgumentException(stored + " is a high court and cannot have districts");
         }
-        // Keep the stored spelling of a court or district that already exists
         String storedDistrict = rows.stream().map(Court::getDistrict)
                 .filter(d -> !d.isEmpty() && d.equalsIgnoreCase(district)).findFirst().orElse(district);
 
-        // Keep the stored spelling of a building that already exists under this district
         String storedBuilding = rows.stream().filter(r -> r.getDistrict().equals(storedDistrict)).map(Court::getBuilding)
                 .filter(b -> !b.isEmpty() && b.equalsIgnoreCase(building)).findFirst().orElse(building);
         String storedFloor = rows.stream().filter(r -> r.getDistrict().equals(storedDistrict) && r.getBuilding().equalsIgnoreCase(building))
                 .map(Court::getFloor).filter(x -> !x.isEmpty() && x.equalsIgnoreCase(floor)).findFirst().orElse(floor);
         String where = storedDistrict.isEmpty() ? stored + " (no district)" : storedDistrict + " / " + stored;
 
-        // Say so when the building or court no. is already there, instead of reporting a silent success
         if (!building.isEmpty() && floor.isEmpty() && courtNo.isEmpty()
                 && rows.stream().anyMatch(r -> r.getDistrict().equals(storedDistrict) && r.getBuilding().equalsIgnoreCase(building))) {
             throw new IllegalArgumentException("Building " + storedBuilding + " is already listed for " + where);
@@ -322,8 +291,6 @@ public class CourtService {
         return list();
     }
 
-    // scope: row = just this row, district = the district with all its buildings and court numbers,
-    // court = the whole court with all its districts. Refused while a case or a judge still uses it (court history never blocks it).
     @Transactional
     public List<CourtDto> delete(Long id, String scope) {
         Court target = repo.findById(id).orElseThrow(() -> new NoSuchElementException("Court entry not found"));
@@ -348,13 +315,9 @@ public class CourtService {
         return list();
     }
 
-    // Names what still points at the court / district / court no., null when nothing does.
-    // Only live judge listings count: a removed listing (active = false) is kept for history only and never blocks removal
-    // rowIds are the rows that would be deleted: a case is linked to its row, so any case linked to one of them blocks it
     private String usedBy(Court t, String mode, List<Long> rowIds) {
         List<String> used = new java.util.ArrayList<>();
 
-        // Deleted cases stay in the table and can be restored, so they keep the link too and are counted separately
         long activeCases = caseRepo.countActiveAtCourts(rowIds);
         long deletedCases = caseRepo.countDeletedAtCourts(rowIds);
         if (activeCases > 0) used.add(activeCases + " cases");
@@ -363,14 +326,9 @@ public class CourtService {
         boolean roomOnly = mode.equals("row") && !t.getCourtNo().isEmpty();
 
         if (roomOnly) {
-            // The same court no. can exist in another building or on another floor of the same district, so a judge
-            // only counts when they sit in exactly this room: court, district, building, floor and court no. all match
-            // (a judge's blank building / floor is stored as NULL, the court table keeps it as an empty string)
             count(used, "judges", "SELECT COUNT(*) FROM judges WHERE active = TRUE AND court = ?1 AND COALESCE(district, '') = ?2"
                             + " AND COALESCE(building, '') = ?3 AND COALESCE(floor, '') = ?4 AND court_room_no = ?5",
                     t.getCourt(), t.getDistrict(), t.getBuilding(), t.getFloor(), t.getCourtNo());
-            // Court history does not block removal: each history period stores its own court, district, building
-            // and court no. as text (no link to this table), so it stays exactly as it was after the row is gone
             return used.isEmpty() ? null : String.join(", ", used);
         }
         if (mode.equals("row") && t.getCourtNo().isEmpty() && (!t.getBuilding().isEmpty() || !t.getFloor().isEmpty())) {
@@ -396,6 +354,4 @@ public class CourtService {
         long n = ((Number) q.getSingleResult()).longValue();
         if (n > 0) used.add(n + " " + label);
     }
-
-    private static String clean(String s) { return s == null ? "" : s.trim(); }
 }

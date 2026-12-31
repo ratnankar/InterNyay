@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-// Person details shared by the opposite parties of a case and by the non-client parties on our side
 @MappedSuperclass
 @Getter @Setter
 public abstract class CaseParty {

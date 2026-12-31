@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// One log row as sent to the admin page
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class LoginLogDto {
 
@@ -21,7 +20,6 @@ public class LoginLogDto {
     public String userAgent;
     public LocalDateTime createdAt;
 
-    // Builds the DTO from the entity
     public static LoginLogDto from(LoginLog l) {
         return LoginLogDto.builder()
                 .id(l.getId())

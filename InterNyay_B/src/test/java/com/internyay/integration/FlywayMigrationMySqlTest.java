@@ -15,9 +15,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// The database schema through Flyway on a real, empty MySQL, with the settings of application.properties as they are
-// (ddl-auto=validate, nothing overridden). Hibernate checks every entity against the tables the migrations built, so if this
-// class starts at all, the migrations match the entities. Skipped automatically when Docker is not running.
 @Testcontainers(disabledWithoutDocker = true)
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -33,10 +30,8 @@ class FlywayMigrationMySqlTest {
     @Test
     void everyMigrationRanOnTheEmptyDatabaseAndNothingIsPending() {
         Long applied = jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1", Long.class);
-        // One history row per migration file (V1 to V11 today, more as files are added)
         assertThat(applied).isEqualTo((long) flyway.info().all().length).isGreaterThanOrEqualTo(11);
         assertThat(flyway.info().pending()).isEmpty();
-        // Starting again must change nothing and must not complain about a changed file
         flyway.validate();
     }
 
@@ -60,7 +55,6 @@ class FlywayMigrationMySqlTest {
 
     @Test
     void theNamedForeignKeysAreInTheSchema() {
-        // The 22 named keys of V1, plus fk_cases_court, fk_hearing_limit_user and the four of the misc. application tables (V21, V24)
         Long found = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
                 WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY'

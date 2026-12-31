@@ -3,7 +3,6 @@ package com.internyay.dto;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
-// Contact form on the landing page, for visitors who are not logged in
 @Data
 public class ContactPublicRequest {
 

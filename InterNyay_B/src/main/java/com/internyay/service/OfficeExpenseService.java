@@ -16,7 +16,8 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
-// Office expenses and associate payment requests
+import static com.internyay.util.Texts.emptyToNull;
+
 @Service
 @RequiredArgsConstructor
 public class OfficeExpenseService {
@@ -25,7 +26,6 @@ public class OfficeExpenseService {
     private final UserRepository userRepo;
     private final QrCodeService qrCodeService;
 
-    // Associates only see what they submitted, advocates see everything
     @Transactional(readOnly = true)
     public List<OfficeExpenseDto> list(Long userId, Long accountId, boolean isAssociate) {
         List<OfficeExpense> rows = isAssociate
@@ -36,13 +36,12 @@ public class OfficeExpenseService {
                 .collect(Collectors.toList());
     }
 
-    // Expense with optional UPI id / QR image to pay the submitter
     @Transactional
     public OfficeExpenseDto create(OfficeExpenseRequest req, Long userId, Long accountId) {
         User submitter = userRepo.findById(accountId).orElseThrow();
 
-        String upiId   = blank(req.getUpiId());
-        String qrImage = blank(req.getQrImage());
+        String upiId   = emptyToNull(req.getUpiId());
+        String qrImage = emptyToNull(req.getQrImage());
 
         boolean selfSubmitted = submitter.isAdvocate();
 
@@ -60,7 +59,6 @@ public class OfficeExpenseService {
         return OfficeExpenseDto.from(saved, qrCodeService.resolve(saved.getQrCodeId()));
     }
 
-    // Mark paid or unpaid, advocate entries are settled automatically so they can't be toggled
     @Transactional
     public OfficeExpenseDto setPaid(Long id, boolean paid, Long userId) {
         OfficeExpense e = findOwned(id, userId);
@@ -73,7 +71,6 @@ public class OfficeExpenseService {
         return OfficeExpenseDto.from(saved, qrCodeService.resolve(saved.getQrCodeId()));
     }
 
-    // Associates can only delete their own entries
     @Transactional
     public void delete(Long id, Long userId, Long accountId, boolean isAssociate) {
         OfficeExpense e = findOwned(id, userId);
@@ -86,7 +83,6 @@ public class OfficeExpenseService {
         expenseRepo.delete(e);
     }
 
-    // Expense by id, must belong to this advocate
     private OfficeExpense findOwned(Long id, Long userId) {
         OfficeExpense e = expenseRepo.findWithPeopleById(id)
                 .orElseThrow(() -> new NoSuchElementException("Office expense not found"));
@@ -95,6 +91,4 @@ public class OfficeExpenseService {
         }
         return e;
     }
-
-    private String blank(String s) { return (s == null || s.isBlank()) ? null : s; }
 }

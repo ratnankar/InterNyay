@@ -3,7 +3,6 @@ package com.internyay.dto;
 import com.internyay.entity.Client;
 import lombok.*;
 
-// Short client info used inside other DTOs
 @Data
 @Builder
 @NoArgsConstructor
@@ -14,7 +13,6 @@ public class ClientRefDto {
     public String name;
     public String email;
 
-    // Builds the DTO from the entity
     public static ClientRefDto from(Client c) {
         return ClientRefDto.builder()
                 .id(c.getId())

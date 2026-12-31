@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDate;
 
-// Judge leave record for the admin screen, includes hidden ones and the status
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class AdminJudgeLeaveDto {
 
@@ -19,20 +18,16 @@ public class AdminJudgeLeaveDto {
 
     private String source;
 
-    // True when the admin has hidden it from users
     private boolean hidden;
 
-    // PAST, CURRENT or UPCOMING
     private String status;
 
-    // Works out the status of a leave compared to today
     public static String statusOf(JudgeOnLeave j, LocalDate today) {
         if (j.getLeaveTo().isBefore(today))   return "PAST";
         if (j.getLeaveFrom().isAfter(today))  return "UPCOMING";
         return "CURRENT";
     }
 
-    // Builds the DTO from the entity
     public static AdminJudgeLeaveDto from(JudgeOnLeave j, LocalDate today) {
         return AdminJudgeLeaveDto.builder()
                 .id(j.getId())

@@ -15,15 +15,12 @@ public class CourtNoRecordRequest {
     @NotNull(message = "From date is required")
     private LocalDate fromDate;
 
-    // Required for a past period; the current period has no till date
     private LocalDate tillDate;
 
-    // Optional building of the court during this period
     private String building;
 
     private String floor;
 
-    // Court and district of this period; the judge's own court and district are used when left out
     private String court;
 
     private String district;

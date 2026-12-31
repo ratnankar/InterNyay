@@ -2,7 +2,6 @@ package com.internyay.dto;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
-// Sets a new password using the OTP sent by email
 @Data
 public class ResetPasswordRequest {
     @Email(message = "Enter a valid email address") @NotBlank public String email;

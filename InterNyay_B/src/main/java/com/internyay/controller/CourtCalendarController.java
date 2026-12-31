@@ -17,7 +17,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-// Yearly court calendar PDF (Quick Access)
 @RestController
 @RequestMapping("/api/court-calendar")
 @RequiredArgsConstructor
@@ -25,14 +24,12 @@ public class CourtCalendarController {
 
     private final CourtCalendarService calendarService;
 
-    // Years that have a calendar uploaded
     @GetMapping
     public ResponseEntity<List<CourtCalendarDto>> list() {
         return ResponseEntity.ok(
                 calendarService.listAll().stream().map(CourtCalendarDto::from).toList());
     }
 
-    // Stream the PDF inline so it can be shown in an iframe
     @GetMapping("/{year}")
     public ResponseEntity<InputStreamResource> get(@PathVariable Integer year) {
 
@@ -46,7 +43,6 @@ public class CourtCalendarController {
                 .body(new InputStreamResource(calendarService.openPdf(calendar)));
     }
 
-    // Admin: upload or replace the calendar for a year
     @PostMapping(value = "/{year}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CourtCalendarDto> upload(
@@ -56,7 +52,6 @@ public class CourtCalendarController {
         return ResponseEntity.ok(CourtCalendarDto.from(calendarService.uploadCalendar(year, file)));
     }
 
-    // Admin: remove the calendar for a year
     @DeleteMapping("/{year}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Integer year) {

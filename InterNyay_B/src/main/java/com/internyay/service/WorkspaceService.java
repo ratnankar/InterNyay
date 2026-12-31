@@ -9,10 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import static com.internyay.util.Texts.isBlank;
 
-// Workspaces of the InterNyay Scan app. Every call is scoped to one account, so someone else's workspace is never
-// reachable. When the same thing is saved from two phones, the newest edit (updatedAt) wins
 @Service
 @RequiredArgsConstructor
 public class WorkspaceService {
@@ -23,7 +21,6 @@ public class WorkspaceService {
     private final WorkspaceRepository workspaces;
     private final WorkspaceEntryRepository entries;
 
-    // Everything changed after "since" (epoch milliseconds, 0 for everything)
     @Transactional(readOnly = true)
     public WorkspaceSyncDto changedSince(Long accountId, long since) {
         long from = Math.max(0, since);
@@ -34,7 +31,6 @@ public class WorkspaceService {
                         .stream().map(WorkspaceEntryDto::of).toList());
     }
 
-    // Create or update a workspace. An older edit than the stored one is ignored and the stored one is returned
     @Transactional
     public WorkspaceDto save(Long accountId, String clientId, WorkspaceRequest req) {
         String id = checkId(clientId);
@@ -55,7 +51,6 @@ public class WorkspaceService {
         return WorkspaceDto.of(workspaces.save(w));
     }
 
-    // Delete a workspace and everything on it. "at" is when the app deleted it; ignored if it was edited after that
     @Transactional
     public WorkspaceDto delete(Long accountId, String clientId, long at) {
         String id = checkId(clientId);
@@ -76,13 +71,12 @@ public class WorkspaceService {
         return WorkspaceDto.of(workspaces.save(w));
     }
 
-    // Create or update one canvas entry; same rules as a workspace
     @Transactional
     public WorkspaceEntryDto saveEntry(Long accountId, String clientId, WorkspaceEntryRequest req) {
         String id = checkId(clientId);
         String ws = checkId(req.workspaceId());
         boolean link = WorkspaceEntry.LINK.equals(req.kind());
-        if (link && (blank(req.fromId()) || blank(req.toId()))) {
+        if (link && (isBlank(req.fromId()) || isBlank(req.toId()))) {
             throw new IllegalArgumentException("A link needs two ends");
         }
         WorkspaceEntry e = entries.findByAccountIdAndClientId(accountId, id).orElse(null);
@@ -118,7 +112,6 @@ public class WorkspaceService {
         return WorkspaceEntryDto.of(entries.save(e));
     }
 
-    // Delete one entry. Links that ended on it are removed by the app, which owns the layout
     @Transactional
     public WorkspaceEntryDto deleteEntry(Long accountId, String clientId, String workspaceId, long at) {
         String id = checkId(clientId);
@@ -144,12 +137,8 @@ public class WorkspaceService {
         e.setDeletedAt(at);
     }
 
-    private static boolean blank(String s) {
-        return s == null || s.isBlank();
-    }
-
     private static String checkId(String clientId) {
-        if (blank(clientId) || clientId.length() > 64) {
+        if (isBlank(clientId) || clientId.length() > 64) {
             throw new IllegalArgumentException("Invalid workspace id");
         }
         return clientId;

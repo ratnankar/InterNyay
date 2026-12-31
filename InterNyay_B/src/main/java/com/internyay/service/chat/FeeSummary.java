@@ -11,10 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-// Works out billed, received and due for a case whatever its fee type
 final class FeeSummary {
 
-    // One fee line: label, date, amount and how much has been paid
     record Line(String label, LocalDate date, BigDecimal amount, BigDecimal received, boolean paid) {
 
         BigDecimal collected() {
@@ -34,29 +32,24 @@ final class FeeSummary {
         this.legalCase = legalCase;
     }
 
-    // Builds the summary for a case
     static FeeSummary of(Case c) {
         FeeSummary summary = new FeeSummary(c);
         summary.build();
         return summary;
     }
 
-    // Everything billed
     BigDecimal total() {
         return lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // Everything collected
     BigDecimal paid() {
         return lines.stream().map(Line::collected).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // Billed minus collected
     BigDecimal due() {
         return total().subtract(paid());
     }
 
-    // Result for the chat tool, optionally with every line
     Map<String, Object> toMap(boolean withLines) {
         Rec rec = Rec.of()
                 .put("feeType", label(legalCase.getFeeType()))
@@ -77,7 +70,6 @@ final class FeeSummary {
         return rec.map();
     }
 
-    // Lines depend on the fee type: date wise, stage wise or one time
     private void build() {
         Case c = legalCase;
         String type = c.getFeeType();
@@ -85,7 +77,6 @@ final class FeeSummary {
         if (FeeMapper.DATEWISE.equalsIgnoreCase(type)) {
             initial(c.getInitialAmount(), c.getInitialAmountDate(), c.isInitialPaid(), "Initial Amount");
             hearingFees(c.getDateWiseAmount());
-
         } else if (FeeMapper.STAGEWISE.equalsIgnoreCase(type)) {
             if (c.getStageFees() != null) {
                 for (StageFee f : c.getStageFees()) {
@@ -95,7 +86,6 @@ final class FeeSummary {
                     lines.add(new Line(name.isEmpty() ? "Stage" : "Stage — " + name, null, amount, null, f.isPaid()));
                 }
             }
-
         } else {
             initial(c.getInitialAmount(), c.getInitialAmountDate(), c.isInitialPaid(), "Initial Amount");
             initial(c.getTotalFeeAmount(), c.getTotalFeeAmountDate(), c.isTotalFeePaid(), "One-Time Fee");
@@ -103,13 +93,11 @@ final class FeeSummary {
         }
     }
 
-    // Adds the initial/one-time line when it has an amount
     private void initial(BigDecimal amount, LocalDate date, boolean paid, String label) {
         if (amount == null || amount.signum() == 0) return;
         lines.add(new Line(label, date, amount, null, paid));
     }
 
-    // Per hearing fee lines
     private void hearingFees(BigDecimal reference) {
         if (legalCase.getHearingFees() == null) return;
 
@@ -126,7 +114,6 @@ final class FeeSummary {
         }
     }
 
-    // Readable fee type name
     private static String label(String feeType) {
         if (feeType == null) return "One-Time";
         return switch (feeType.toUpperCase()) {
@@ -136,7 +123,6 @@ final class FeeSummary {
         };
     }
 
-    // Null becomes zero
     private static BigDecimal nz(BigDecimal v) {
         return v == null ? BigDecimal.ZERO : v;
     }

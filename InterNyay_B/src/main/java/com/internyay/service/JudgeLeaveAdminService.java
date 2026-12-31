@@ -13,7 +13,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-// Admin view and manual edits of the judges on leave data
+import static com.internyay.util.Texts.blankToNull;
+
 @Service
 @RequiredArgsConstructor
 public class JudgeLeaveAdminService {
@@ -21,7 +22,6 @@ public class JudgeLeaveAdminService {
     private final JudgeOnLeaveRepository repo;
     private final CourtService courtService;
 
-    // Filter by court, district, status and a search word, defaults to active entries
     @Transactional(readOnly = true)
     public List<AdminJudgeLeaveDto> list(String court, String district, String status, String q, int limit) {
 
@@ -39,7 +39,6 @@ public class JudgeLeaveAdminService {
                 .toList();
     }
 
-    // ALL, CURRENT, UPCOMING or past by the entry's computed status
     private static boolean matchesStatus(String actual, String wanted) {
         return switch (wanted) {
             case "ALL"      -> true;
@@ -50,14 +49,12 @@ public class JudgeLeaveAdminService {
         };
     }
 
-    // Manual entry, the end date can't be before the start
     @Transactional
     public AdminJudgeLeaveDto create(JudgeLeaveRequest req) {
 
         checkDates(req);
 
         String name = req.getName().trim();
-        // Court and district must be in the court table; they are stored in the table's spelling
         Court place = courtService.placeOf(req.getCourt(), req.getDistrict());
         String court = place.getCourt();
         String district = place.getDistrict();
@@ -81,7 +78,6 @@ public class JudgeLeaveAdminService {
         return dto(repo.save(j));
     }
 
-    // Only manual entries can be edited
     @Transactional
     public AdminJudgeLeaveDto update(Long id, JudgeLeaveRequest req) {
 
@@ -118,7 +114,6 @@ public class JudgeLeaveAdminService {
         return dto(repo.save(j));
     }
 
-    // Only manual entries can be deleted, scraped ones can be hidden instead
     @Transactional
     public void delete(Long id) {
 
@@ -133,7 +128,6 @@ public class JudgeLeaveAdminService {
         repo.delete(j);
     }
 
-    // Hide an entry from advocates without losing it
     @Transactional
     public AdminJudgeLeaveDto setHidden(Long id, boolean hidden) {
 
@@ -144,30 +138,21 @@ public class JudgeLeaveAdminService {
         return dto(repo.save(j));
     }
 
-    // Entry by id or 404
     private JudgeOnLeave find(Long id) {
         return repo.findById(id).orElseThrow(() -> new NoSuchElementException("Leave entry not found"));
     }
 
-    // Convert with today's date to get the status
     private static AdminJudgeLeaveDto dto(JudgeOnLeave j) {
         return AdminJudgeLeaveDto.from(j, LocalDate.now());
     }
 
-    // End date must not be before the start date
     private static void checkDates(JudgeLeaveRequest req) {
         if (req.getLeaveTo().isBefore(req.getLeaveFrom())) {
             throw new IllegalArgumentException("The leave end date cannot be before the start date");
         }
     }
 
-    // Case insensitive contains
     private static boolean contains(String haystack, String needleLower) {
         return haystack != null && haystack.toLowerCase().contains(needleLower);
-    }
-
-    // Empty becomes null
-    private static String blankToNull(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
     }
 }

@@ -17,19 +17,15 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Manual cause list refresh of one case, for the button on the dashboard's hearing card. The scheduled runs and the admin
-// relay keep working on whole dates, this looks up only the one case's court room (or the High Court / Supreme Court PDF)
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class CaseCauseListRefreshService {
 
-    // Pressing the button again within this time answers with the last result and does not ask the court's site again
     private static final Duration COOLDOWN = Duration.ofSeconds(30);
 
     public enum Status { UPDATED, UNCHANGED, NOT_LISTED, NOT_PUBLISHED, TRY_AGAIN, UNSUPPORTED, FAILED }
 
-    // causeListNo is the case's number for the date after the refresh (null when it has none)
     public record Result(Long caseId, LocalDate date, Status status, Integer causeListNo, String message) {}
 
     private record Recent(long at, Result result) {}
@@ -42,8 +38,6 @@ public class CaseCauseListRefreshService {
 
     private final Map<String, Recent> recent = new ConcurrentHashMap<>();
 
-    // Answers with a Result, or with a ManualCaptchaDesk.Challenge when the CAPTCHA has to be typed (the typed CAPTCHA
-    // finishes this same lookup)
     public Object refresh(Long caseId, Long userId, LocalDate date) {
         Case c = caseRepo.findById(caseId).orElseThrow(() -> new NoSuchElementException("Case not found"));
 
@@ -57,7 +51,6 @@ public class CaseCauseListRefreshService {
 
         Object answer = lookUp(c, date, userId);
 
-        // A failed attempt can be repeated at once, only an answer from the court is held back for a moment
         if (answer instanceof Result result && result.status() != Status.TRY_AGAIN && result.status() != Status.FAILED) {
             remember(key, result);
         }
@@ -105,7 +98,6 @@ public class CaseCauseListRefreshService {
 
                 found = lookup.itemNo();
                 save(c, date, found);
-
             } else {
                 CaseRefresh r = districtLists.refreshOne(c, date);
 
@@ -125,14 +117,12 @@ public class CaseCauseListRefreshService {
             Status status = found.equals(before) ? Status.UNCHANGED : Status.UPDATED;
             return result(c, date, status, found, status == Status.UNCHANGED
                     ? "Cause list number is already up to date" : "Cause list number updated");
-
         } catch (RuntimeException e) {
             log.warn("Cause list refresh for case {} on {} failed: {}", c.getId(), date, e.getMessage());
             return result(c, date, Status.FAILED, before, "Could not read the cause list right now, try again in a while");
         }
     }
 
-    // Same rule as the cases page: the case row holds the number of its next hearing date, a heard hearing keeps its own
     private void save(Case c, LocalDate date, Integer itemNo) {
         if (date.equals(c.getNextHearing())) caseRepo.saveCauseListNo(itemNo, date, List.of(c.getId()));
         hearingRepo.saveCauseListNo(itemNo, date, List.of(c.getId()));
@@ -142,7 +132,6 @@ public class CaseCauseListRefreshService {
         return date.equals(c.getListingDate()) ? c.getCauseListNo() : null;
     }
 
-    // A district court answer as the page sees it (a FOUND answer is only compared with the number the case already had)
     private Result fromDistrict(Case c, LocalDate date, Integer before, CaseRefresh r) {
         switch (r.outcome()) {
             case NEEDS_CAPTCHA:

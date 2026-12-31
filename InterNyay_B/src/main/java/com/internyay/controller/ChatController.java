@@ -159,7 +159,6 @@ public class ChatController {
         try {
             executor.execute(work);
         } catch (RuntimeException e) {
-            // Could not start the work (server shutting down): give the slot back so it is not lost for good
             slots.release();
             listener.send("error", Map.of("message", "The assistant is unavailable right now. Please try again in a moment."));
             emitter.complete();

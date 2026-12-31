@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EcourtsCaseNatureTest {
 
-    // A BNSS complaint case: the act is spelt out, no FIR
     @Test
     void bnssComplaintCaseIsCriminal() {
         assertEquals("Criminal", EcourtsCaseService.natureOf(

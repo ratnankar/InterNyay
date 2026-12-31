@@ -3,7 +3,6 @@ package com.internyay.dto;
 import com.internyay.entity.Judge;
 import lombok.*;
 
-// Short judge info used inside other DTOs
 @Getter @Builder
 public class JudgeRefDto {
 
@@ -15,7 +14,6 @@ public class JudgeRefDto {
     private String courtRoomNo;
     private String virtualCourtLink;
 
-    // Returns null when the judge was deleted
     public static JudgeRefDto from(Judge j) {
         if (j == null) return null;
         return JudgeRefDto.builder()

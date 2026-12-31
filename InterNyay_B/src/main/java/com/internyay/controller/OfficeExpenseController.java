@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-// Office expenses and associate payments
 @RestController
 @RequestMapping("/api/office-expenses")
 @RequiredArgsConstructor
@@ -21,21 +20,18 @@ public class OfficeExpenseController {
     private final OfficeExpenseService expenseService;
     private final AuthHelper auth;
 
-    // All expenses of the advocate
     @GetMapping
     public ResponseEntity<List<OfficeExpenseDto>> list() {
         return ResponseEntity.ok(
                 expenseService.list(auth.currentUserId(), auth.currentAccountId(), auth.isAssociate()));
     }
 
-    // Add an expense
     @PostMapping
     public ResponseEntity<OfficeExpenseDto> create(@Valid @RequestBody OfficeExpenseRequest req) {
         return ResponseEntity.ok(
                 expenseService.create(req, auth.currentUserId(), auth.currentAccountId()));
     }
 
-    // Mark an expense paid or unpaid
     @PutMapping("/{id}/paid")
     public ResponseEntity<OfficeExpenseDto> setPaid(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
         if (auth.isAssociate()) {
@@ -45,7 +41,6 @@ public class OfficeExpenseController {
         return ResponseEntity.ok(expenseService.setPaid(id, paid, auth.currentUserId()));
     }
 
-    // Delete an expense
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         expenseService.delete(id, auth.currentUserId(), auth.currentAccountId(), auth.isAssociate());

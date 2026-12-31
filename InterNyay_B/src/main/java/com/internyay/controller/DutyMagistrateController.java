@@ -13,7 +13,6 @@ import jakarta.validation.Valid;
 
 import java.util.List;
 
-// Duty magistrate roster (Quick Access), managed by admin
 @RestController
 @RequestMapping("/api/quick-access/duty-magistrate")
 @RequiredArgsConstructor
@@ -21,7 +20,6 @@ public class DutyMagistrateController {
 
     private final DutyMagistrateService dutyMagistrateService;
 
-    // Everyone can read the roster
     @GetMapping
     public ResponseEntity<List<DutyMagistrateDto>> list(
             @RequestParam(required = false) String court,
@@ -31,14 +29,12 @@ public class DutyMagistrateController {
                 dutyMagistrateService.list(court, district).stream().map(DutyMagistrateDto::from).toList());
     }
 
-    // Admin: add a roster entry
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DutyMagistrateDto> create(@Valid @ModelAttribute DutyMagistrateRequest req) {
         return ResponseEntity.ok(DutyMagistrateDto.from(dutyMagistrateService.create(req)));
     }
 
-    // Admin: edit a roster entry
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DutyMagistrateDto> update(@PathVariable Long id,
@@ -46,7 +42,6 @@ public class DutyMagistrateController {
         return ResponseEntity.ok(DutyMagistrateDto.from(dutyMagistrateService.update(id, req)));
     }
 
-    // Admin: delete a roster entry
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

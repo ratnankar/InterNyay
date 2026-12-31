@@ -6,7 +6,6 @@ import lombok.*;
 
 import java.time.LocalDate;
 
-// Hearing details sent to the frontend
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class HearingDto {
 
@@ -17,13 +16,10 @@ public class HearingDto {
     public String notes;
     public String outcome;
 
-    // Order document linked to the hearing
     public String orderDocId;
     public String orderDocName;
     public Integer orderSeq;
 
-    // Order file name (order-N.pdf) that the eCourts portal lists for this hearing date, null when it lists none.
-    // Filled in when the case is added, refreshed or auto updated; the PDF itself is only downloaded by "Get order".
     public String orderNumber;
 
     public boolean orderOnEcourts;
@@ -32,18 +28,14 @@ public class HearingDto {
 
     public String judgeName;
 
-    // Serial number on that day's cause list, when it was read
     public Integer causeListNo;
 
-    // True when orders are not declared for this hearing's court or case type, so none can be fetched from eCourts
     public boolean ordersNotDeclared;
     public String ordersNotDeclaredReason;
 
-    // Case info copied in so lists need no extra call
     public String caseTitle;
     public String caseNo;
 
-    // Builds the DTO from the entity
     public static HearingDto from(Hearing h) {
         return HearingDto.builder()
                 .id(h.getId())
@@ -54,7 +46,6 @@ public class HearingDto {
                 .orderDocId(h.getOrderDocId())
                 .orderDocName(h.getOrderDocName())
                 .orderSeq(h.getOrderSeq())
-                // Scraped eCourts filename for this date; null when the scraper has not found one
                 .orderNumber(h.getEcourtsOrderFile())
                 .orderOnEcourts(h.getOrderDocId() == null
                         && h.getEcourtsOrderFile() != null && !h.getEcourtsOrderFile().isBlank())

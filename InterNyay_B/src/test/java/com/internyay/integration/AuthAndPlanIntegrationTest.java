@@ -30,8 +30,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Login, JWT, the plan check and the rate limit through the whole stack on a real MySQL.
-// Skipped automatically when Docker is not running.
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=create-drop",
@@ -62,7 +60,7 @@ class AuthAndPlanIntegrationTest {
     @BeforeEach
     void data() {
         if (plans.findByCode("FREE").isEmpty()) {
-            plans.save(plan("FREE", "documents"));        // no fee calculator
+            plans.save(plan("FREE", "documents"));
             plans.save(plan("PRO", "court_fee_calculator"));
         }
     }
@@ -143,7 +141,6 @@ class AuthAndPlanIntegrationTest {
 
     @Test
     void tooManyLoginsFromOneIpAreStoppedWith429() throws Exception {
-        // Every attempt uses another email so only the per-IP limit can stop it, not the per-email lock
         for (int i = 0; i < 6; i++) {
             mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                             .content(loginBody("nobody" + i + "@example.com", "x"))
@@ -158,7 +155,6 @@ class AuthAndPlanIntegrationTest {
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(jsonPath("$.message").exists());
 
-        // Another IP is not affected
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("nobody8@example.com", "x"))
                         .with(r -> { r.setRemoteAddr("10.9.9.10"); return r; }))

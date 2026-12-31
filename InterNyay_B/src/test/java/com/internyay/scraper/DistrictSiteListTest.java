@@ -8,7 +8,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// The tables a district court website answers with (southdelhi.dcourts.gov.in, Cause List / Daily Board), cut down to a few rows
 class DistrictSiteListTest {
 
     private static final String RESULT = """

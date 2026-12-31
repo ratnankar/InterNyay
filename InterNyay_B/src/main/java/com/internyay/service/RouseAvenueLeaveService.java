@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-// Rouse Avenue leaves can't be scraped, they are derived from the leaves of the district judges in the Judges List
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -32,22 +31,18 @@ public class RouseAvenueLeaveService {
     private final JudgeOnLeaveRepository leaveRepo;
     private final JudgeRepository judgeRepo;
 
-    // True for the Rouse Avenue court name
     public static boolean isRouseAvenue(String court) {
         return court != null && ROUSE_AVENUE.equalsIgnoreCase(court.trim());
     }
 
-    // On leave on a given date
     public List<JudgeOnLeave> onLeaveOn(LocalDate date) {
         return derive((court, district) -> leaveRepo.findOnLeaveOn(court, district, date));
     }
 
-    // On leave today
     public List<JudgeOnLeave> onLeaveToday(LocalDate today) {
         return derive((court, district) -> leaveRepo.findOnLeaveToday(court, district, today));
     }
 
-    // Starting after today
     public List<JudgeOnLeave> upcoming(LocalDate today) {
         return derive((court, district) -> leaveRepo.findUpcomingLeave(court, district, today));
     }
@@ -56,7 +51,6 @@ public class RouseAvenueLeaveService {
         return derive((court, district) -> leaveRepo.findPastLeave(court, district, today));
     }
 
-    // Runs the given leave query for each Rouse Avenue judge's district
     private List<JudgeOnLeave> derive(BiFunction<String, String, List<JudgeOnLeave>> source) {
 
         List<Judge> rouseJudges = judgeRepo.findByFilters(ROUSE_AVENUE, null);

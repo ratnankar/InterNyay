@@ -16,20 +16,14 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-// Reads a case from the eCourts Services portal (case status by CNR). start reads the portal's CAPTCHA with the CAPTCHA
-// service and answers DONE with the case details when that works; when the service is off, down or cannot read the image
-// it answers CAPTCHA and the advocate types it: answer (case details, or a new CAPTCHA when the answer was wrong).
-//
-// An order PDF is downloaded only when the advocate opens it (order): the lookup's session serves it while it is open.
-// When the case is saved, CaseService claims the lookup (the token the form carries) and only the hearing and order
-// history is kept. A lookup nobody saves is dropped after the session time is over
+import static com.internyay.util.Texts.pngDataUrl;
+
 @Slf4j
 @Service
 public class CnrLookupService {
@@ -38,12 +32,9 @@ public class CnrLookupService {
     public static final String DONE = "DONE";
     public static final String EXPIRED = "EXPIRED";
 
-    // status: CAPTCHA (type the image), DONE (detail is filled) or EXPIRED (start again)
     public record Step(String status, String sessionId, String captchaImage, String message,
                        EcourtsCaseService.CaseDetail detail, View view) {}
 
-    // What the eCourts Search page shows beyond the Add Case fields. existingCaseId is set when the advocate already has
-    // a case with this CNR (existingMisc: it is listed under Misc. Applications)
     public record View(List<PortalCaseParser.HistoryRow> history, List<OrderView> orders,
                        Long existingCaseId, boolean existingMisc) {}
 
@@ -51,7 +42,6 @@ public class CnrLookupService {
 
     public record OrderFile(String fileName, byte[] pdf) {}
 
-    // A lookup that was saved with a case: the history of the case and the orders still on their way
     public record Claim(EcourtsCaseService.Snapshot snapshot, Pending lookup) {}
 
     public static final class Pending {
@@ -70,7 +60,6 @@ public class CnrLookupService {
         }
     }
 
-    // How many lookups one advocate can keep open at once (the oldest is dropped)
     private static final int MAX_OPEN_PER_USER = 3;
     private static final Duration PORTAL_IDLE = Duration.ofMinutes(3);
 
@@ -104,10 +93,6 @@ public class CnrLookupService {
         this.displayPdfPath = displayPdfPath;
     }
 
-    // ---- the advocate's calls -----------------------------------------------------------------------------------
-
-    // Opens a portal session for the CNR. DONE when the CAPTCHA was read automatically, CAPTCHA (its image) otherwise
-    // viewOnly: a search from the eCourts Search page, where a CNR the advocate already has may be looked at again
     public Step start(Long userId, String rawCnr, boolean viewOnly) {
 
         String cnr = EcourtsCaseService.normalizeCnr(rawCnr);
@@ -118,10 +103,6 @@ public class CnrLookupService {
         Pending held;
         byte[] image;
         try {
-            // The first ajax request settles the portal session; the CAPTCHA is fetched after it, so it belongs to the
-            // session the answer is sent on (otherwise the first CAPTCHA of every lookup was refused).
-            // A session whose warm-up gives no districts is one the portal later refuses every CAPTCHA on, so a new
-            // session is opened instead (up to 5 tries)
             PortalSession session = null;
             for (int attempt = 1; attempt <= 5 && session == null; attempt++) {
                 PortalSession candidate = openSession();
@@ -148,7 +129,6 @@ public class CnrLookupService {
         return solveAutomatically(id, held, image);
     }
 
-    // Sends the typed CAPTCHA. A wrong one gives a new image; the right one gives the case
     public Step answer(Long userId, String sessionId, String captcha) {
 
         Pending held = live(userId, sessionId);
@@ -162,8 +142,6 @@ public class CnrLookupService {
         return conclude(sessionId, held, result);
     }
 
-    // The portal answers its home page (no app token) for a page address it does not know, so the addresses are tried in
-    // turn (cnr.portal.page, comma separated) and the first one that gives a session is used
     private PortalSession openSession() throws IOException {
         IOException last = null;
         for (String candidate : pages) {
@@ -206,7 +184,6 @@ public class CnrLookupService {
         }
     }
 
-    // A new CAPTCHA image for the same session
     public Step refresh(Long userId, String sessionId) {
         Pending held = live(userId, sessionId);
         if (held == null) return expired();
@@ -217,10 +194,6 @@ public class CnrLookupService {
         }
     }
 
-    // ---- saving the case ----------------------------------------------------------------------------------------
-
-    // The lookup behind a form that is being saved: its history (orders are not downloaded, only the Get order button does that). Null when the token is
-    // not (or no longer) valid for this CNR; the case is then saved with what the form holds
     public Claim claim(Long userId, String token, String cnr) {
         if (token == null || token.isBlank()) return null;
 
@@ -233,9 +206,6 @@ public class CnrLookupService {
         return new Claim(EcourtsCaseService.snapshotOf(held.parsed), held);
     }
 
-    // ---- background work ----------------------------------------------------------------------------------------
-
-    // Lookups nobody saved are dropped after the session time
     @Scheduled(fixedDelay = 300_000L, initialDelay = 300_000L)
     void purge() {
         Instant limit = Instant.now().minus(ttl);
@@ -247,8 +217,6 @@ public class CnrLookupService {
             });
         }
     }
-
-    // ---- helpers ------------------------------------------------------------------------------------------------
 
     private Step solveAutomatically(String id, Pending held, byte[] image) {
         if (!solver.available()) return captchaStep(id, image);
@@ -285,7 +253,6 @@ public class CnrLookupService {
             forget(id);
             if (CaseSearchService.sessionGone(String.valueOf(result.message()).toLowerCase(java.util.Locale.ROOT)))
                 return expired();
-            // The portal's own "could not reach the court's server" answer says nothing about whether the case exists
             if (serverDown(result.message()))
                 throw new IllegalArgumentException("eCourts could not connect to the court's server for this CNR just now. Try again after some time");
             String why = result.message() == null || result.message().isBlank() ? "" : " (" + result.message() + ")";
@@ -330,7 +297,7 @@ public class CnrLookupService {
     }
 
     private Step nextCaptcha(String id, Pending held, String message) {
-        return new Step(CAPTCHA, id, dataUrl(freshCaptcha(id, held)), message, null, null);
+        return new Step(CAPTCHA, id, pngDataUrl(freshCaptcha(id, held)), message, null, null);
     }
 
     private byte[] freshCaptcha(String id, Pending held) {
@@ -343,14 +310,9 @@ public class CnrLookupService {
     }
 
     private static Step captchaStep(String id, byte[] image) {
-        return new Step(CAPTCHA, id, dataUrl(image), "", null, null);
+        return new Step(CAPTCHA, id, pngDataUrl(image), "", null, null);
     }
 
-    private static String dataUrl(byte[] image) {
-        return "data:image/png;base64," + Base64.getEncoder().encodeToString(image);
-    }
-
-    // The advocate's own open lookup, or null
     private Pending owned(Long userId, String id) {
         synchronized (open) {
             Pending p = id == null ? null : open.get(id);
@@ -387,7 +349,6 @@ public class CnrLookupService {
         }
     }
 
-    // A short reason for the message, so a failure can be told apart: no network, portal refused, page changed
     private static String reasonOf(Exception e) {
         String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         m = m.replaceAll("\\s+", " ").trim();

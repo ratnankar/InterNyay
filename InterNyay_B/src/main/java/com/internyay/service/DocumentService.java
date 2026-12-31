@@ -27,7 +27,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-// Document details live in MySQL, the files themselves in file storage (disk or S3 bucket)
 @Service
 @RequiredArgsConstructor
 public class DocumentService {
@@ -45,8 +44,6 @@ public class DocumentService {
     public record ScanMeta(String uploadId, int pageCount, String ocrStatus, String ocrLanguage, Double ocrConfidence) {
     }
 
-    // Documents of a case, newest first. Only for the owner of the case: someone else's case answers
-    // "not found" (404), the same as a case that does not exist, so ids cannot be probed one by one
     public List<DocumentDto> listForCase(Long caseId, Long userId) {
         Case legalCase = caseRepo.findById(caseId)
                 .orElseThrow(() -> new NoSuchElementException("Case not found"));
@@ -56,7 +53,6 @@ public class DocumentService {
         return listForOwnedCase(caseId);
     }
 
-    // Fills in the application's name on the documents of misc. applications (one query for the whole list)
     private List<DocumentDto> withMiscNames(List<DocumentDto> docs) {
         Set<Long> ids = docs.stream().map(d -> d.miscApplicationId).filter(Objects::nonNull).collect(Collectors.toSet());
         if (ids.isEmpty()) return docs;
@@ -67,7 +63,6 @@ public class DocumentService {
         return docs;
     }
 
-    // Documents of a client, only for the owner of the client (404 otherwise, as for cases)
     public List<DocumentDto> listForClient(Long clientId, Long userId) {
         Client client = clientRepo.findById(clientId)
                 .orElseThrow(() -> new NoSuchElementException("Client not found"));
@@ -77,26 +72,21 @@ public class DocumentService {
         return listForOwnedClient(clientId);
     }
 
-    // Documents of a case that the caller has ALREADY loaded and checked for this user (CaseService, chat tools).
-    // Never call this with an id that came straight from a request: use listForCase(caseId, userId)
     public List<DocumentDto> listForOwnedCase(Long caseId) {
         return withMiscNames(docRepo.findByCaseIdOrderByUploadedAtDesc(caseId)
                 .stream().map(DocumentDto::from).collect(Collectors.toList()));
     }
 
-    // Same for a client that has already been checked for this user
     public List<DocumentDto> listForOwnedClient(Long clientId) {
         return docRepo.findByClientIdOrderByUploadedAtDesc(clientId)
                 .stream().map(DocumentDto::from).collect(Collectors.toList());
     }
 
-    // Documents of one misc. application that the caller has ALREADY checked for this user, oldest first
     public List<DocumentDto> listForOwnedMiscApplication(Long miscApplicationId) {
         return docRepo.findByMiscApplicationIdOrderByUploadedAtAsc(miscApplicationId)
                 .stream().map(DocumentDto::from).collect(Collectors.toList());
     }
 
-    // Documents for many misc. applications at once (already checked for this user)
     public Map<Long, List<DocumentDto>> mapByMiscApplicationIds(Collection<Long> ids) {
         if (ids == null || ids.isEmpty()) return Map.of();
         return docRepo.findByMiscApplicationIdIn(ids).stream()
@@ -120,29 +110,24 @@ public class DocumentService {
                 .collect(Collectors.groupingBy(d -> d.mediationId, LinkedHashMap::new, Collectors.toList()));
     }
 
-    // Everything the user has uploaded
     public List<DocumentDto> listForUser(Long userId) {
         return withMiscNames(docRepo.findByUserIdAndMediationIdIsNullOrderByUploadedAtDesc(userId)
                 .stream().map(DocumentDto::from).collect(Collectors.toList()));
     }
 
-    // Only advocate level documents (no case, no client)
     public List<DocumentDto> listForAdvocate(Long userId) {
         return docRepo.findByUserIdAndCaseIdIsNullAndClientIdIsNullAndMediationIdIsNullOrderByUploadedAtDesc(userId)
                 .stream().map(DocumentDto::from).collect(Collectors.toList());
     }
 
-    // Documents for many cases at once
     public Map<Long, List<DocumentDto>> mapByCaseIds(Collection<Long> caseIds) {
         if (caseIds == null || caseIds.isEmpty()) return Map.of();
-        // The application's name is filled in too, so a case's misc. documents are grouped under it (not under "Misc. Application")
         List<DocumentDto> all = withMiscNames(docRepo.findByCaseIdIn(caseIds).stream()
                 .map(DocumentDto::from)
                 .collect(Collectors.toList()));
         return all.stream().collect(Collectors.groupingBy(d -> d.caseId));
     }
 
-    // Attach a document to a case
     public DocumentDto uploadForCase(Long caseId, MultipartFile file,
                                      String name, String type, Long userId) throws IOException {
 
@@ -156,7 +141,6 @@ public class DocumentService {
         return store(file, name, type, caseId, null, userId);
     }
 
-    // Attach a document to a client
     public DocumentDto uploadForClient(Long clientId, MultipartFile file,
                                        String name, String type, Long userId) throws IOException {
 
@@ -170,7 +154,6 @@ public class DocumentService {
         return store(file, name, type, null, clientId, userId);
     }
 
-    // Evidence can't be advocate level, it has to be tied to a case or client
     public DocumentDto uploadForAdvocate(MultipartFile file, String name, String type, Long userId)
             throws IOException {
 
@@ -181,13 +164,11 @@ public class DocumentService {
         return store(file, name, type, null, null, userId);
     }
 
-    // Writes the file to file storage and saves its details in MySQL
     public DocumentDto store(MultipartFile file, String name, String type,
                              Long caseId, Long clientId, Long userId) throws IOException {
         return store(file, name, type, caseId, clientId, null, null, null, userId);
     }
 
-    // Same, for a document of a misc. application (it also belongs to the application's case)
     public DocumentDto storeForMiscApplication(MultipartFile file, String name, String type,
                                                Long caseId, Long miscApplicationId, String miscRole,
                                                Long userId) throws IOException {
@@ -199,7 +180,6 @@ public class DocumentService {
         return store(file, name, type, null, null, null, null, mediationId, userId);
     }
 
-    // Writes the file to file storage and saves its details in MySQL
     private DocumentDto store(MultipartFile file, String name, String type,
                               Long caseId, Long clientId,
                               Long miscApplicationId, String miscRole, Long mediationId, Long userId) throws IOException {
@@ -212,13 +192,11 @@ public class DocumentService {
                 ? cut(file.getOriginalFilename(), 512)
                 : "document";
 
-        // The file goes first, so no database connection is held while a large file uploads
         String key = FileStorage.newKey("documents");
         try (InputStream in = file.getInputStream()) {
             storage.put(key, in, file.getSize(), file.getContentType());
         }
 
-        // When this runs inside a bigger transaction (hearing order upload) and it rolls back, the file goes too
         cleaner.deleteOnRollback(key);
 
         DocumentMeta meta = DocumentMeta.builder()
@@ -245,7 +223,6 @@ public class DocumentService {
         }
     }
 
-    // Same as store, for a file that was downloaded (like an order fetched from eCourts) instead of uploaded
     public DocumentDto storeBytes(byte[] content, String fileName, String mimeType, String name, String type,
                                   Long caseId, Long clientId, Long userId) {
 
@@ -258,7 +235,6 @@ public class DocumentService {
         String key = FileStorage.newKey("documents");
         storage.put(key, new java.io.ByteArrayInputStream(content), content.length, mimeType);
 
-        // When this runs inside a bigger transaction and it rolls back, the file goes too
         cleaner.deleteOnRollback(key);
 
         DocumentMeta meta = DocumentMeta.builder()
@@ -368,7 +344,6 @@ public class DocumentService {
                 .map(DocumentDto::from);
     }
 
-    // Sets the order number and the hearing date on a hearing order document
     public void setOrderSeq(String id, Integer orderSeq, java.time.LocalDate orderDate) {
         DocumentMeta meta = getMeta(id);
         meta.setOrderSeq(orderSeq);
@@ -376,13 +351,11 @@ public class DocumentService {
         docRepo.save(meta);
     }
 
-    // Metadata by id or 404
     public DocumentMeta getMeta(String id) {
         return docRepo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Document not found"));
     }
 
-    // File content, only for the owner. The caller closes the stream
     public InputStream getBinary(String id, Long userId) {
 
         DocumentMeta meta = getMeta(id);
@@ -391,8 +364,6 @@ public class DocumentService {
         return storage.open(meta.getStorageKey());
     }
 
-    // Renames a document (the name shown in the lists), only for the owner. The stored file and the original
-    // file name of the upload are not touched
     public DocumentDto rename(String id, String name, Long userId) {
 
         DocumentMeta meta = getMeta(id);
@@ -407,7 +378,6 @@ public class DocumentService {
         return DocumentDto.from(docRepo.save(meta));
     }
 
-    // Delete one document, only for the owner
     public void delete(String id, Long userId) {
 
         DocumentMeta meta = getMeta(id);
@@ -417,13 +387,11 @@ public class DocumentService {
         cleaner.deleteAfterCommit(Collections.singletonList(meta.getStorageKey()));
     }
 
-    // Remove all documents of a case
     @org.springframework.transaction.annotation.Transactional
     public void deleteAllForCase(Long caseId) {
         remove(docRepo.findByCaseIdOrderByUploadedAtDesc(caseId));
     }
 
-    // The application's own file is filed under the application's type, so renaming the type renames it there too
     @org.springframework.transaction.annotation.Transactional
     public void retypeMiscDocuments(Long miscApplicationId, String miscRole, String type) {
         for (DocumentMeta d : docRepo.findByMiscApplicationIdOrderByUploadedAtAsc(miscApplicationId)) {
@@ -434,7 +402,6 @@ public class DocumentService {
         }
     }
 
-    // The application was filed in another case: its documents belong to that case now
     @org.springframework.transaction.annotation.Transactional
     public void moveMiscDocumentsToCase(Long miscApplicationId, Long caseId) {
         for (DocumentMeta d : docRepo.findByMiscApplicationIdOrderByUploadedAtAsc(miscApplicationId)) {
@@ -443,7 +410,6 @@ public class DocumentService {
         }
     }
 
-    // Remove all documents of a misc. application
     @org.springframework.transaction.annotation.Transactional
     public void deleteAllForMiscApplication(Long miscApplicationId) {
         remove(docRepo.findByMiscApplicationIdOrderByUploadedAtAsc(miscApplicationId));
@@ -454,19 +420,16 @@ public class DocumentService {
         remove(docRepo.findByMediationIdOrderByUploadedAtAsc(mediationId));
     }
 
-    // Remove all documents of a client
     @org.springframework.transaction.annotation.Transactional
     public void deleteAllForClient(Long clientId) {
         remove(docRepo.findByClientIdOrderByUploadedAtDesc(clientId));
     }
 
-    // Remove all documents of a user
     @org.springframework.transaction.annotation.Transactional
     public void deleteAllForUser(Long userId) {
         remove(docRepo.findByUserIdOrderByUploadedAtDesc(userId));
     }
 
-    // Rows go now, the files after the transaction commits
     private void remove(List<DocumentMeta> docs) {
         if (docs.isEmpty()) return;
         docRepo.deleteAll(docs);
@@ -479,7 +442,6 @@ public class DocumentService {
         }
     }
 
-    // Shortens text so it fits its column
     private static String cut(String text, int max) {
         if (text == null) return null;
         return text.length() <= max ? text : text.substring(0, max);

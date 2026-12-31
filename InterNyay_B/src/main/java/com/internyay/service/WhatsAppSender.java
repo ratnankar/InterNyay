@@ -17,12 +17,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-// Talks to the Meta WhatsApp Cloud API
 @Service
 @Slf4j
 public class WhatsAppSender {
 
-    // Result of one send: status and error
     public record Outcome(Status status, String error, String messageId) {
         public Outcome(Status status, String error) { this(status, error, null); }
 
@@ -65,17 +63,14 @@ public class WhatsAppSender {
         this.dryRun = dryRun;
     }
 
-    // Needs both the token and the phone number id
     public boolean isConfigured() {
         return !token.isEmpty() && !phoneNumberId.isEmpty();
     }
 
-    // Dry run only logs messages
     public boolean isDryRun() {
         return dryRun;
     }
 
-    // Sends a template message to one number
     public Outcome send(Kind kind, String rawPhone, List<String> params) {
 
         String to = normalizePhone(rawPhone);
@@ -119,19 +114,16 @@ public class WhatsAppSender {
                     .body(JsonNode.class);
 
             return new Outcome(Status.SENT, null, messageId(response));
-
         } catch (RestClientResponseException ex) {
             String detail = extractError(ex);
             log.warn("WhatsApp send to +{} failed: HTTP {} — {}", to, ex.getStatusCode().value(), detail);
             return Outcome.failed(detail);
-
         } catch (RestClientException ex) {
             log.warn("WhatsApp send to +{} failed: {}", to, ex.getMessage());
             return Outcome.failed("Could not reach WhatsApp (" + ex.getMessage() + ")");
         }
     }
 
-    // Digits only with the country code, 10 digit Indian numbers get 91 in front
     public String normalizePhone(String raw) {
         if (raw == null) return null;
 
@@ -151,20 +143,17 @@ public class WhatsAppSender {
         return id.isBlank() ? null : id;
     }
 
-    // Template parameters can't be empty or too long
     private static String clean(String v) {
         String s = v == null ? "" : v.replaceAll("\\s+", " ").trim();
         if (s.isEmpty()) return "-";
         return s.length() > 500 ? s.substring(0, 497) + "..." : s;
     }
 
-    // Pulls the readable message out of the API's error body
     private static String extractError(RestClientResponseException ex) {
         try {
             String msg = ex.getResponseBodyAs(JsonNode.class).path("error").path("message").asText("");
             if (!msg.isBlank()) return msg.length() > 400 ? msg.substring(0, 400) : msg;
         } catch (Exception ignored) {
-            // body is not the expected JSON: use the generic message below
         }
         return "WhatsApp rejected the message (HTTP " + ex.getStatusCode().value() + ")";
     }

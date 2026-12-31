@@ -8,17 +8,12 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 
-// Misc. applications of the advocates
 public interface MiscApplicationRepository extends JpaRepository<MiscApplication, Long> {
 
-    // Removes the applications when a case is deleted
     void deleteByLegalCase_Id(Long caseId);
 
-    // The applications filed in (or made with) a case
     List<MiscApplication> findByLegalCase_Id(Long caseId);
 
-    // Filterable list with the case, its court and its client loaded in the same query. The search matches the
-    // application type, the case title and number, and the client's name
     @Query(value = """
         SELECT a FROM MiscApplication a
         JOIN FETCH a.legalCase c
@@ -67,7 +62,6 @@ public interface MiscApplicationRepository extends JpaRepository<MiscApplication
         """)
     List<MiscApplication> findForClient(Long userId, Long clientId);
 
-    // Applications that have a hearing on a date (the next one or one of the earlier ones), with case, court and client
     @Query("""
         SELECT a FROM MiscApplication a
         JOIN FETCH a.legalCase c
@@ -82,7 +76,6 @@ public interface MiscApplicationRepository extends JpaRepository<MiscApplication
         """)
     List<MiscApplication> findOnDate(Long userId, java.time.LocalDate date);
 
-    // One application with its case, court and client loaded
     @Query("""
         SELECT a FROM MiscApplication a
         JOIN FETCH a.legalCase c
@@ -104,7 +97,6 @@ public interface MiscApplicationRepository extends JpaRepository<MiscApplication
         """)
     List<Object[]> portalHearingDates(Long userId);
 
-    // How many applications there are per status and disposal outcome (same joins as the list, so the numbers match it)
     @Query("""
         SELECT a.status, a.disposalOutcome, COUNT(a) FROM MiscApplication a
         JOIN a.legalCase c

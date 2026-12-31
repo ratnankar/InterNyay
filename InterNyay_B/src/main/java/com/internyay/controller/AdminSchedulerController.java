@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// Admin > Schedulers: when each background job runs
 @RestController
 @RequestMapping("/api/admin/schedulers")
 @RequiredArgsConstructor
@@ -22,14 +21,10 @@ public class AdminSchedulerController {
     @Data
     public static class UpdateRequest {
         @NotBlank public String cron;
-        // Further times of the same job, besides cron (optional)
         public List<String> extraCrons;
-        // The hearing date choice of each extra time, in the same order as extraCrons (blank = same as target)
         public List<String> extraTargets;
         public boolean enabled = true;
-        // Which hearing date(s) the job looks up (TODAY, TOMORROW ...); ignored by jobs without a date choice
         public String target;
-
     }
 
     @Data
@@ -48,7 +43,6 @@ public class AdminSchedulerController {
         return ResponseEntity.ok(registry.update(key, req.getCron(), req.getExtraCrons(), req.getExtraTargets(), req.isEnabled(), req.getTarget()));
     }
 
-    // "Run now": starts the job in the background; the card shows when it is done
     @PostMapping("/{key}/run")
     public ResponseEntity<Void> run(@PathVariable String key, @RequestBody(required = false) RunRequest req) {
         registry.runNow(key, req == null ? null : req.getTarget());

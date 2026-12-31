@@ -8,23 +8,18 @@ import com.internyay.entity.User;
 import com.internyay.repository.EmailChangeOtpRepository;
 import com.internyay.repository.UserRepository;
 import com.internyay.util.Emails;
+import com.internyay.util.OtpCodes;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.NoSuchElementException;
 
-// Changing the account email: an OTP is sent to the new address and must be confirmed
 @Service
 public class EmailChangeService {
-
-    private static final String DIGITS = "0123456789";
-
-    private final SecureRandom random = new SecureRandom();
 
     private final EmailChangeOtpRepository otpRepo;
     private final UserRepository userRepo;
@@ -56,7 +51,6 @@ public class EmailChangeService {
         this.maxAttempts = maxAttempts;
     }
 
-    // Step 1: validate the new email and send the code, accounts without a password can't change email
     @Transactional
     public void requestChange(Long accountId, RequestEmailChangeRequest req) {
 
@@ -91,7 +85,7 @@ public class EmailChangeService {
             }
         }
 
-        String code = generateCode();
+        String code = OtpCodes.generate();
 
         emailService.sendEmailChangeOtp(newEmail, user.getName(), code, expiryMinutes);
 
@@ -106,7 +100,6 @@ public class EmailChangeService {
         otpRepo.save(otp);
     }
 
-    // Step 2: check the code and switch the email
     @Transactional
     public UserDto confirmChange(Long accountId, ConfirmEmailChangeRequest req) {
 
@@ -142,14 +135,5 @@ public class EmailChangeService {
         otpRepo.deleteByAccountId(accountId);
 
         return UserDto.fromSelf(saved, qrCodeService.resolve(saved.getQrCodeId()));
-    }
-
-    // Random 6 digit code
-    private String generateCode() {
-        StringBuilder sb = new StringBuilder(6);
-        for (int i = 0; i < 6; i++) {
-            sb.append(DIGITS.charAt(random.nextInt(DIGITS.length())));
-        }
-        return sb.toString();
     }
 }

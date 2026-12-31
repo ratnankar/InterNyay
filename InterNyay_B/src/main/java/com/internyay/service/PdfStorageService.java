@@ -11,7 +11,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.NoSuchElementException;
 
-// Stores PDFs in file storage
 @Service
 @RequiredArgsConstructor
 public class PdfStorageService {
@@ -20,10 +19,8 @@ public class PdfStorageService {
 
     private final FileStorage storage;
 
-    // Reference to a stored file
     public record StoredPdf(String storageKey, String fileName, long sizeBytes) {}
 
-    // Save an uploaded PDF
     public StoredPdf store(MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("The PDF file is empty");
@@ -48,7 +45,6 @@ public class PdfStorageService {
         return new StoredPdf(key, original, file.getSize());
     }
 
-    // Open a stored PDF, the caller closes the stream
     public InputStream open(String storageKey) {
         if (storageKey == null || storageKey.isBlank()) {
             throw new NoSuchElementException("No PDF is attached to this record");
@@ -56,7 +52,6 @@ public class PdfStorageService {
         return storage.open(storageKey);
     }
 
-    // Delete a stored PDF
     public void delete(String storageKey) {
         if (storageKey == null || storageKey.isBlank()) return;
         storage.delete(storageKey);

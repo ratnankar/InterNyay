@@ -7,16 +7,8 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// Finds a case in a Supreme Court of India cause list PDF. It differs from the Delhi High Court matcher in four ways:
-//  - the Supreme Court writes "No." between the case type and the number (SLP(C) No. 13912/2024), a saved case number
-//    may or may not have it, so "No." is ignored on both sides
-//  - diary number cases are written with a hyphen (Diary No. 37177-2026), a saved one usually has a slash
-//  - connected matters carry decimal item numbers (9.1, 42.2), the whole number in front of the dot is returned
-//    because the case only stores a whole item number
-//  - one line can cover a range of case numbers (636-645/2023), a case inside the range matches
 public final class SupremeCourtCauseListMatcher implements ItemNoFinder {
 
-    // 9   9.   9.1   9.1.   42.2)   (the part after the dot belongs to a connected matter)
     private static final Pattern ITEM_BEFORE_CASE =
             Pattern.compile("^\\s*(\\d{1,4})(?:\\.\\d{1,3})?\\.?\\s*[)|:\\-]?\\s*$");
     private static final Pattern NO_WORD = Pattern.compile("(?i)\\bNos?\\b\\.?");
@@ -38,7 +30,6 @@ public final class SupremeCourtCauseListMatcher implements ItemNoFinder {
         }
     }
 
-    // Drops the word "No."/"Nos." and turns the hyphen of diary numbers into the slash
     static String clean(String text) {
         if (text == null) {
             return "";
@@ -86,7 +77,6 @@ public final class SupremeCourtCauseListMatcher implements ItemNoFinder {
                 text -> text.contains(type) && text.contains("/" + year));
     }
 
-    // Goes through the lines, a case number may also be split over two lines
     private Optional<Integer> scan(Pattern pattern, Predicate<Matcher> accept, Predicate<String> prefilter) {
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
@@ -145,7 +135,6 @@ public final class SupremeCourtCauseListMatcher implements ItemNoFinder {
         return Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE);
     }
 
-    // Case type, then a range like 636-645/2023 (groups: first number, last number, year)
     private static Pattern buildRange(String type) {
         StringBuilder regex = new StringBuilder("(?<![A-Za-z0-9])");
         appendSpaced(regex, type);

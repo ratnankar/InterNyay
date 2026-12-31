@@ -6,7 +6,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-// Body to add an office expense
 @Data
 public class OfficeExpenseRequest {
 
@@ -19,6 +18,5 @@ public class OfficeExpenseRequest {
     @Size(max = 255)
     public String upiId;
 
-    // QR code image as base64 text
     public String qrImage;
 }

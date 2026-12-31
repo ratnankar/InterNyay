@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// File numbers are a per-advocate running sequence, numbers of closed cases are reused
 @Service
 @RequiredArgsConstructor
 public class FileNumberService {
@@ -24,11 +23,9 @@ public class FileNumberService {
     private final CaseRepository caseRepo;
     private final UserRepository userRepo;
 
-    // Next number, how many are in use and which lower numbers were released by closed cases
     @Transactional(readOnly = true)
     public FileNumberSummaryDto summary(Long userId) {
 
-        // Numbers held by open cases
         Set<Integer> occupied = new HashSet<>(caseRepo.openFileSeqs(userId));
         int maxOccupied = occupied.stream().mapToInt(Integer::intValue).max().orElse(0);
 
@@ -40,7 +37,6 @@ public class FileNumberService {
         Integer highestIssued = caseRepo.maxFileSeq(userId);
 
         List<FileNumberSummaryDto.Released> released = new ArrayList<>();
-        // Gaps below the highest issued number are the released ones
         for (int n = 1; highestIssued != null && n <= highestIssued; n++) {
             if (occupied.contains(n)) continue;
 
@@ -69,10 +65,8 @@ public class FileNumberService {
                 .build();
     }
 
-    // Gives the case the requested number if it is free, otherwise the next one
     public int assign(Case c, Long userId, Integer requested) {
 
-        // Lock the advocate row so two cases saved together can't get the same number
         userRepo.findByIdForUpdate(userId);
 
         long self = c.getId() == null ? -1L : c.getId();
@@ -91,11 +85,8 @@ public class FileNumberService {
         return seq;
     }
 
-    // Gives the case the number the advocate typed. Unlike assign, it never swaps it for another number:
-    // a number an open case already holds is refused, and a number above the next one is allowed
     public int assignTyped(Case c, Long userId, int seq) {
 
-        // Lock the advocate row so two cases saved together can't get the same number
         userRepo.findByIdForUpdate(userId);
 
         long self = c.getId() == null ? -1L : c.getId();
@@ -109,14 +100,10 @@ public class FileNumberService {
         return seq;
     }
 
-    // Like assignTyped, but when exactly one other open case already holds the number and the advocate asked for an
-    // exchange, the two swap: this case takes the number and the holder gets the number this case had, or, when this
-    // case has no number yet (a new case), the next free number
     public int assignTypedOrExchange(Case c, Long userId, int seq, boolean exchange) {
 
         if (!exchange) return assignTyped(c, userId, seq);
 
-        // Lock the advocate row so two cases saved together can't get the same number
         userRepo.findByIdForUpdate(userId);
 
         long self = c.getId() == null ? -1L : c.getId();

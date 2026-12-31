@@ -20,13 +20,14 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import static com.internyay.util.Texts.pngDataUrl;
 
 @Slf4j
 @Service
@@ -243,7 +244,7 @@ public class CaseSearchService {
             }
             current = fresh(id, held);
         }
-        return new Step("CAPTCHA", id, dataUrl(current), "", List.of());
+        return new Step("CAPTCHA", id, pngDataUrl(current), "", List.of());
     }
 
     private Step submit(String id, Held held, String captcha) {
@@ -410,11 +411,7 @@ public class CaseSearchService {
     }
 
     private String image(String id, Held held) {
-        return dataUrl(fresh(id, held));
-    }
-
-    private static String dataUrl(byte[] image) {
-        return "data:image/png;base64," + Base64.getEncoder().encodeToString(image);
+        return pngDataUrl(fresh(id, held));
     }
 
     private static Step expired() {

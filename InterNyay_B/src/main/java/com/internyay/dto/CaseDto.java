@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-// Full case details sent to the frontend, fees and documents included
 @Data
 @Builder
 @NoArgsConstructor
@@ -27,7 +26,6 @@ public class CaseDto {
     public boolean miscApplication;
     public LocalDate filingDate;
 
-    // eCourts case page details
     public String caseStage;
     public String actsSections;
     public LocalDate registrationDate;
@@ -37,9 +35,7 @@ public class CaseDto {
 
     public String clientSide;
 
-    // Opposite parties of the case
     public List<CasePartyDto> opponents;
-    // Names of all opposite parties joined with " & ", for places that show one line (PDF forms, search)
     public String opposingParty;
 
     public String court;
@@ -48,11 +44,9 @@ public class CaseDto {
     public String building;
     public String floor;
 
-    // Judge of the court room, filled in by the service
     public String judgeName;
     public String vcLink;
 
-    // Civil or Criminal
     public String caseNature;
     public String reliefSought;
     public String caseType;
@@ -60,7 +54,6 @@ public class CaseDto {
     public String firNo;
     public String firSection;
     public String policeStation;
-    // Id of the matching police station row, null when the name is unknown or ambiguous
     public Long policeStationId;
 
     public String chequeNo;
@@ -74,22 +67,17 @@ public class CaseDto {
     public String description;
     public LocalDate nextHearing;
 
-    // Main client and the other clients of the case
     public Long clientId;
     public String clientName;
 
     public List<ClientRefDto> additionalClients;
 
-    // Role of each client in the case
     public Map<Long, String> clientSubTypes;
 
-    // Name of each client as the court lists it in this case (only for clients listed under another name)
     public Map<Long, String> clientCaseNames;
 
-    // People on our side who are not saved as clients
     public List<CasePartyDto> nonClients;
 
-    // Fee details, which fields are used depends on the fee type
     public String feeType;
     public BigDecimal totalFeeAmount;
     public LocalDate totalFeeAmountDate;
@@ -101,24 +89,18 @@ public class CaseDto {
     public List<HearingFeeDto> hearingFees;
     public List<StageFeeDto> stageFees;
 
-    // WhatsApp reminder settings of the case
-    // The advocate's own on/off choice (on unless switched off)
     public boolean whatsappReminders;
 
-    // True when no client on the case has a WhatsApp number, so automatic reminders cannot run
     public boolean whatsappNumberMissing;
 
     public int reminderDaysBefore;
 
-    // Documents attached to the case
     public List<DocumentDto> documents;
 
     public LocalDateTime createdAt;
 
-    // Last time the case was changed, used for the Recently Updated sort
     public LocalDateTime updatedAt;
 
-    // Clears all fee fields, used for users who must not see fees
     public CaseDto withoutFees() {
         this.feeType = null;
         this.totalFeeAmount = null;
@@ -133,12 +115,10 @@ public class CaseDto {
         return this;
     }
 
-    // Case without documents
     public static CaseDto from(Case c) {
         return from(c, List.of());
     }
 
-    // Builds the DTO from the entity, empty lists are used where nothing is set
     public static CaseDto from(Case c, List<DocumentDto> documents) {
 
         List<DocumentDto> docs = documents != null ? documents : List.of();

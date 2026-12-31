@@ -28,7 +28,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-// Finds which hearings fall on a day when the case's judge is on leave
+import static com.internyay.util.Texts.blankToNull;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -42,18 +43,15 @@ public class HearingLeaveService {
     private final HolidayRepository holidayRepo;
     private final CourtService courtService;
 
-    // Per request cache so the same court isn't queried again for every case
     private class Lookup {
         private final Map<String, List<JudgeCourtNoDto>> judges = new HashMap<>();
         private final Map<String, List<JudgeOnLeave>> leaves = new HashMap<>();
 
-        // Judges of a court and district
         List<JudgeCourtNoDto> judgesIn(Case c) {
             return judges.computeIfAbsent(c.getCourt() + "|" + c.getDistrict(),
                     k -> judgeRepo.findCourtNumbers(c.getCourt(), c.getDistrict()));
         }
 
-        // Leaves on a date, Rouse Avenue leaves come from their own source
         List<JudgeOnLeave> leavesOn(Case c, LocalDate date) {
             return leaves.computeIfAbsent(c.getCourt() + "|" + c.getDistrict() + "|" + date,
                     k -> {
@@ -69,7 +67,6 @@ public class HearingLeaveService {
         }
     }
 
-    // Cases listed that day, from next hearing dates first and then past hearings
     public List<HearingLeaveDto> onLeaveFor(Long userId, LocalDate date) {
 
         Lookup lookup = new Lookup();
@@ -77,7 +74,6 @@ public class HearingLeaveService {
 
         Set<Long> seen = new HashSet<>();
 
-        // Upcoming hearings: judge info, or just the cause list number when the judge is unknown
         for (Case c : caseRepo.findByUser_IdAndNextHearing(userId, date)) {
 
             seen.add(c.getId());
@@ -91,7 +87,6 @@ public class HearingLeaveService {
             }
         }
 
-        // Hearings already logged for that day, skipping cases handled above
         for (Hearing h : hearingRepo.findWithCaseByUserAndDate(userId, date)) {
 
             Case c = h.getLegalCase();
@@ -100,7 +95,6 @@ public class HearingLeaveService {
             String judge = h.getJudgeName() != null
                     ? h.getJudgeName()
                     : judgeNameFor(c, lookup).orElse(null);
-            // The case row only holds the number of its next date, a heard hearing keeps its own
             Integer causeListNo = h.getCauseListNo() != null ? h.getCauseListNo() : causeListNoFor(c, date);
 
             if (judge != null) {
@@ -113,12 +107,6 @@ public class HearingLeaveService {
         return result;
     }
 
-    // Judge sitting in the case's court number
-    public Optional<String> judgeNameFor(Case c) {
-        return judgeNameFor(c, new Lookup());
-    }
-
-    // Same lookup using a shared cache
     private Optional<String> judgeNameFor(Case c, Lookup lookup) {
         if (c.getCourt() == null || CourtMatch.courtNo(c.getCourtNo()) == null) {
             return Optional.empty();
@@ -142,16 +130,10 @@ public class HearingLeaveService {
                 .orElse(null);
     }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    // Cause list number only counts for the date it was listed
     private Integer causeListNoFor(Case c, LocalDate date) {
         return date.equals(c.getListingDate()) ? c.getCauseListNo() : null;
     }
 
-    // Judge for the case's court number and whether they are on leave that date
     private Optional<HearingLeaveDto> judgeInfo(Case c, LocalDate date, Integer causeListNo, Lookup lookup) {
 
         if (c.getCourt() == null || CourtMatch.courtNo(c.getCourtNo()) == null) {
@@ -178,7 +160,6 @@ public class HearingLeaveService {
             return Optional.empty();
         }
 
-        // Same rule as the Judges on Leave page: leave doesn't count on a Sunday or on a holiday of the judge's court
         List<JudgeOnLeave> leaves = leaveCounts(c, date) ? lookup.leavesOn(c, date) : List.of();
 
         for (JudgeCourtNoDto judge : inRoom) {
@@ -201,8 +182,6 @@ public class HearingLeaveService {
         return Optional.of(HearingLeaveDto.sitting(c, date, sitting.judgeName(), blankToNull(sitting.virtualCourtLink()), causeListNo));
     }
 
-    // Whether leave counts on this date for the case's court. Never on a Sunday; a District holiday removes District Court
-    // judges, a High Court holiday removes High Court judges, and a holiday for both removes everyone
     private boolean leaveCounts(Case c, LocalDate date) {
 
         if (date.getDayOfWeek() == DayOfWeek.SUNDAY) return false;

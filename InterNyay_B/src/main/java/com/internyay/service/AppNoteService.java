@@ -10,8 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-// Private notes of the Calendar app. Every call is scoped to one account, so a note of someone else is never reachable.
-// When the same note is saved from two phones, the newest edit (updatedAt) wins
 @Service
 @RequiredArgsConstructor
 public class AppNoteService {
@@ -20,15 +18,12 @@ public class AppNoteService {
 
     private final AppNoteRepository repo;
 
-    // Notes and deletions changed after "since" (epoch milliseconds, 0 for everything)
     @Transactional(readOnly = true)
     public List<AppNoteDto> changedSince(Long accountId, long since) {
         return repo.findByAccountIdAndUpdatedAtGreaterThanOrderByUpdatedAtAsc(accountId, Math.max(0, since))
                 .stream().map(AppNoteDto::of).toList();
     }
 
-    // Create or update one note. An older edit than the stored one is ignored and the stored note is returned,
-    // so the app can see it lost and take the server's copy
     @Transactional
     public AppNoteDto save(Long accountId, String clientId, AppNoteRequest req) {
         String id = checkId(clientId);
@@ -48,13 +43,10 @@ public class AppNoteService {
         note.setCaseId(req.caseId());
         note.setCaseTitle(req.caseId() == null ? null : req.caseTitle());
         note.setUpdatedAt(req.updatedAt());
-        // Saving a note that was deleted earlier on another phone brings it back, because this edit is newer
         note.setDeletedAt(null);
         return AppNoteDto.of(repo.save(note));
     }
 
-    // Delete one note. "at" is when the app deleted it; it is ignored if the stored note was edited after that.
-    // Deleting a note the server never saw leaves a deletion marker, so a late upload of it cannot bring it back
     @Transactional
     public AppNoteDto delete(Long accountId, String clientId, long at) {
         String id = checkId(clientId);

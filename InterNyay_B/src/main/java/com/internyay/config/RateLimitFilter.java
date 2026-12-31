@@ -18,15 +18,11 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
 
-// Limits how often one client IP can call login, Google sign-in and the OTP endpoints.
-// Answers HTTP 429 with a Retry-After header and the usual {"message": ...} body when the limit is used up.
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    // Which rule an endpoint belongs to
     private enum Policy { LOGIN, GOOGLE, OTP_SEND, OTP_VERIFY }
 
-    // POST endpoints that are limited
     private static final Map<String, Policy> POLICIES = Map.ofEntries(
             Map.entry("/api/auth/login", Policy.LOGIN),
             Map.entry("/api/auth/google/login", Policy.GOOGLE),
@@ -38,13 +34,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             Map.entry("/api/auth/forgot-password/reset", Policy.OTP_VERIFY),
             Map.entry("/api/auth/me/email/confirm", Policy.OTP_VERIFY));
 
-    // Upper bound of tracked clients per rule, so the memory use stays small even under a flood
     private static final long MAX_CLIENTS = 100_000;
 
     private final RateLimitProperties props;
     private final ObjectMapper objectMapper;
 
-    // One cache of client buckets per rule; an idle bucket is dropped after its window because it would be full again anyway
     private final Map<Policy, Cache<String, Bucket>> buckets = new java.util.EnumMap<>(Policy.class);
 
     public RateLimitFilter(RateLimitProperties props, ObjectMapper objectMapper) {
@@ -58,7 +52,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
     }
 
-    // Runs once per request
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -86,7 +79,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    // The rule settings for a policy
     private RateLimitProperties.Rule ruleOf(Policy policy) {
         return switch (policy) {
             case LOGIN -> props.getLogin();
@@ -104,8 +96,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 .build();
     }
 
-    // The client IP. Behind a proxy set server.forward-headers-strategy=native so Tomcat puts the real IP here;
-    // X-Forwarded-For is deliberately not read directly because a client can fake it
     private static String clientKey(HttpServletRequest request) {
         return request.getRemoteAddr();
     }

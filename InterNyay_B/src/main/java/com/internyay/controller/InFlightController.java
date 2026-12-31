@@ -9,8 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-// Which actions of the signed-in account are still running on the server (see InFlightRegistry).
-// The pages call this after a refresh or when the tab is opened again, so a button stays unavailable while its action runs
 @RestController
 @RequestMapping("/api/in-flight")
 @RequiredArgsConstructor

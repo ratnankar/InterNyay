@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-// Deletes an advocate account together with everything it owns
 @Service
 @RequiredArgsConstructor
 public class AccountPurgeService {
@@ -29,25 +28,19 @@ public class AccountPurgeService {
     private final CorporateSheetRepository corporateSheetRepo;
     private final com.internyay.storage.FileStorage storage;
 
-    // Order matters: children first (hearings, tasks, cases, clients, expenses), then the associates (an expense still
-    // points at the associate who submitted it), then the user, then stored files
     @Transactional
     public void purge(User advocate) {
 
         Long id = advocate.getId();
 
-        // A corporate account's hired advocates go with the corporate account, then its allotments and uploaded sheets
         for (User hired : userRepo.findByCorporate_IdOrderByNameAsc(id)) purge(hired);
         corporateAllotmentRepo.deleteByAdvocate_Id(id);
         corporateAllotmentRepo.deleteByCorporateId(id);
         List<String> sheetKeys = corporateSheetRepo.findByCorporateId(id).stream().map(p -> p.getStorageKey()).toList();
         corporateSheetRepo.deleteByCorporateId(id);
 
-        // The advocate's associates go with the account
         List<User> associates = userRepo.findByAdvocate_IdOrderByCreatedAtDesc(id);
 
-        // Documents first (the advocate's and the associates'), so the database keys never block the delete
-        // and every file is removed from storage once the transaction commits
         documentService.deleteAllForUser(id);
         associates.forEach(a -> documentService.deleteAllForUser(a.getId()));
 
@@ -69,7 +62,7 @@ public class AccountPurgeService {
 
         qrCodeService.deleteForUser(id);
         for (String key : sheetKeys) {
-            try { storage.delete(key); } catch (RuntimeException ignored) { /* a file that is already gone is fine */ }
+            try { storage.delete(key); } catch (RuntimeException ignored) { }
         }
         associates.forEach(a -> qrCodeService.deleteForUser(a.getId()));
     }

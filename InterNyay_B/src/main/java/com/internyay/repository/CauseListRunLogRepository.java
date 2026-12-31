@@ -9,16 +9,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-// Log of cause list runs shown in Admin > Cause List
 public interface CauseListRunLogRepository extends JpaRepository<CauseListRunLog, Long> {
 
     List<CauseListRunLog> findAllByOrderByStartedAtDesc(Pageable page);
 
-    // The latest run that is not still running, used for the scheduler card
     Optional<CauseListRunLog> findFirstByStatusNotOrderByStartedAtDesc(Status status);
 
     List<CauseListRunLog> findByStatusAndStartedAtBefore(Status status, LocalDateTime before);
 
     List<CauseListRunLog> findByStatus(Status status);
-
 }

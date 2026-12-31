@@ -24,7 +24,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Court fee calculator rules: defaults, saving and the checks on what the admin saves
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class FeeCalculatorServiceTest {
@@ -40,7 +39,6 @@ class FeeCalculatorServiceTest {
         when(repo.findById(FeeCalculatorConfig.ROW_ID)).thenReturn(Optional.empty());
     }
 
-    // The built-in rules are a valid rule set, so they are the easiest source of a correct document to modify
     private ObjectNode validRules() {
         return service.current().deepCopy();
     }
@@ -209,9 +207,6 @@ class FeeCalculatorServiceTest {
         assertRefused(rules, "Notes must be a list");
     }
 
-    // ---- State ad valorem tables (Delhi & Chandigarh, Haryana, Uttar Pradesh & Uttarakhand)
-
-    // Fee of the first band of a scale whose upper limit is not below the value, for a flat-fee State table
     private double tableFee(JsonNode rules, String scale, double value) {
         for (JsonNode band : rules.get("scales").get(scale).get("slabs")) {
             if (band.get("upTo").isNull() || value <= band.get("upTo").asDouble()) return band.get("base").asDouble();
@@ -232,7 +227,6 @@ class FeeCalculatorServiceTest {
             assertThat(slabs.get(slabs.size() - 1).get("upTo").isNull()).isTrue();
             assertThat(rules.get("scales").get(scale).has("maxFee")).isFalse();
         }
-        // The Central Act scale keeps its cap
         assertThat(rules.get("scales").get("adValorem").get("maxFee").asInt()).isEqualTo(3000);
     }
 
@@ -247,10 +241,8 @@ class FeeCalculatorServiceTest {
         assertThat(tableFee(rules, "adValoremHaryana", 100_000)).isEqualTo(5300.0);
         assertThat(tableFee(rules, "adValoremHaryana", 7_500_000)).isEqualTo(206_300.0);
         assertThat(tableFee(rules, "adValoremUP", 30_000)).isEqualTo(2657.5);
-        // The two rows the source prints irregularly use the value the table's own series gives
         assertThat(tableFee(rules, "adValoremDelhi", 215_000)).isEqualTo(4442.4);
         assertThat(tableFee(rules, "adValoremUP", 23_500)).isEqualTo(2170.0);
-        // Above the last row the fee grows by a fixed amount per block
         JsonNode delhiTail = rules.get("scales").get("adValoremDelhi").get("slabs").get(rules.get("scales").get("adValoremDelhi").get("slabs").size() - 1);
         assertThat(delhiTail.get("stepSize").asInt()).isEqualTo(5000);
         assertThat(delhiTail.get("stepFee").asDouble()).isEqualTo(48.8);
@@ -264,7 +256,7 @@ class FeeCalculatorServiceTest {
         scales.remove("adValoremDelhi");
         scales.remove("adValoremHaryana");
         scales.remove("adValoremUP");
-        ((ObjectNode) scales.get("adValorem")).put("maxFee", 2500);   // an admin edit that must survive
+        ((ObjectNode) scales.get("adValorem")).put("maxFee", 2500);
         ArrayNode notes = mapper.createArrayNode();
         notes.add("Rates are those of the Court Fees Act, 1870: Schedule I (ad valorem) and Schedule II (fixed fees).");
         notes.add("The ad valorem fee on a plaint or memorandum of appeal is capped at 3,000.");

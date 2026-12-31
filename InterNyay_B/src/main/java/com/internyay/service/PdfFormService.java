@@ -35,20 +35,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.*;
 
-// PDFBox work for Legal Forms: detect blanks, add fillable fields, render pages and fill values
 @Service
 public class PdfFormService {
 
-    // A field that ended up in the PDF: name, label, type and which case value auto-fills it
     public record FieldDef(String name, String label, String type, String autoFill, String dateFormat) {}
-    // Output PDF with its fields
     public record Result(byte[] pdf, List<FieldDef> fields, boolean alreadyFillable) {}
 
-    // A field drawn by the admin: page, position, size and font settings
     public record FieldSpec(int page, float x, float y, float w, float h,
                             String label, String type, String align, Float fontSize, boolean bold, String autoFill,
                             String fontFamily, boolean italic, String dateFormat) {}
-    // Page size in PDF points
     public record PageInfo(float width, float height) {}
 
     private static final float DEFAULT_FONT = 10f;
@@ -69,7 +64,6 @@ public class PdfFormService {
         FONTS.put("CoBO", Standard14Fonts.FontName.COURIER_BOLD_OBLIQUE);
     }
 
-    // Short PDF font name for family, bold and italic
     private static String fontKey(String family, boolean bold, boolean italic) {
         String f = family == null ? "helvetica" : family.toLowerCase();
         if (f.equals("times")) return bold && italic ? "TiBI" : bold ? "TiBo" : italic ? "TiIt" : "TiRo";
@@ -77,21 +71,18 @@ public class PdfFormService {
         return bold && italic ? "HeBO" : bold ? "HeBo" : italic ? "HeOb" : "Helv";
     }
 
-    // Font family from a font key
     private static String familyOf(String key) {
         return key.startsWith("Ti") ? "times" : key.startsWith("Co") ? "courier" : "helvetica";
     }
     private static boolean isBoldKey(String k)   { return k.equals("HeBo") || k.equals("HeBO") || k.equals("TiBo") || k.equals("TiBI") || k.equals("CoBo") || k.equals("CoBO"); }
     private static boolean isItalicKey(String k) { return k.equals("HeOb") || k.equals("HeBO") || k.equals("TiIt") || k.equals("TiBI") || k.equals("CoOb") || k.equals("CoBO"); }
 
-    // Reads the font out of a field's default appearance string
     private static String fontKeyOfDa(String da) {
         if (da == null) return "Helv";
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("/(\\w+)\\s").matcher(da);
         return m.find() && FONTS.containsKey(m.group(1)) ? m.group(1) : "Helv";
     }
 
-    // Reads the font size out of a field's default appearance string
     private static float fontSizeOfDa(String da) {
         if (da == null) return DEFAULT_FONT;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("/\\w+\\s+([0-9]*\\.?[0-9]+)\\s+Tf").matcher(da);
@@ -100,7 +91,6 @@ public class PdfFormService {
         catch (NumberFormatException e) { return DEFAULT_FONT; }
     }
 
-    // Make the standard fonts available to the form
     private static void registerFonts(PDResources res) {
         FONTS.forEach((k, v) -> res.put(COSName.getPDFName(k), new PDType1Font(v)));
     }
@@ -108,7 +98,6 @@ public class PdfFormService {
     private static final float LINE_TOL = 2.5f;
     private static final Set<String> TRUTHY = Set.of("true", "yes", "on", "1", "x", "\u2713");
 
-    // Uses the PDF's own fields when it has them, otherwise detects blank lines, cells and tick boxes
     public Result makeFillable(byte[] source) throws IOException {
         try (PDDocument doc = Loader.loadPDF(source)) {
 
@@ -173,7 +162,6 @@ public class PdfFormService {
         }
     }
 
-    // Size of every page
     public List<PageInfo> pageInfos(byte[] pdf) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             List<PageInfo> out = new ArrayList<>();
@@ -185,7 +173,6 @@ public class PdfFormService {
         }
     }
 
-    // Size of the first page, A4 when the PDF is empty
     public PageInfo viewSize(byte[] pdf) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             if (doc.getNumberOfPages() == 0) return new PageInfo(595f, 842f);
@@ -198,7 +185,6 @@ public class PdfFormService {
         }
     }
 
-    // Page as a PNG image at the given scale
     public byte[] renderPage(byte[] pdf, int pageIndex, float scale) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             if (pageIndex < 0 || pageIndex >= doc.getNumberOfPages()) {
@@ -213,7 +199,6 @@ public class PdfFormService {
         }
     }
 
-    // Fields to show in the editor: existing ones, saved ones or freshly detected ones
     public List<FieldSpec> suggestSpecs(byte[] pdf, boolean redetect, Map<String, Map<String, String>> saved) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             PDAcroForm existing = doc.getDocumentCatalog().getAcroForm();
@@ -272,7 +257,6 @@ public class PdfFormService {
         }
     }
 
-    // Rebuilds the form's fields from the admin's drawn specs
     public Result applyFields(byte[] pdf, List<FieldSpec> specs) throws IOException {
         if (specs == null || specs.isEmpty()) throw new IllegalArgumentException("Mark at least one field");
         try (PDDocument doc = Loader.loadPDF(pdf)) {
@@ -340,7 +324,6 @@ public class PdfFormService {
         }
     }
 
-    // Remove old form widgets so fields aren't duplicated
     private static void stripForm(PDDocument doc) throws IOException {
         for (PDPage page : doc.getPages()) {
             List<PDAnnotation> keep = new ArrayList<>();
@@ -350,7 +333,6 @@ public class PdfFormService {
         doc.getDocumentCatalog().setAcroForm(null);
     }
 
-    // Name of a form widget
     private static String fieldName(PDAnnotationWidget w) {
         COSDictionary d = w.getCOSObject();
         String t = d.getString(COSName.T);
@@ -360,7 +342,6 @@ public class PdfFormService {
     private static float toFx(float pdfX, PDRectangle box) { return (pdfX - box.getLowerLeftX()) / box.getWidth(); }
     private static float toFy(float pdfTopY, PDRectangle box) { return (box.getUpperRightY() - pdfTopY) / box.getHeight(); }
 
-    // Plain copy of a fillable PDF: the editable fields are removed so it opens as an ordinary static PDF
     public byte[] toPlain(byte[] pdf) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             if (doc.getDocumentCatalog().getAcroForm() == null) return pdf;
@@ -378,25 +359,18 @@ public class PdfFormService {
         }
     }
 
-    // Date layouts an admin can pick for a Date field
     private static final Set<String> DATE_FORMATS = Set.of(
             "dd/mm/yyyy", "dd-mm-yyyy", "dd.mm.yyyy", "dd MMM yyyy", "dd MMMM yyyy", "yyyy-mm-dd", "mm/dd/yyyy");
 
-    // A known date layout, or the default dd/mm/yyyy
     public static String cleanDateFormat(String f) {
         return f != null && DATE_FORMATS.contains(f.trim()) ? f.trim() : "dd/mm/yyyy";
     }
 
-    // Fill values into the form fields
     public byte[] fill(byte[] pdf, Map<String, String> values) throws IOException {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             PDAcroForm form = doc.getDocumentCatalog().getAcroForm();
             if (form == null) throw new IllegalArgumentException("This form is not fillable");
-            // NeedAppearances must be OFF while values are set: with it on, PDFBox skips drawing each field's
-            // appearance, so the saved PDF holds the values but shows blank boxes once downloaded
             form.setNeedAppearances(false);
-            // A field left on "auto" size would be fitted to its own box height by PDFBox, so boxes of different heights got
-            // different text sizes in the downloaded / printed form. Auto fields get the default size, like on screen
             for (PDField any : form.getFieldTree()) {
                 if (any instanceof PDTextField tf && fontSizeOfDa(tf.getDefaultAppearance()) == 0f) {
                     String da = tf.getDefaultAppearance();
@@ -415,7 +389,6 @@ public class PdfFormService {
                 } catch (IllegalArgumentException | IOException ignored) {
                 }
             }
-            // Draw every field's appearance into the file so any viewer shows the values
             try {
                 form.refreshAppearances();
             } catch (IOException | RuntimeException ignored) {
@@ -426,7 +399,6 @@ public class PdfFormService {
         }
     }
 
-    // List the text fields already in the PDF
     private List<FieldDef> describeExisting(PDAcroForm form) {
         List<FieldDef> defs = new ArrayList<>();
         for (PDField f : form.getFieldTree()) {
@@ -444,15 +416,12 @@ public class PdfFormService {
         return defs;
     }
 
-    // One text character with its position
     private record Ch(String s, float x, float w, float y, float size) {}
-    // Kinds of areas that can be filled
     private enum Kind { LINE, CELL, CHECK }
     private record Box(float x, float y, float w, float h, String label, Kind kind) {}
     private record Seg(float a, float b, float pos) {}
     private record Cell(float x0, float y0, float x1, float y1) {}
 
-    // Finds fillable areas on one page
     private List<Box> detect(PDDocument doc, int pageIndex) throws IOException {
         PDPage page = doc.getPage(pageIndex);
         PDRectangle mb = page.getMediaBox();
@@ -473,12 +442,10 @@ public class PdfFormService {
         return boxes;
     }
 
-    // Characters used to draw blank lines
     private static boolean isBlank(String s) {
         return s.equals("_") || s.equals(".") || s.equals("\u2026");
     }
 
-    // Runs of underscores or dots are treated as blank lines to fill
     private void blankRuns(List<Ch> chars, List<Box> out) {
         int i = 0;
         while (i < chars.size()) {
@@ -500,7 +467,6 @@ public class PdfFormService {
         }
     }
 
-    // Text just before a blank, used as the field label
     private String labelBefore(List<Ch> chars, int idx) {
         Ch ref = chars.get(idx);
         StringBuilder sb = new StringBuilder();
@@ -518,7 +484,6 @@ public class PdfFormService {
         return s.length() > 60 ? s.substring(s.length() - 60) : s;
     }
 
-    // Empty cells of a table grid
     private void emptyCells(List<Ch> chars, List<Seg> hs, List<Seg> vs, PDRectangle mb, List<Box> out) {
         if (hs.size() < 2 || vs.size() < 2) return;
 
@@ -558,7 +523,6 @@ public class PdfFormService {
         }
     }
 
-    // Label of the cell to the left or above
     private static String neighbourLabel(List<Ch> chars, List<Cell> cells, Cell from, int dir) {
         Cell cur = from;
         for (int hop = 0; hop < 3; hop++) {
@@ -576,12 +540,10 @@ public class PdfFormService {
         return "";
     }
 
-    // Serial numbers like 1 or 12, ignored as labels
     private static boolean isSerial(String t) {
         return t.matches("\\d{1,2}");
     }
 
-    // Joins touching line segments
     private static List<Seg> merge(List<Seg> in) {
         List<Seg> s = new ArrayList<>(in);
         s.sort(Comparator.comparingDouble(Seg::pos));
@@ -606,7 +568,6 @@ public class PdfFormService {
         return out;
     }
 
-    // Small squares are treated as tick boxes
     private void checkBoxes(List<Ch> chars, List<float[]> raw, List<Box> out) {
         List<float[]> uniq = new ArrayList<>();
         for (float[] r : raw) {
@@ -632,12 +593,10 @@ public class PdfFormService {
         }
     }
 
-    // Move a text field to a box
     private static void setRect(PDTextField tf, Box b) {
         tf.getWidgets().get(0).setRectangle(new PDRectangle(b.x, b.y, b.w, b.h));
     }
 
-    // Creates a tick box with an appearance for on and off
     private PDCheckBox makeCheckBox(PDDocument doc, PDAcroForm form, Box b, String name) throws IOException {
         PDCheckBox cb = new PDCheckBox(form);
         cb.setPartialName(name);
@@ -654,7 +613,6 @@ public class PdfFormService {
         return cb;
     }
 
-    // Draws the tick mark
     private static PDAppearanceStream tickStream(PDDocument doc, float w, float h, boolean on) throws IOException {
         PDAppearanceStream s = new PDAppearanceStream(doc);
         s.setBBox(new PDRectangle(w, h));
@@ -672,7 +630,6 @@ public class PdfFormService {
         return s;
     }
 
-    // True when a drawn line already sits under this range
     private static boolean covered(List<Seg> hs, float y, float xa, float xb) {
         for (Seg s : hs) {
             if (Math.abs(s.pos - y) <= LINE_TOL + 1f && s.a <= xa + 3f && s.b >= xb - 3f) return true;
@@ -680,7 +637,6 @@ public class PdfFormService {
         return false;
     }
 
-    // Text inside a table cell
     private static String textIn(List<Ch> chars, Cell c) {
         StringBuilder sb = new StringBuilder();
         for (Ch ch : chars) {
@@ -690,7 +646,6 @@ public class PdfFormService {
         return sb.toString().replaceAll("\\s+", " ").trim();
     }
 
-    // Groups coordinates that are almost the same
     private static List<Float> cluster(List<Float> values) {
         List<Float> sorted = new ArrayList<>(values);
         Collections.sort(sorted);
@@ -704,7 +659,6 @@ public class PdfFormService {
         return out;
     }
 
-    // Maps a label like "FIR No" to a case field so it can be pre-filled
     static String guessAutoFill(String label) {
         String l = label == null ? "" : label.toLowerCase();
         if (l.matches(".*\\bfir\\b.*")) return "case.firNo";
@@ -715,7 +669,6 @@ public class PdfFormService {
         return null;
     }
 
-    // Collects characters and their positions from the PDF
     private static class CharCollector extends PDFTextStripper {
         final List<Ch> chars = new ArrayList<>();
         private final float pageTop;
@@ -726,7 +679,6 @@ public class PdfFormService {
         }
 
         @Override
-        // Records every character with its position, measured from the top of the page
         protected void writeString(String text, List<TextPosition> positions) {
             for (TextPosition t : positions) {
                 chars.add(new Ch(t.getUnicode(), t.getXDirAdj(), t.getWidthDirAdj(),
@@ -735,7 +687,6 @@ public class PdfFormService {
         }
     }
 
-    // Collects the horizontal and vertical lines drawn on the page
     private static class LineCollector extends PDFGraphicsStreamEngine {
         final List<Seg> horizontal = new ArrayList<>();
         final List<Seg> vertical = new ArrayList<>();
@@ -753,13 +704,11 @@ public class PdfFormService {
             this.pageW = page.getMediaBox().getWidth();
         }
 
-        // Grows the bounding box of the path being drawn
         private void track(float x, float y) {
             minX = Math.min(minX, x); maxX = Math.max(maxX, x);
             minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
 
-        // Ends a path: a small curved shape is kept as a checkbox, otherwise its straight lines are kept
         private void finishPath() {
             if (hadCurve) {
                 float bw = maxX - minX, bh = maxY - minY;
@@ -773,7 +722,6 @@ public class PdfFormService {
             minX = minY = Float.MAX_VALUE; maxX = maxY = -Float.MAX_VALUE;
         }
 
-        // Keeps a segment only when it is a long enough horizontal or vertical line
         private void seg(float x0, float y0, float x1, float y1) {
             float dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
             if (dy <= 1f && dx > 5f) pendH.add(new Seg(Math.min(x0, x1), Math.max(x0, x1), (y0 + y1) / 2f));

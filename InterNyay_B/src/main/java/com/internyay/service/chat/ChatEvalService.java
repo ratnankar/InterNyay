@@ -46,8 +46,6 @@ public class ChatEvalService {
         }
     }
 
-    // One test run at a time. It runs in the background, so the admin page can be refreshed or closed while it works:
-    // the page asks for status() and shows the progress (or the finished results) again
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "chat-eval");
         t.setDaemon(true);
@@ -82,7 +80,6 @@ public class ChatEvalService {
         worker.shutdownNow();
     }
 
-    // Starts a test run in the background. When one is already running nothing new starts and that run is reported
     public Map<String, Object> start(ChatContext ctx, Set<String> only) {
         List<Case> selected = cases().stream()
                 .filter(c -> only == null || only.isEmpty() || only.contains(c.id()))
@@ -103,7 +100,6 @@ public class ChatEvalService {
         }
     }
 
-    // Asks the running test to stop after the question it is on
     public Map<String, Object> cancel() {
         synchronized (lock) {
             if (job != null && job.running) job.cancel.set(true);
@@ -111,7 +107,6 @@ public class ChatEvalService {
         }
     }
 
-    // The latest run: still going, finished or stopped, with the results so far
     public Map<String, Object> status() {
         synchronized (lock) {
             Map<String, Object> out = new LinkedHashMap<>();
@@ -180,7 +175,6 @@ public class ChatEvalService {
         }
     }
 
-    // Waits between two questions (so the AI provider's rate limit is not hit). Returns false when the run was stopped meanwhile
     private boolean pause(Job j) {
         long until = System.currentTimeMillis() + PAUSE_MS;
         try {

@@ -5,14 +5,12 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// Legal form details sent to the frontend, the file is downloaded separately
 @Getter @Builder
 public class LegalFormDto {
 
     private Long id;
     private String name;
     private String description;
-    // JSON with the positions of the fillable fields
     private String fieldConfig;
     private boolean fillable;
     private int fieldCount;
@@ -22,7 +20,6 @@ public class LegalFormDto {
     private LocalDateTime uploadedAt;
     private LocalDateTime updatedAt;
 
-    // Builds the DTO from the entity
     public static LegalFormDto from(LegalForm f) {
         return LegalFormDto.builder()
                 .id(f.getId())

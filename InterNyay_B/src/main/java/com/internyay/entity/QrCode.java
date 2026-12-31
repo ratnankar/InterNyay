@@ -5,8 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// Payment QR code image of a user. Small image kept as base64 text in its own table,
-// so it is not loaded with every user row
 @Entity
 @Table(name = "qr_codes", indexes = @Index(name = "idx_qr_codes_user", columnList = "user_id"))
 @Getter
@@ -24,7 +22,6 @@ public class QrCode {
     @Column(name = "user_id")
     private Long userId;
 
-    // Image saved as base64 text (data URL)
     @Lob
     private String image;
 

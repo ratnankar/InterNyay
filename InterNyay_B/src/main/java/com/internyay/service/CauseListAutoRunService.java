@@ -28,9 +28,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-// Looks up the cause list numbers of a hearing date without anyone typing a CAPTCHA: the Delhi High Court and Supreme
-// Court PDFs, and the district court rooms whose CAPTCHA the solver can read. What cannot be done is left for the
-// next run (the scheduler runs every hour in the evening before the hearing) or for an admin in Admin > Cause List.
 @Service
 @Slf4j
 public class CauseListAutoRunService {
@@ -71,7 +68,6 @@ public class CauseListAutoRunService {
         this.enabled = enabled;
         this.registry = registry;
         this.scheduledRefreshAll = scheduledRefreshAll;
-        // A run must end before the next hourly one starts
         this.maxRunNanos = Math.max(5, Math.min(maxMinutes, 55)) * 60L * 1_000_000_000L;
     }
 
@@ -79,13 +75,11 @@ public class CauseListAutoRunService {
         return enabled;
     }
 
-    // A scheduled run for one hearing date (the date choice is made in Admin > Schedulers)
     public void runForDate(LocalDate date, String label) {
         if (!enabled) return;
         runBlocking(date, Origin.AUTO, label);
     }
 
-    // Runs now and waits for it to finish (used by the scheduler thread)
     public CauseListRunDto runBlocking(LocalDate date, Origin origin, String label) {
         if (!running.compareAndSet(false, true)) {
             log.warn("Cause-list auto run '{}' for {} skipped: another run is still going", label, date);
@@ -101,11 +95,6 @@ public class CauseListAutoRunService {
             throw e;
         }
         return execute(row.getId(), date, label, scheduledRefreshAll);
-    }
-
-    // Starts a run in the background for the "Run now" button; empty when a run is already going
-    public CauseListRunDto startInBackground(LocalDate date, String label) {
-        return startInBackground(date, label, false);
     }
 
     public CauseListRunDto startInBackground(LocalDate date, String label, boolean refreshAll) {
@@ -153,7 +142,6 @@ public class CauseListAutoRunService {
                         : "Delhi High Court / Supreme Court: " + hcChecked + " case(s) looked up, " + hcSaved
                                 + " number(s) saved" + (hcMissing > 0 ? ", " + hcMissing + " not in a published list yet" : "")));
                 log.info("{} High Court / Supreme Court: {} looked up, {} saved", tag, hcChecked, hcSaved);
-
             } catch (Exception e) {
                 broke = true;
                 lines.add(stamp("Delhi High Court / Supreme Court lookup failed: " + e.getMessage()));
@@ -169,7 +157,6 @@ public class CauseListAutoRunService {
                         + dist.saved() + " number(s) saved"));
                 log.info("{} district courts: rooms={} done={} captcha={} failed={} saved={}", tag, dist.rooms(), dist.done(),
                         dist.needCaptcha(), dist.failed(), dist.saved());
-
             } catch (Exception e) {
                 broke = true;
                 lines.add(stamp("District court lookup failed: " + e.getMessage()));
@@ -191,13 +178,11 @@ public class CauseListAutoRunService {
             logs.finish(id, status, new Totals(hcChecked, dist.rooms(), dist.done(), dist.needCaptcha(), dist.failed(), saved),
                     summary, lines);
             log.info("{} finished: {}", tag, summary);
-
         } catch (RuntimeException e) {
             log.error("{} run failed", tag, e);
             lines.add(stamp("Run failed: " + e.getMessage()));
             logs.finish(id, Status.FAILED, new Totals(hcChecked, dist.rooms(), dist.done(), dist.needCaptcha(), dist.failed(),
                     hcSaved + dist.saved()), "Run failed: " + e.getMessage(), lines);
-
         } finally {
             running.set(false);
         }
@@ -220,13 +205,11 @@ public class CauseListAutoRunService {
         return ZonedDateTime.now(IST).format(CLOCK).toLowerCase(Locale.ENGLISH) + "  " + text;
     }
 
-    // Scheduler card: when the next run is, for which date, and how the last one went
     public CauseListScheduleDto schedule() {
         ZonedDateTime now = ZonedDateTime.now(IST);
         ZonedDateTime next = null;
         LocalDate nextFor = null;
 
-        // The times are the ones saved in Admin > Schedulers (empty when that job is switched off); each time has its own date choice
         List<SchedulerRegistry.Timed> times = registry.timesOf("causelist_evening");
         List<String> crons = new ArrayList<>();
         ZonedDateTime evening = null;
@@ -242,7 +225,6 @@ public class CauseListAutoRunService {
 
         if (enabled && evening != null) {
             next = evening;
-            // The first hearing date the next run looks up (the date choice of that time, set in Admin > Schedulers)
             List<LocalDate> dates = SchedulerRegistry.datesFor(eveningTarget, evening.toLocalDate());
             nextFor = dates.isEmpty() ? evening.toLocalDate().plusDays(1) : dates.get(0);
         }
@@ -259,14 +241,12 @@ public class CauseListAutoRunService {
         }
     }
 
-    // The clock hours any of the crons fires at in a day
     static List<Integer> hoursOf(List<String> expressions) {
         TreeSet<Integer> hours = new TreeSet<>();
         for (String expression : expressions) hours.addAll(hoursOf(expression));
         return new ArrayList<>(hours);
     }
 
-    // The clock hours one cron fires at in a day
     static List<Integer> hoursOf(String expression) {
         TreeSet<Integer> hours = new TreeSet<>();
 

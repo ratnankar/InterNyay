@@ -13,8 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.regex.Pattern;
 
-// The "Import from eCourts" list of an account. Every call is scoped to one account. A newer upload replaces the list
-// of an older one (updatedAt), so two devices cannot overwrite a fresh upload with a stale one
 @Service
 @RequiredArgsConstructor
 public class EcourtsImportService {
@@ -32,7 +30,6 @@ public class EcourtsImportService {
         return repo.findByAccountId(accountId).map(this::toDto).orElse(NONE);
     }
 
-    // An older change than the stored one is ignored and the stored list is returned, so the app can take the server's copy
     @Transactional
     public EcourtsImportDto save(Long accountId, EcourtsImportRequest req) {
         JsonNode items = req.items();
@@ -67,7 +64,6 @@ public class EcourtsImportService {
         return toDto(repo.save(row));
     }
 
-    // "Clear" in the import window: the list is forgotten on every device
     @Transactional
     public void clear(Long accountId) {
         repo.deleteByAccountId(accountId);

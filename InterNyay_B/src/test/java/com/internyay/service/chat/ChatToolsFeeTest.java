@@ -13,7 +13,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-// Court fee amounts the assistant quotes must stay equal to the Court Fee Calculator page (same scales, same rounding)
 class ChatToolsFeeTest {
 
     private static JsonNode cfg;

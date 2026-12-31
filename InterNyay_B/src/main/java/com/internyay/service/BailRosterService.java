@@ -23,7 +23,8 @@ import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// CRUD for the bail roster, entries are managed by admin
+import static com.internyay.util.Texts.blankToNull;
+
 @Service
 @RequiredArgsConstructor
 public class BailRosterService {
@@ -34,18 +35,15 @@ public class BailRosterService {
     private final BailRosterJudgeRepository rosterJudgeRepo;
     private final JudgeRepository judgeRepo;
 
-    // Optional court / district filters
     public List<BailRosterDto> list(String court, String district) {
         return toDtos(bailRosterRepo.findByFilters(blankToNull(court), blankToNull(district)));
     }
 
-    // Entry by id or 404
     public BailRosterEntry get(Long id) {
         return bailRosterRepo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Bail roster entry not found"));
     }
 
-    // New entry stamped with its creation time
     @Transactional
     public BailRosterDto create(BailRosterRequest req) {
         BailRosterEntry entry = new BailRosterEntry();
@@ -56,7 +54,6 @@ public class BailRosterService {
         return toDtos(List.of(saved)).get(0);
     }
 
-    // Edit an entry and stamp the update time
     @Transactional
     public BailRosterDto update(Long id, BailRosterRequest req) {
         BailRosterEntry entry = get(id);
@@ -67,7 +64,6 @@ public class BailRosterService {
         return toDtos(List.of(saved)).get(0);
     }
 
-    // Removes a roster entry and its judge links
     @Transactional
     public void delete(Long id) {
         BailRosterEntry entry = get(id);
@@ -75,7 +71,6 @@ public class BailRosterService {
         bailRosterRepo.delete(entry);
     }
 
-    // Keeps the bail_roster_judges table equal to the officer ids saved on the entry
     private void syncJudgeLinks(BailRosterEntry entry) {
         rosterJudgeRepo.deleteByRosterId(entry.getId());
         rosterJudgeRepo.flush();
@@ -85,7 +80,6 @@ public class BailRosterService {
                 .toList());
     }
 
-    // Resolve all judge ids in one go instead of one lookup per row
     private List<BailRosterDto> toDtos(List<BailRosterEntry> entries) {
         Set<Long> ids = new LinkedHashSet<>();
         for (BailRosterEntry e : entries) {
@@ -101,7 +95,6 @@ public class BailRosterService {
         return entries.stream().map(e -> BailRosterDto.from(e, judges)).toList();
     }
 
-    // Copy request fields onto the entry, the district decides the court
     private void applyDetails(BailRosterEntry entry, BailRosterRequest req) {
         String canonicalDistrict = courtService.requireDistrict(req.getDistrict());
         entry.setDistrict(canonicalDistrict);
@@ -158,7 +151,6 @@ public class BailRosterService {
         applyValidity(entry, req);
     }
 
-    // Roster validity: from date, and either an end date or "until further order"
     private void applyValidity(BailRosterEntry entry, BailRosterRequest req) {
         entry.setFromDate(req.getFromDate());
         entry.setFurtherOrder(req.isFurtherOrder());
@@ -173,10 +165,5 @@ public class BailRosterService {
             throw new IllegalArgumentException("Till date cannot be before the from date");
         }
         entry.setTillDate(req.getTillDate());
-    }
-
-    // Empty strings become null
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

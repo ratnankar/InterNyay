@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// User details sent to the frontend, the password is never included
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class UserDto {
 
@@ -19,42 +18,31 @@ public class UserDto {
     public String profilePicture;
 
     public String upiId;
-    // Payment QR code image
     public String qrImage;
 
     public String planCode;
-    // Associate limit set by an admin for this advocate (null = the plan's limit applies, -1 = unlimited)
     public Integer associateLimit;
 
     public String role;
     public Boolean active;
-    // True when the user deactivated their own account
     public Boolean selfDeactivated;
     public LocalDateTime createdAt;
 
-    // Only filled for the user's own profile
     public String advocateCode;
 
-    // Only filled for the user's own profile
     public Boolean passwordSet;
     public Boolean googleLinked;
-    // Only filled for the user's own profile: has a transaction PIN been created
     public Boolean txnPinSet;
-    // Only filled for the user's own profile: ids of the preferred courts (empty when none was set)
     public java.util.List<Long> courtPreferenceIds;
 
-    // For an associate, the advocate they work under
     public Long advocateId;
     public String advocateName;
     public String advocateBarNo;
 
-    // For a hired advocate, the corporate account that created the account
     public Long corporateId;
-    // True for an account that registered as a corporate account
     public boolean corporateAccount;
     public String corporateName;
 
-    // Builds the DTO from the user, plan is only set for advocates
     public static UserDto from(User u, String qrImage) {
         User adv = u.getAdvocate();
         return UserDto.builder()
@@ -83,7 +71,6 @@ public class UserDto {
                 .build();
     }
 
-    // Adds the private details only the user may see
     public static UserDto fromSelf(User u, String qrImage) {
         UserDto dto = from(u, qrImage);
         dto.advocateCode = u.isAdvocate() ? u.getAdvocateCode() : null;

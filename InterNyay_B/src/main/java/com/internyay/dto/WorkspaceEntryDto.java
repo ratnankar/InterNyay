@@ -2,7 +2,6 @@ package com.internyay.dto;
 
 import com.internyay.entity.WorkspaceEntry;
 
-// A canvas entry as sent to and from the app. deleted is true for an entry that was removed
 public record WorkspaceEntryDto(
         String id,
         String workspaceId,

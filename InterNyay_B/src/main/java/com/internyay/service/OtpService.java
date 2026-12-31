@@ -3,22 +3,17 @@ package com.internyay.service;
 import com.internyay.entity.RegistrationOtp;
 import com.internyay.repository.RegistrationOtpRepository;
 import com.internyay.util.Emails;
+import com.internyay.util.OtpCodes;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-// Email OTP for registration
 @Service
 public class OtpService {
-
-    private static final String DIGITS = "0123456789";
-
-    private final SecureRandom random = new SecureRandom();
 
     private final RegistrationOtpRepository otpRepo;
     private final PasswordEncoder passwordEncoder;
@@ -47,11 +42,10 @@ public class OtpService {
         this.maxAttempts = maxAttempts;
     }
 
-    // Generate and email a code, repeated requests are limited
     @Transactional
     public void sendOtp(String rawEmail, String name) {
 
-        String email = normalise(rawEmail);
+        String email = Emails.normalize(rawEmail);
         LocalDateTime now = LocalDateTime.now();
 
         RegistrationOtp existing = otpRepo.findByEmail(email).orElse(null);
@@ -65,7 +59,7 @@ public class OtpService {
             }
         }
 
-        String code = generateCode();
+        String code = OtpCodes.generate();
 
         emailService.sendOtp(email, name, code, expiryMinutes);
 
@@ -80,11 +74,10 @@ public class OtpService {
         otpRepo.save(otp);
     }
 
-    // Check the code, wrong attempts are counted
     @Transactional
     public void verifyOtp(String rawEmail, String code) {
 
-        String email = normalise(rawEmail);
+        String email = Emails.normalize(rawEmail);
         RegistrationOtp otp = otpRepo.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "No verification code was sent to this email — request one first"));
@@ -113,11 +106,10 @@ public class OtpService {
         otpRepo.save(otp);
     }
 
-    // Registration is only allowed for an email that passed the check
     @Transactional(readOnly = true)
     public void requireVerified(String rawEmail) {
 
-        String email = normalise(rawEmail);
+        String email = Emails.normalize(rawEmail);
         RegistrationOtp otp = otpRepo.findByEmail(email).orElse(null);
 
         boolean ok = otp != null
@@ -130,23 +122,8 @@ public class OtpService {
         }
     }
 
-    // Delete the OTP once the account is created
     @Transactional
     public void consume(String rawEmail) {
-        otpRepo.deleteByEmail(normalise(rawEmail));
-    }
-
-    // Random 6 digit code
-    private String generateCode() {
-        StringBuilder sb = new StringBuilder(6);
-        for (int i = 0; i < 6; i++) {
-            sb.append(DIGITS.charAt(random.nextInt(DIGITS.length())));
-        }
-        return sb.toString();
-    }
-
-    // Lower case, trimmed email
-    private static String normalise(String email) {
-        return Emails.normalize(email);
+        otpRepo.deleteByEmail(Emails.normalize(rawEmail));
     }
 }

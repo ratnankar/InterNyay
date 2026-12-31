@@ -23,13 +23,13 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// The data tools the chat assistant can call, every tool only reads the asking advocate's own data
+import static com.internyay.util.Texts.trimToEmpty;
+
 @Component
 @RequiredArgsConstructor
 public class ChatTools {
 
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
-    // Result size limits so answers stay small
     private static final int DEFAULT_LIMIT = 25;
     private static final int MAX_LIMIT = 100;
 
@@ -62,12 +62,10 @@ public class ChatTools {
     private final CourtService courtService;
     private final FeeCalculatorService feeCalculatorService;
 
-    // Today in court time
     public static LocalDate today() {
         return LocalDate.now(IST);
     }
 
-    // Tool list sent to the model, fee tools are left out for associates
     public List<Map<String, Object>> definitions(boolean associate) {
         List<Map<String, Object>> tools = new ArrayList<>();
 
@@ -324,7 +322,6 @@ public class ChatTools {
         return tools;
     }
 
-    // Runs a tool by name
     @Transactional(readOnly = true)
     public Object execute(String name, JsonNode raw, ChatContext ctx) {
         ToolInput in = new ToolInput(raw);
@@ -397,7 +394,6 @@ public class ChatTools {
         return result;
     }
 
-    // Dashboard style summary: counts, today's and upcoming hearings
     private Object overview(ChatContext ctx) {
         LocalDate today = today();
         List<Case> cases = caseRepo.findByUser_Id(ctx.userId());
@@ -446,7 +442,6 @@ public class ChatTools {
         return rec.map();
     }
 
-    // Open cases heard on a date
     private List<Map<String, Object>> hearingsOn(List<Case> open, LocalDate date) {
         Map<Long, String> judges = judgeService.judgeNamesFor(open);
         return open.stream()
@@ -455,7 +450,6 @@ public class ChatTools {
                 .toList();
     }
 
-    // Search by words and filters
     private Object searchCases(ToolInput in, ChatContext ctx) {
         List<String> tokens = tokens(in.text("query"));
         String status = in.text("status");
@@ -475,7 +469,7 @@ public class ChatTools {
 
         List<Case> matched = caseRepo.findByUser_Id(ctx.userId()).stream()
                 .filter(c -> matchesAll(haystack(c), tokens))
-                .filter(c -> status == null || status.equalsIgnoreCase(trim(c.getStatus())))
+                .filter(c -> status == null || status.equalsIgnoreCase(trimToEmpty(c.getStatus())))
                 .filter(c -> nature == null || nature.equalsIgnoreCase(c.getCaseNature()))
                 .filter(c -> court == null || lower(c.getCourt()).contains(court))
                 .filter(c -> district == null || lower(c.getDistrict()).contains(district))
@@ -499,7 +493,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Full detail of one case: parties, hearings, documents, fees
     private Object getCase(ToolInput in, ChatContext ctx) {
         Case c = resolveCase(in, ctx);
         String judge = judgeService.judgeNamesFor(List.of(c)).get(c.getId());
@@ -589,7 +582,6 @@ public class ChatTools {
         return rec.map();
     }
 
-    // Clients, optionally by type or name
     private Object listClients(ToolInput in, ChatContext ctx) {
         List<String> tokens = tokens(in.text("query"));
         String type = in.text("type");
@@ -613,13 +605,11 @@ public class ChatTools {
                 .map();
     }
 
-    // Matches a client type or label
     private boolean isType(Client c, String type) {
         if (c.getType() == null) return false;
         return c.getType().getValue().equalsIgnoreCase(type) || c.getType().name().equalsIgnoreCase(type);
     }
 
-    // One client with their cases
     private Object getClient(ToolInput in, ChatContext ctx) {
         Client client = resolveClient(in, ctx);
         List<Case> cases = caseRepo.findByUser_Id(ctx.userId()).stream()
@@ -646,7 +636,6 @@ public class ChatTools {
         return rec.map();
     }
 
-    // Hearing history of a case or a date range
     private Object getHearings(ToolInput in, ChatContext ctx) {
         LocalDate from = Optional.ofNullable(in.date("from")).orElseGet(ChatTools::today);
         LocalDate to = Optional.ofNullable(in.date("to")).orElse(from.plusDays(30));
@@ -693,7 +682,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Everything on one day: hearings, judges on leave, holidays
     private Object hearingDay(ToolInput in, ChatContext ctx) {
         LocalDate date = in.date("date");
         if (date == null) throw new IllegalArgumentException("date is required");
@@ -723,7 +711,6 @@ public class ChatTools {
                 .map(c -> caseRow(c, null))
                 .toList();
 
-        // The advocate's own courts come first
         rows = myCourtsFirst(rows, ctx);
         listed = myCourtsFirst(listed, ctx);
 
@@ -736,7 +723,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Rows of the advocate's own courts first (in the order of the courts), other rows after them, order otherwise kept
     private static List<Map<String, Object>> myCourtsFirst(List<Map<String, Object>> rows, ChatContext ctx) {
         if (ctx.courts().isEmpty()) return rows;
         List<Map<String, Object>> sorted = new ArrayList<>(rows);
@@ -747,7 +733,6 @@ public class ChatTools {
         return sorted;
     }
 
-    // Billed, received and due amounts
     private Object feeOverview(ToolInput in, ChatContext ctx) {
         if (ctx.feesHidden()) throw new IllegalArgumentException("Fee details are not available on this account");
 
@@ -799,7 +784,6 @@ public class ChatTools {
                 .map();
     }
 
-    // To-do tasks by status
     private Object listTasks(ToolInput in, ChatContext ctx) {
         String status = in.text("status");
         boolean overdueOnly = in.flag("overdue_only", false);
@@ -823,7 +807,6 @@ public class ChatTools {
         return Rec.of().always("count", rows.size()).always("tasks", rows).map();
     }
 
-    // Office expenses
     private Object listExpenses(ToolInput in, ChatContext ctx) {
         boolean unpaidOnly = in.flag("unpaid_only", false);
 
@@ -851,7 +834,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Documents by name, type, case or client
     private Object searchDocuments(ToolInput in, ChatContext ctx) {
         List<String> tokens = tokens(in.text("query"));
         String type = in.text("type");
@@ -864,7 +846,7 @@ public class ChatTools {
 
         List<DocumentDto> matched = documentService.listForUser(ctx.userId()).stream()
                 .filter(d -> matchesAll(lower(d.getName()) + " " + lower(d.getFileName()), tokens))
-                .filter(d -> type == null || type.equalsIgnoreCase(trim(d.getType())))
+                .filter(d -> type == null || type.equalsIgnoreCase(trimToEmpty(d.getType())))
                 .filter(d -> caseId == null || caseId.equals(d.getCaseId()))
                 .filter(d -> clientId == null || clientId.equals(d.getClientId()))
                 .toList();
@@ -884,7 +866,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Judges List search
     private Object findJudges(ToolInput in) {
         String query = in.text("query");
         String court = in.text("court");
@@ -922,7 +903,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Judges on leave on a date
     private Object judgesOnLeave(ToolInput in) {
         JudgeOnLeaveResponse r = quickAccessService.getJudgesOnLeave(in.text("court"), in.text("district"));
         String who = in.text("query");
@@ -932,7 +912,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Leave entries as plain rows
     private List<Map<String, Object>> leaveRows(List<JudgeOnLeaveDto> rows, String who) {
         if (rows == null) return List.of();
         return rows.stream().filter(j -> who == null || judgeNameMatches(who, j.getName())).limit(MAX_LIMIT).map(j -> Rec.of()
@@ -944,7 +923,6 @@ public class ChatTools {
                 .put("reason", j.getReason()).map()).toList();
     }
 
-    // Court holidays in a range
     private Object holidays(ToolInput in, ChatContext ctx) {
         LocalDate from = Optional.ofNullable(in.date("from")).orElseGet(ChatTools::today);
         LocalDate to = Optional.ofNullable(in.date("to")).orElse(from.plusDays(90));
@@ -971,7 +949,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Bail roster entries
     private Object bailRoster(ToolInput in) {
         List<String> tokens = tokens(in.text("query"));
 
@@ -995,7 +972,6 @@ public class ChatTools {
         return Rec.of().always("count", rows.size()).always("entries", rows).map();
     }
 
-    // Duty magistrate roster entries
     private Object dutyMagistrate(ToolInput in) {
         List<String> tokens = tokens(in.text("query"));
 
@@ -1019,7 +995,6 @@ public class ChatTools {
         return Rec.of().always("count", rows.size()).always("entries", rows).map();
     }
 
-    // Latest notifications and circulations
     private Object notifications(ToolInput in) {
         String source = lower(in.text("source"));
         List<String> tokens = tokens(in.text("query"));
@@ -1044,7 +1019,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Police stations, sub-divisions and districts
     private Object policeDirectory(ToolInput in) {
         List<String> tokens = tokens(in.text("query"));
         int limit = in.number("limit", 10, 1, 40);
@@ -1084,7 +1058,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Which DRT or consumer commission covers a police station or amount
     private Object jurisdiction(ToolInput in) {
         String kind = in.text("kind");
         List<String> tokens = tokens(in.text("query"));
@@ -1121,7 +1094,6 @@ public class ChatTools {
         return Rec.of().always("count", rows.size()).always("commissions", rows).map();
     }
 
-    // Subscription plan of the advocate. Associates only see what their advocate's plan includes, never prices
     private Object myPlan(ChatContext ctx) {
         User advocate = userRepo.findById(ctx.userId()).orElseThrow(() -> new NoSuchElementException("Account not found"));
         MyPlanDto mine = planService.myPlan(advocate);
@@ -1163,18 +1135,15 @@ public class ChatTools {
                 .map();
     }
 
-    // Readable names of the features a plan unlocks, a plan without a feature list gets every feature
     private static List<String> featureLabels(PlanDto plan) {
         if (plan.featureKeys == null) return new ArrayList<>(PlanService.CATALOG.values());
         return plan.featureKeys.stream().map(k -> PlanService.CATALOG.getOrDefault(k, k)).toList();
     }
 
-    // Whole rupees of a plan price in the same Indian format as the other tools, null when there is no price
     private static String planMoney(Integer rupees) {
         return rupees == null ? null : Rec.rupees(BigDecimal.valueOf(rupees));
     }
 
-    // Legal forms library, only when the advocate's plan includes it
     private Object legalForms(ToolInput in, ChatContext ctx) {
         User owner = userRepo.findById(ctx.userId()).orElseThrow(() -> new NoSuchElementException("Account not found"));
         User account = userRepo.findById(ctx.accountId()).orElse(owner);
@@ -1208,7 +1177,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Misc. applications with their hearing history, filtered like the Misc. Applications page
     private Object miscApplications(ToolInput in, ChatContext ctx) {
         String status = in.text("status");
         String outcome = in.text("outcome");
@@ -1233,7 +1201,6 @@ public class ChatTools {
                 .map();
     }
 
-    // One misc. application as a row
     private Map<String, Object> miscRow(MiscApplicationDto a) {
         return Rec.of()
                 .always("id", a.id)
@@ -1257,12 +1224,10 @@ public class ChatTools {
                 .map();
     }
 
-    // Misc. applications with a hearing on a date, as rows with their case's court and judge
     private List<Map<String, Object>> miscOnDate(LocalDate date, ChatContext ctx) {
         return miscService.onDate(ctx.userId(), date.toString()).stream().map(this::miscRow).toList();
     }
 
-    // Misc. applications heard in a date range: their next hearing date and the dates in their hearing history
     private List<Map<String, Object>> miscInRange(LocalDate from, LocalDate to, Long caseId, ChatContext ctx) {
         String lo = from.toString();
         String hi = to.toString();
@@ -1280,7 +1245,6 @@ public class ChatTools {
     private static final int DOC_PART_CHARS = 8000;
     private static final long DOC_MAX_BYTES = 25L * 1024 * 1024;
 
-    // Text of one of the advocate's own PDFs, in parts
     private Object readDocument(ToolInput in, ChatContext ctx) {
         String id = in.text("document_id");
         if (id == null) throw new IllegalArgumentException("document_id is required");
@@ -1334,13 +1298,11 @@ public class ChatTools {
                 .map();
     }
 
-    // Offset of the next page, null when this page reaches the end
     private static Integer nextOffset(ToolInput in, int limit, int total) {
         int next = in.number("offset", 0, 0, 100000) + limit;
         return next < total ? next : null;
     }
 
-    // Court rooms from the court table: building, floor and room numbers
     private Object courtRooms(ToolInput in) {
         String court = lower(in.text("court"));
         String district = lower(in.text("district"));
@@ -1369,7 +1331,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Quick Links directory (enabled links only), optionally filtered by words
     private Object quickLinks(ToolInput in) {
         List<String> tokens = tokens(in.text("query"));
         List<Map<String, Object>> groups = new ArrayList<>();
@@ -1391,7 +1352,6 @@ public class ChatTools {
                 .always("note", "Give web addresses in full so they can be tapped.").map();
     }
 
-    // Court fee from the same rules the Court Fee Calculator page uses (admin edits included)
     private Object courtFee(ToolInput in) {
         JsonNode cfg = feeCalculatorService.current();
         JsonNode defaults = feeCalculatorService.defaultRules();
@@ -1409,12 +1369,10 @@ public class ChatTools {
             }
         }
 
-        // Scales: the saved ones, completed with the built-in ones
         Map<String, JsonNode> scales = new LinkedHashMap<>();
         defaults.path("scales").fields().forEachRemaining(e -> scales.put(e.getKey(), e.getValue()));
         cfg.path("scales").fields().forEachRemaining(e -> scales.put(e.getKey(), e.getValue()));
 
-        // State: by key or name, the first listed one is the default
         List<JsonNode> states = new ArrayList<>();
         for (JsonNode j : cfg.path("jurisdictions")) if (j.hasNonNull("key") && scales.containsKey(j.path("scale").asText())) states.add(j);
         if (states.isEmpty()) for (JsonNode j : defaults.path("jurisdictions")) states.add(j);
@@ -1426,7 +1384,6 @@ public class ChatTools {
             }
         }
 
-        // The rule of the case type: probate and succession have a scale but no case type of their own
         JsonNode rule = null;
         for (JsonNode r : cfg.path("caseTypes")) if (type.equals(r.path("caseType").asText())) { rule = r; break; }
         if (rule == null && (type.equals("probate") || type.equals("succession"))) {
@@ -1477,7 +1434,6 @@ public class ChatTools {
         return rec.map();
     }
 
-    // Fee of one scale for a value: same bands, steps and cap as the calculator page
     static double scaleFee(JsonNode scale, double v) {
         if (scale == null || !(v > 0) || !scale.path("slabs").isArray() || scale.path("slabs").isEmpty()) return 0;
         JsonNode slabs = scale.path("slabs");
@@ -1496,12 +1452,10 @@ public class ChatTools {
         return cap > 0 ? Math.min(fee, cap) : fee;
     }
 
-    // Rounded to paise like the calculator page
     static double money(double n) {
         return Math.round(n * 100 + 1e-6) / 100.0;
     }
 
-    // Consumer forum by value
     private static String consumerForum(JsonNode cfg, JsonNode defaults, double value) {
         JsonNode list = cfg.path("forums").isArray() && !cfg.path("forums").isEmpty() ? cfg.path("forums") : defaults.path("forums");
         for (JsonNode f : list) {
@@ -1510,7 +1464,6 @@ public class ChatTools {
         return list.get(list.size() - 1).path("label").asText();
     }
 
-    // Next file number and released numbers
     private Object fileNumbers(ChatContext ctx) {
         FileNumberSummaryDto s = fileNumberService.summary(ctx.userId());
         return Rec.of()
@@ -1524,7 +1477,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Case by id or by case no / file no / CNR, only the user's own
     private Case resolveCase(ToolInput in, ChatContext ctx) {
         Long id = in.id("case_id");
         String reference = in.text("reference");
@@ -1540,16 +1492,15 @@ public class ChatTools {
         if (reference == null) throw new IllegalArgumentException("case_id or reference is required");
 
         List<Case> hits = caseRepo.findByUser_Id(ctx.userId()).stream()
-                .filter(c -> reference.equalsIgnoreCase(trim(c.getCaseNo()))
-                        || reference.equalsIgnoreCase(trim(c.getFileNo()))
-                        || reference.equalsIgnoreCase(trim(c.getCnrNo())))
+                .filter(c -> reference.equalsIgnoreCase(trimToEmpty(c.getCaseNo()))
+                        || reference.equalsIgnoreCase(trimToEmpty(c.getFileNo()))
+                        || reference.equalsIgnoreCase(trimToEmpty(c.getCnrNo())))
                 .toList();
 
         if (hits.isEmpty()) throw new NoSuchElementException("Case not found");
         return hits.get(0);
     }
 
-    // Client by id or name, only the user's own
     private Client resolveClient(ToolInput in, ChatContext ctx) {
         Long id = in.id("client_id");
         String name = in.text("name");
@@ -1565,7 +1516,7 @@ public class ChatTools {
         List<Client> hits = mine.stream().filter(c -> lower(c.getName()).contains(lower(name))).toList();
         if (hits.isEmpty()) throw new NoSuchElementException("Client not found");
         if (hits.size() > 1) {
-            Optional<Client> exact = hits.stream().filter(c -> name.equalsIgnoreCase(trim(c.getName()))).findFirst();
+            Optional<Client> exact = hits.stream().filter(c -> name.equalsIgnoreCase(trimToEmpty(c.getName()))).findFirst();
             if (exact.isPresent()) return exact.get();
             throw new IllegalArgumentException("Several clients match: " + hits.stream()
                     .limit(10).map(c -> c.getName() + " (id " + c.getId() + ")").collect(Collectors.joining(", ")));
@@ -1573,7 +1524,6 @@ public class ChatTools {
         return hits.get(0);
     }
 
-    // Compact case summary row
     private Map<String, Object> caseRow(Case c, String judge) {
         return Rec.of()
                 .always("id", c.getId())
@@ -1595,7 +1545,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Compact client summary row
     private Map<String, Object> clientRow(Client c, List<Case> allCases) {
         List<Case> mine = allCases.stream().filter(x -> involves(x, c.getId())).toList();
         return Rec.of()
@@ -1612,7 +1561,6 @@ public class ChatTools {
                 .map();
     }
 
-    // Compact document row
     private Map<String, Object> docRow(DocumentDto d) {
         return Rec.of()
                 .put("id", d.getId())
@@ -1627,10 +1575,8 @@ public class ChatTools {
                 .map();
     }
 
-    // A client on a case with their role
     private record ClientRefView(Long id, String name, String email, String role, boolean primary) {}
 
-    // Primary and additional clients of a case
     private List<ClientRefView> clientsOf(Case c) {
         List<ClientRefView> out = new ArrayList<>();
         Map<Long, String> roles = c.getClientSubTypes() == null ? Map.of() : c.getClientSubTypes();
@@ -1647,14 +1593,12 @@ public class ChatTools {
         return out;
     }
 
-    // True when the client is on the case
     private boolean involves(Case c, Long clientId) {
         if (c.getClient() != null && clientId.equals(c.getClient().getId())) return true;
         return c.getAdditionalClients() != null
                 && c.getAdditionalClients().stream().anyMatch(x -> clientId.equals(x.getId()));
     }
 
-    // All searchable text of a case in one string
     private String haystack(Case c) {
         StringBuilder sb = new StringBuilder();
         for (String s : new String[]{c.getTitle(), c.getCaseNo(), c.getFileNo(), c.getCnrNo(),
@@ -1668,7 +1612,6 @@ public class ChatTools {
         return sb.toString();
     }
 
-    // Judicial officers of a bail roster entry as text
     private String officers(BailRosterDto b) {
         if (b.getJudicialOfficers() != null && !b.getJudicialOfficers().isEmpty()) {
             return b.getJudicialOfficers().stream().map(JudgeRefDto::getName).collect(Collectors.joining(", "));
@@ -1676,7 +1619,6 @@ public class ChatTools {
         return b.getJudicialOfficersText();
     }
 
-    // Judge reference as a row
     private Map<String, Object> refRow(JudgeRefDto j) {
         if (j == null) return null;
         return Rec.of()
@@ -1686,22 +1628,18 @@ public class ChatTools {
                 .put("virtualCourtLink", j.getVirtualCourtLink()).map();
     }
 
-    // True on days the advocate blocked
     private boolean blocked(LocalDate date, ChatContext ctx) {
         return hearingDayService.list(ctx.userId()).contains(date);
     }
 
-    // Task is done
     private boolean isCompleted(Task t) {
         return TaskStatuses.COMPLETED.equalsIgnoreCase(TaskStatuses.normalize(t.getStatus()));
     }
 
-    // Open task past its due date
     private boolean isOverdue(Task t, LocalDate today) {
         return !isCompleted(t) && t.getDueDate() != null && t.getDueDate().isBefore(today);
     }
 
-    // "Main (Floor 2)": the building with its floor in brackets, nothing when there is no building
     static String buildingWithFloor(String building, String floor) {
         String b = building == null ? "" : building.trim();
         if (b.isEmpty()) return null;
@@ -1711,7 +1649,6 @@ public class ChatTools {
         return b + " (" + (words ? f : "Floor " + f) + ")";
     }
 
-    // Latest hearing held up to today, misc.-only lines left out
     private LocalDate lastHearing(Case c, ChatContext ctx) {
         LocalDate today = today();
         return hearingRepo.findByLegalCase_IdAndUser_IdOrderByDateDesc(c.getId(), ctx.userId()).stream()
@@ -1719,7 +1656,6 @@ public class ChatTools {
                 .map(Hearing::getDate).findFirst().orElse(null);
     }
 
-    // History entry that only repeats a misc. application line
     private boolean isMiscOnlyNote(HearingDto h) {
         Hearing probe = new Hearing();
         probe.setNotes(h.getNotes());
@@ -1728,13 +1664,11 @@ public class ChatTools {
         return MiscHearings.isMiscOnly(probe);
     }
 
-    // Judge names compared by the shared name rules (titles, dots, case and word order do not matter), plain text as a fallback
     private static boolean judgeNameMatches(String query, String name) {
         if (query == null || name == null) return false;
         return CourtMatch.nameSearchMatches(query, name) || name.toLowerCase().contains(query.toLowerCase().trim());
     }
 
-    // True when the name rules match any of the officer names (a comma separated text, or link judges)
     private static boolean judgeNameMatches(String query, String officerText, JudgeRefDto... links) {
         if (officerText != null) {
             for (String n : officerText.split(",")) if (judgeNameMatches(query, n.trim())) return true;
@@ -1743,12 +1677,10 @@ public class ChatTools {
         return false;
     }
 
-    // Case numbers compared ignoring case and spaces
     private boolean sameNo(String a, String b) {
         return com.internyay.util.CourtMatch.sameCourtNo(a, b);
     }
 
-    // Readable label for the client side
     private static String sideLabel(String side) {
         if (side == null) return null;
         return "COMPLAINANT".equalsIgnoreCase(side)
@@ -1756,38 +1688,27 @@ public class ChatTools {
                 : "Clients are on the Accused / Respondent / Defendant side";
     }
 
-    // Search text split into lower case words
     private static List<String> tokens(String query) {
         if (query == null) return List.of();
         return Arrays.stream(query.toLowerCase().split("\\s+")).filter(s -> !s.isBlank()).toList();
     }
 
-    // All words are present
     private static boolean matchesAll(String text, List<String> tokens) {
         return tokens.stream().allMatch(text::contains);
     }
 
-    // Null safe lower case
     private static String lower(String s) {
         return s == null ? "" : s.toLowerCase();
     }
 
-    // Null safe trim
-    private static String trim(String s) {
-        return s == null ? "" : s.trim();
-    }
-
-    // Dash for empty values
     private static String orDash(String s) {
         return s == null || s.isBlank() ? "Unspecified" : s.trim();
     }
 
-    // Null becomes zero
     private static BigDecimal nz(BigDecimal v) {
         return v == null ? BigDecimal.ZERO : v;
     }
 
-    // Null becomes an empty list
     private static <T> List<T> orEmpty(List<T> list) {
         return list == null ? List.of() : list;
     }

@@ -4,18 +4,14 @@ import lombok.*;
 
 import java.util.List;
 
-// Whole police directory in one response: districts, sub divisions and stations
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class PoliceDirectoryDto {
 
     private List<District> districts;
-    // CAW headquarter details
     private CawHeadquarter cawHeadquarter;
-    // Note about where the data came from
     private String sourceNote;
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
-    // An officer's post and contact details
     public static class Office {
         private Long id;
         private String post;
@@ -25,7 +21,6 @@ public class PoliceDirectoryDto {
     }
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
-    // A police district with its senior officers
     public static class District {
         private Long id;
         private String name;
@@ -36,12 +31,10 @@ public class PoliceDirectoryDto {
         private Office dcp;
         private List<Office> addlDcp;
         private Office caw;
-        // Sub divisions under the district
         private List<SubDivision> subDivisions;
     }
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
-    // A sub division headed by an ACP
     public static class SubDivision {
         private Long id;
         private String acp;
@@ -52,7 +45,6 @@ public class PoliceDirectoryDto {
     }
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
-    // A police station
     public static class Station {
         private Long id;
         private String name;
@@ -63,7 +55,6 @@ public class PoliceDirectoryDto {
     }
 
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
-    // CAW cell headquarter
     public static class CawHeadquarter {
         private String post;
         private String address;

@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-// Bail roster row with the judges already resolved for the frontend
 @Getter @Builder
 public class BailRosterDto {
 
@@ -17,25 +16,20 @@ public class BailRosterDto {
     private String court;
     private String district;
 
-    // Judges linked from the Judges List
     private List<JudgeRefDto> judicialOfficers;
 
-    // Plain text names saved with the entry
     private String judicialOfficersText;
 
     private String policeStationAgencies;
 
-    // Judges shown as quick links
     private JudgeRefDto linkOneJudge;
     private JudgeRefDto linkTwoJudge;
 
     private LocalDate issuedOn;
     private LocalDate fromDate;
     private LocalDate tillDate;
-    // True when the roster runs until a further order
     private boolean furtherOrder;
 
-    // Builds the DTO, judges is a lookup of id -> judge
     public static BailRosterDto from(BailRosterEntry b, Map<Long, Judge> judges) {
         List<JudgeRefDto> officers = new ArrayList<>();
         for (Long id : idsOf(b.getJudicialOfficerIds())) {
@@ -59,7 +53,6 @@ public class BailRosterDto {
                 .build();
     }
 
-    // Reads ids from a comma separated string, bad values are skipped
     public static List<Long> idsOf(String csv) {
         List<Long> out = new ArrayList<>();
         if (csv == null || csv.isBlank()) return out;
@@ -70,7 +63,6 @@ public class BailRosterDto {
             try {
                 out.add(Long.parseLong(t));
             } catch (NumberFormatException ignored) {
-                // not a number: skip this entry
             }
         }
         return out;

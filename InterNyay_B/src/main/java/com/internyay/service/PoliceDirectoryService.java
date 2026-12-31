@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
-// Police directory: districts, sub-divisions and stations, edited by admin
 @Service
 @RequiredArgsConstructor
 public class PoliceDirectoryService {
@@ -30,7 +29,6 @@ public class PoliceDirectoryService {
     private final DrtStationRepository        drtStations;
     private final PoliceSettingRepository     settings;
 
-    // Whole tree built from a few queries
     @Transactional(readOnly = true)
     public PoliceDirectoryDto directory() {
 
@@ -97,7 +95,6 @@ public class PoliceDirectoryService {
                 .build();
     }
 
-    // District names are unique
     @Transactional
     public PoliceDirectoryDto createDistrict(PoliceRequests.DistrictRequest req) {
 
@@ -116,7 +113,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Edit a district and its additional DCP offices
     @Transactional
     public PoliceDirectoryDto updateDistrict(Long id, PoliceRequests.DistrictRequest req) {
 
@@ -135,7 +131,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Removes the district with its sub-divisions, stations and jurisdiction links
     @Transactional
     public PoliceDirectoryDto deleteDistrict(Long id) {
 
@@ -156,7 +151,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Copy request fields onto the district
     private void applyDistrict(PoliceDistrict d, PoliceRequests.DistrictRequest req) {
 
         d.setName(req.getName().trim());
@@ -179,7 +173,6 @@ public class PoliceDirectoryService {
         d.setCawPhone(clean(caw.getPhone()));
     }
 
-    // Replaces the district's additional DCP offices
     private void replaceAddlDcps(PoliceDistrict d, List<PoliceRequests.Office> rows) {
 
         if (rows == null) return;
@@ -203,7 +196,6 @@ public class PoliceDirectoryService {
         }
     }
 
-    // Add a sub-division to a district
     @Transactional
     public PoliceDirectoryDto createSubDivision(PoliceRequests.SubDivisionRequest req) {
 
@@ -225,7 +217,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Edit or move a sub-division
     @Transactional
     public PoliceDirectoryDto updateSubDivision(Long id, PoliceRequests.SubDivisionRequest req) {
 
@@ -247,7 +238,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Also removes jurisdiction links of its stations
     @Transactional
     public PoliceDirectoryDto deleteSubDivision(Long id) {
 
@@ -262,7 +252,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Copy request fields onto the sub-division
     private void applySubDivision(PoliceSubDivision sd, PoliceRequests.SubDivisionRequest req) {
         sd.setAcp(req.getAcp().trim());
         sd.setAddress(clean(req.getAddress()));
@@ -270,7 +259,6 @@ public class PoliceDirectoryService {
         sd.setPhone(clean(req.getPhone()));
     }
 
-    // Add a station to a sub-division
     @Transactional
     public PoliceDirectoryDto createStation(PoliceRequests.StationRequest req) {
 
@@ -293,7 +281,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Edit or move a station
     @Transactional
     public PoliceDirectoryDto updateStation(Long id, PoliceRequests.StationRequest req) {
 
@@ -315,7 +302,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Also removes the station from consumer and DRT jurisdiction lists
     @Transactional
     public PoliceDirectoryDto deleteStation(Long id) {
 
@@ -327,7 +313,6 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Copy request fields onto the station
     private void applyStation(PoliceStation ps, PoliceRequests.StationRequest req) {
         ps.setName(req.getName().trim());
         ps.setPhone(clean(req.getPhone()));
@@ -336,7 +321,6 @@ public class PoliceDirectoryService {
         ps.setPin(clean(req.getPin()));
     }
 
-    // CAW headquarters details and footnote
     @Transactional
     public PoliceDirectoryDto updateSettings(PoliceRequests.SettingsRequest req) {
 
@@ -348,21 +332,18 @@ public class PoliceDirectoryService {
         return directory();
     }
 
-    // Save a setting under its key
     private void put(String key, String value) {
         PoliceSetting s = settings.findById(key).orElseGet(() -> new PoliceSetting(key, null));
         s.setValue(clean(value));
         settings.save(s);
     }
 
-    // Trim, empty or dash becomes null
     private static String clean(String s) {
         if (s == null) return null;
         String t = s.trim();
         return (t.isEmpty() || t.equals("—") || t.equals("-")) ? null : t;
     }
 
-    // Next free sort position
     private static int nextSortOrder(java.util.stream.Stream<Integer> existing) {
         return existing.filter(Objects::nonNull).max(Integer::compare).orElse(-1) + 1;
     }

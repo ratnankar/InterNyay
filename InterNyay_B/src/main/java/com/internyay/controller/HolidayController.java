@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-// Court holidays shown on the calendar
 @RestController
 @RequestMapping("/api/holidays")
 @RequiredArgsConstructor
@@ -21,19 +20,16 @@ public class HolidayController {
 
     private final HolidayRepository holidayRepo;
 
-    // All holidays by date
     @GetMapping
     public ResponseEntity<List<HolidayDto>> list() {
         return ResponseEntity.ok(
                 holidayRepo.findAllByOrderByDateAsc().stream().map(HolidayDto::from).toList());
     }
 
-    // Admin: add a holiday, one per date
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<HolidayDto> create(@RequestBody HolidayRequest req) {
 
-        // Date and label are required, and a date can only have one holiday
         if (req.getDate() == null)                          throw new IllegalArgumentException("Date is required");
         if (req.getLabel() == null || req.getLabel().isBlank())
             throw new IllegalArgumentException("Label is required");
@@ -52,7 +48,6 @@ public class HolidayController {
         return ResponseEntity.ok(HolidayDto.from(holidayRepo.save(holiday)));
     }
 
-    // Admin: edit only the fields that were sent
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<HolidayDto> update(@PathVariable Long id, @RequestBody HolidayRequest req) {
@@ -60,7 +55,6 @@ public class HolidayController {
         Holiday holiday = holidayRepo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Holiday not found"));
 
-        // Only overwrite what the request actually contains
         if (req.getDate() != null)        holiday.setDate(req.getDate());
         if (req.getLabel() != null && !req.getLabel().isBlank()) holiday.setLabel(req.getLabel());
         if (req.getDescription() != null) holiday.setDescription(req.getDescription());
@@ -69,7 +63,6 @@ public class HolidayController {
         return ResponseEntity.ok(HolidayDto.from(holidayRepo.save(holiday)));
     }
 
-    // Admin: delete a holiday
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

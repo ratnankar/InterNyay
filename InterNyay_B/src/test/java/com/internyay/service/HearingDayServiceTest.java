@@ -30,12 +30,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// The daily hearing limit: the usual limit, a limit for one date, and which hearings count towards a day
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class HearingDayServiceTest {
 
-    // A Monday
     private static final LocalDate DAY = LocalDate.of(2026, 10, 19);
     private static final Long USER = 7L;
 
@@ -146,7 +144,6 @@ class HearingDayServiceTest {
 
     @Test
     void aDateCanBeGivenAHigherLimitThanTheDayCurrentlyHolds() {
-        // Raising the limit is how an advocate takes one more hearing on a full day
         user.setDailyHearingLimit(2);
         when(caseRepo.findByUser_IdAndNextHearing(USER, DAY)).thenReturn(List.of(caseWithId(1), caseWithId(2)));
         assertThatThrownBy(() -> service.assertAllowed(DAY, USER, 99L)).isInstanceOf(IllegalArgumentException.class);

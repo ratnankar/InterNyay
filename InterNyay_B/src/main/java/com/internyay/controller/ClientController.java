@@ -15,7 +15,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 
-// Clients of the logged in advocate
 @RestController
 @RequestMapping("/api/clients")
 @RequiredArgsConstructor
@@ -25,7 +24,6 @@ public class ClientController {
     private final DocumentService documentService;
     private final AuthHelper auth;
 
-    // Paged, searchable client list
     @GetMapping
     public ResponseEntity<Page<ClientDto>> list(
             @RequestParam(required = false) String search,
@@ -35,26 +33,22 @@ public class ClientController {
         return ResponseEntity.ok(clientService.list(auth.currentUserId(), search, type, page, size));
     }
 
-    // Create a client, the Create group adds the checks needed only for new clients
     @PostMapping
     public ResponseEntity<ClientDto> create(@Validated({Default.class, ClientRequest.Create.class}) @RequestBody ClientRequest req) {
         return ResponseEntity.ok(clientService.create(req, auth.currentUserId()));
     }
 
-    // Update a client
     @PutMapping("/{id}")
     public ResponseEntity<ClientDto> update(@PathVariable Long id, @Valid @RequestBody ClientRequest req) {
         return ResponseEntity.ok(clientService.update(id, req, auth.currentUserId()));
     }
 
-    // Delete a client
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         clientService.delete(id, auth.currentUserId());
         return ResponseEntity.noContent().build();
     }
 
-    // Upload a document to a client
     @PostMapping(value = "/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<DocumentDto> uploadDoc(
             @PathVariable Long id,

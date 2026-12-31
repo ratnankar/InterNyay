@@ -6,7 +6,6 @@ import lombok.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-// One date a misc. application was listed for. Together they are the application's own hearing history
 @Entity
 @Table(name = "misc_application_hearings", indexes = {
         @Index(name = "idx_misc_app_hearing_date", columnList = "hearing_date")
@@ -24,7 +23,6 @@ public class MiscApplicationHearing {
     @Column(name = "hearing_date", nullable = false)
     private LocalDate hearingDate;
 
-    // What happened at this hearing, entered when the next date was set
     @Column(length = 2000)
     private String note;
 

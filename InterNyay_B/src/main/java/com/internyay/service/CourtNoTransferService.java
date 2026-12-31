@@ -21,12 +21,9 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 
-// Moves court numbers around inside one court, and gives a court no. its district when a judge is listed in it.
-//
-// A court no. that was added without a district is "unassigned": its row has an empty district. It belongs to the court
-// but to no district yet. It can be moved to a district (and building) by the admin, or it moves by itself the first time
-// a judge is listed in it with a district chosen. The row is changed in place, so its id and Mahila mark stay.
-// A judge who sits in the court room follows it, and so do the roster rows that copy the judge's court details.
+import static com.internyay.util.Texts.blankToNull;
+import static com.internyay.util.Texts.trimToEmpty;
+
 @Service
 @RequiredArgsConstructor
 public class CourtNoTransferService {
@@ -37,8 +34,6 @@ public class CourtNoTransferService {
     private final JudgeCourtNoRecordRepository courtNoRepo;
     private final DutyMagistrateRepository dutyRepo;
 
-    // ---- Admin: move a court no. to another building and district of the same court ----
-
     @Transactional
     public List<CourtDto> move(Long id, CourtMoveRequest req) {
         Court row = courtRepo.findById(id).orElseThrow(() -> new NoSuchElementException("Court entry not found"));
@@ -46,20 +41,18 @@ public class CourtNoTransferService {
 
         List<Court> ofCourt = rowsOf(row.getCourt());
         boolean high = ofCourt.stream().anyMatch(Court::isHighCourt);
-        String wantedDistrict = clean(req == null ? null : req.district());
-        String wantedBuilding = clean(req == null ? null : req.building());
-        String wantedFloor = clean(req == null ? null : req.floor());
+        String wantedDistrict = trimToEmpty(req == null ? null : req.district());
+        String wantedBuilding = trimToEmpty(req == null ? null : req.building());
+        String wantedFloor = trimToEmpty(req == null ? null : req.floor());
 
         if (high && !wantedDistrict.isEmpty()) {
             throw new IllegalArgumentException(row.getCourt() + " is a high court and has no districts");
         }
-        // The district must already be one of this court's districts (or none)
         String toDistrict = wantedDistrict.isEmpty() ? "" : ofCourt.stream().map(Court::getDistrict)
                 .filter(d -> !d.isEmpty() && d.equalsIgnoreCase(wantedDistrict)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("District \"" + wantedDistrict + "\" is not in the "
                         + row.getCourt() + " court. A court no. can only move inside its own court"));
 
-        // Keep the spelling of a building that already exists there, a new building name is created
         String toBuilding = ofCourt.stream().filter(r -> r.getDistrict().equals(toDistrict)).map(Court::getBuilding)
                 .filter(b -> !b.isEmpty() && b.equalsIgnoreCase(wantedBuilding)).findFirst().orElse(wantedBuilding);
 
@@ -83,25 +76,15 @@ public class CourtNoTransferService {
         return courtService.list();
     }
 
-    // ---- Listing a judge: find (and if needed place) the court table row for the chosen court, district, building, court no. ----
-
-    // district is null when none was chosen: then nothing is moved and only court numbers that have no district are allowed.
-    // When a district was chosen:
-    //   - the court no. already in that district stays where it is,
-    //   - a court no. that has no district yet moves into that district,
-    //   - any other court no. is refused (it is not listed there).
-    // Everything is saved in the caller's transaction, so a refused listing leaves the court table untouched.
     @Transactional
     public Court resolveForListing(String court, String district, String building, String floor, String courtNo) {
-        String d = clean(district), b = clean(building), f = clean(floor), n = clean(courtNo);
+        String d = trimToEmpty(district), b = trimToEmpty(building), f = trimToEmpty(floor), n = trimToEmpty(courtNo);
         Court base = courtService.listingBaseOf(court, d);
         if (b.isEmpty() && f.isEmpty() && n.isEmpty()) return base;
 
         List<Court> rows = rowsOf(base.getCourt());
         String where = d.isEmpty() ? base.getCourt() + " without a district" : d + " / " + base.getCourt();
 
-        // A building without a court no.: it must be listed under the district, or (when a district was chosen) wait in the
-        // "no district" list, in which case it is added to the district
         if (n.isEmpty() && f.isEmpty()) {
             boolean inDistrict = rows.stream().anyMatch(r -> r.getDistrict().equals(d) && r.getBuilding().equalsIgnoreCase(b));
             boolean noDistrict = !d.isEmpty() && rows.stream().anyMatch(r -> r.getDistrict().isEmpty() && r.getBuilding().equalsIgnoreCase(b));
@@ -120,14 +103,12 @@ public class CourtNoTransferService {
                     + (b.isEmpty() ? "" : ", building " + b) + " in the court table. Add it under Admin > Courts first");
         }
 
-        // The court no. is already in the chosen district (or, without a district, already has none): keep it
         Optional<Court> exact = rows.stream()
                 .filter(r -> r.getDistrict().equals(d) && r.getBuilding().equalsIgnoreCase(b) && r.getFloor().equalsIgnoreCase(f)
                         && r.getCourtNo().equalsIgnoreCase(n))
                 .findFirst();
         if (exact.isPresent()) return exact.get();
 
-        // A court no. that has no district yet and a district was chosen: it moves into that district
         if (!d.isEmpty()) {
             Optional<Court> unassigned = rows.stream()
                     .filter(r -> r.getDistrict().isEmpty() && r.getBuilding().equalsIgnoreCase(b) && r.getFloor().equalsIgnoreCase(f)
@@ -151,13 +132,9 @@ public class CourtNoTransferService {
                                : "Add it under Admin > Courts first"));
     }
 
-    // ---- shared steps ----
-
-    // Changes the row's district and building in place and carries the judge sitting in it along
     private void relocate(Court row, String toDistrict, String toBuilding, String toFloor, boolean correction) {
         String oldDistrict = row.getDistrict(), oldBuilding = row.getBuilding(), oldFloor = row.getFloor();
 
-        // Judges are found by the place the row has now, before it changes
         List<Judge> seats = judgeRepo.findByCourtAndDistrictAndCourtRoomNoIgnoreCaseAndActiveTrue(
                         row.getCourt(), oldDistrict, row.getCourtNo()).stream()
                 .filter(j -> Objects.equals(lower(blankToNull(j.getBuilding())), lower(blankToNull(oldBuilding))))
@@ -184,8 +161,6 @@ public class CourtNoTransferService {
         }
     }
 
-    // The judge's open court no. period follows the move. A court no. that had no district is only being completed, and a
-    // correction fixes a wrong entry: both change the period in place. A real move keeps the old place in the history
     private void movePeriod(Judge judge, Court row, String oldDistrict, boolean correction, LocalDate today) {
         Optional<JudgeCourtNoRecord> open = courtNoRepo.findFirstByJudgeIdAndTillDateIsNullOrderByFromDateDesc(judge.getId());
         if (open.isEmpty()) return;
@@ -215,7 +190,6 @@ public class CourtNoTransferService {
                 .build());
     }
 
-    // Roster rows copy the judge's court details. Rows whose duty has already ended keep what they were saved with
     private void refreshRoster(Judge judge, LocalDate from) {
         List<DutyMagistrate> linked = dutyRepo.findByJudgeId(judge.getId()).stream()
                 .filter(d -> d.getTillDate() == null || Boolean.TRUE.equals(d.getFurtherOrder()) || !d.getTillDate().isBefore(from))
@@ -225,7 +199,6 @@ public class CourtNoTransferService {
         dutyRepo.saveAll(linked);
     }
 
-    // Makes sure the building's own row (no court no.) exists under the district and returns it. A blank building has no row
     private Court ensureBuilding(String court, String district, String building, List<Court> ofCourt, boolean high) {
         if (building.isEmpty()) return null;
         String spelled = spellingIn(ofCourt, district, building);
@@ -252,8 +225,6 @@ public class CourtNoTransferService {
                 .map(Court::getFloor).filter(x -> !x.isEmpty() && x.equalsIgnoreCase(floor)).findFirst().orElse(floor);
     }
 
-    // After a court no. left the "no district" list, a building left there with no court numbers is dropped,
-    // because the building now lives in the district the court no. went to
     private void dropEmptyUnassigned(String court, String building, String floor) {
         if (!floor.isEmpty()) {
             List<Court> floorRows = rowsOf(court).stream()
@@ -267,7 +238,6 @@ public class CourtNoTransferService {
         if (!stillUsed) courtRepo.deleteAll(rows);
     }
 
-    // Spelling of a building already stored under a district, else as given
     private static String spellingIn(List<Court> ofCourt, String district, String building) {
         return ofCourt.stream().filter(r -> r.getDistrict().equals(district)).map(Court::getBuilding)
                 .filter(x -> !x.isEmpty() && x.equalsIgnoreCase(building)).findFirst().orElse(building);
@@ -283,10 +253,6 @@ public class CourtNoTransferService {
         if (!floor.isEmpty()) sb.append(", floor ").append(floor);
         return sb.toString();
     }
-
-    private static String clean(String s) { return s == null ? "" : s.trim(); }
-
-    private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }
 
     private static String lower(String s) { return s == null ? null : s.toLowerCase(); }
 }

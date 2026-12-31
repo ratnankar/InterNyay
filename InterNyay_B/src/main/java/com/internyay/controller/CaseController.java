@@ -60,7 +60,6 @@ public class CaseController {
         return ResponseEntity.ok(hearingLeaveService.onLeaveFor(auth.currentUserId(), date));
     }
 
-    // Manual cause list refresh of one case for a hearing date (the dashboard's refresh button)
     @PostMapping("/{id}/cause-list/refresh")
     public ResponseEntity<Object> refreshCauseList(
             @PathVariable Long id,
@@ -140,9 +139,6 @@ public class CaseController {
         return ResponseEntity.ok(hearingService.moveNextHearing(id, req, auth.currentUserId()));
     }
 
-    // manual "Refresh" button — reads the eCourts portal right now
-    // Returns 404 when the case is not found or not owned by the caller (the service throws
-    // IllegalArgumentException for both cases; from the API's point of view they are the same).
     @PostMapping("/{id}/refresh-hearing")
     public ResponseEntity<Object> refreshHearing(@PathVariable Long id) {
         try {

@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-// One opposite party, or one non-client party on our side, as sent with a case
 @Data
 public class CasePartyRequest {
 
@@ -13,6 +12,5 @@ public class CasePartyRequest {
     @Size(max = 500) public String address;
     @Size(max = 30)  public String phone;
 
-    // Role in the case, used only for non-client parties (Accused, Complainant, ...)
     @Size(max = 40)  public String subType;
 }

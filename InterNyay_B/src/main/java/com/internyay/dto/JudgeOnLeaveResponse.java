@@ -4,7 +4,6 @@ import lombok.*;
 
 import java.util.List;
 
-// Judges on leave today and the leaves coming up
 @Data
 @Builder
 @NoArgsConstructor

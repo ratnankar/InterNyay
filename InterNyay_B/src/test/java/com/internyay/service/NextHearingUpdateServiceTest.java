@@ -30,7 +30,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// The next hearing date update: which cases move on, which are tried again at the next run
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class NextHearingUpdateServiceTest {
@@ -50,7 +49,6 @@ class NextHearingUpdateServiceTest {
     void setUp() {
         service = new NextHearingUpdateService(caseRepo, scraping, hearingService, tx, true, 0, 50);
         when(scraping.available()).thenReturn(true);
-        // The transaction template just runs what it is given
         doAnswer(inv -> { ((Consumer<?>) inv.getArgument(0)).accept(null); return null; })
                 .when(tx).executeWithoutResult(any());
     }
@@ -106,7 +104,6 @@ class NextHearingUpdateServiceTest {
 
         Result r = service.runBlocking(HEARD);
 
-        // One bad case does not stop the others
         assertThat(r.unreadable()).isEqualTo(1);
         assertThat(r.updated()).isEqualTo(1);
     }
@@ -131,7 +128,6 @@ class NextHearingUpdateServiceTest {
 
         assertThat(service.runBlocking(HEARD).disposed()).isEqualTo(1);
 
-        // The next hourly run finds nothing left to look up
         assertThat(service.runBlocking(HEARD).due()).isZero();
         verify(scraping).lookUpOutlook("C1");
     }
@@ -154,8 +150,6 @@ class NextHearingUpdateServiceTest {
         assertThat(off.runBlocking(HEARD).due()).isZero();
         verify(caseRepo, never()).findOpenWithCnrListedOn(any());
     }
-
-    // ---- manual Refresh button ------------------------------------------------------------------------------------
 
     private static final LocalDate TODAY = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
 
@@ -239,7 +233,6 @@ class NextHearingUpdateServiceTest {
         assertThat(service.refreshSingleCase(7L, 1L).disposalNature()).isEqualTo("Compounded");
     }
 
-    // ===== Refresh button: missing hearing dates and orders are brought in =====
     @Test
     void refreshAddsMissingHearingsWithoutDownloadingOrders() {
         User owner = new User();
@@ -259,7 +252,6 @@ class NextHearingUpdateServiceTest {
         var res = service.refreshSingleCase(7L, 1L);
 
         assertThat(res.hearingsAdded()).isEqualTo(3);
-        // Orders are never downloaded by a refresh, only the "Get order" button does that
         assertThat(res.ordersFound()).isZero();
         assertThat(res.message()).contains("3 missing hearing dates added").doesNotContain("downloaded");
         assertThat(res.nextHearing()).isEqualTo(NEW_DATE);
@@ -305,8 +297,6 @@ class NextHearingUpdateServiceTest {
         verify(caseRepo, never()).save(any());
     }
 
-    // ---- misc. applications read by their own CNR: filing date and court room come from the eCourts page ----------
-
     private Case miscCase() {
         Case c = Case.builder().id(8L).cnrNo("M1").status("Pending").nextHearing(TODAY.plusDays(10)).miscPortal(true)
                 .user(User.builder().id(1L).build()).build();
@@ -332,7 +322,6 @@ class NextHearingUpdateServiceTest {
 
         assertThat(c.getFilingDate()).isEqualTo(filed);
         assertThat(c.getCourtNo()).isEqualTo("12");
-        // The form's default day is replaced, a date the advocate changed is kept
         assertThat(placeholder.getFilingDate()).isEqualTo(filed);
         assertThat(edited.getFilingDate()).isEqualTo(LocalDate.of(2026, 10, 1));
     }

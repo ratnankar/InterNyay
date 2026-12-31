@@ -3,7 +3,6 @@ package com.internyay.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-// Small key and value settings for the police directory
 @Entity
 @Table(name = "police_directory_settings")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor

@@ -12,7 +12,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// The case page of the eCourts Services portal, copied as text (src/test/resources/portal/case-page.txt)
 class PortalCaseParserTest {
 
     private static ParsedCase page() throws IOException {
@@ -75,7 +74,6 @@ class PortalCaseParserTest {
         assertEquals("normal_pdf=a&case_val=X&filename=/o/1.pdf", p.orders().get(0).link());
     }
 
-    // Family courts write the court room with a letter prefix, and a family or Mahila court case lists no party names
     @Test
     void readsFamilyCourtRoomAndEmptyParties() {
         List<String> lines = new ArrayList<>(List.of(
@@ -92,7 +90,6 @@ class PortalCaseParserTest {
         assertTrue(p.orders().isEmpty());
     }
 
-    // The current portal page: displayPdf takes five separate arguments, not a query string
     @Test
     void readsOrderLinksWithSeparateArguments() {
         String html = "<h2>Chief Metropolitan Magistrate, South, Saket</h2><h3>Case Details</h3><table><tr><th>Case Type</th>"

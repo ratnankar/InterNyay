@@ -3,7 +3,6 @@ package com.internyay.dto;
 import com.internyay.entity.DocumentMeta;
 import lombok.*;
 
-// Document details sent to the frontend
 @Data
 @Builder
 @NoArgsConstructor
@@ -14,25 +13,20 @@ public class DocumentDto {
     public Long caseId;
     public Long clientId;
     public Long userId;
-    // Misc. application the document belongs to and its role there (APPLICATION, ORDER, ADDITIONAL), null otherwise
     public Long miscApplicationId;
     public String miscRole;
     public Long mediationId;
-    // Name of that application (e.g. "Bail Application"), filled in by the document lists so documents can be grouped under it
     public String miscApplicationName;
     public String name;
     public String type;
     public String fileName;
-    // Readable size like 1.2 MB
     public String size;
     public long sizeBytes;
     public String mimeType;
-    // Upload date as yyyy-MM-dd
     public String date;
 
     public Integer orderSeq;
 
-    // Hearing date of an order document as yyyy-MM-dd
     public String orderDate;
 
     public String source;
@@ -42,7 +36,6 @@ public class DocumentDto {
     public Double ocrConfidence;
     public String uploadedAt;
 
-    // Builds the DTO from the database record
     public static DocumentDto from(DocumentMeta d) {
         return DocumentDto.builder()
                 .id(d.getId())
@@ -72,7 +65,6 @@ public class DocumentDto {
                 .build();
     }
 
-    // Turns bytes into B, KB or MB
     public static String formatSize(long bytes) {
         if (bytes < 1024) return bytes + " B";
         if (bytes < 1024 * 1024) return String.format("%.1f KB", bytes / 1024.0);

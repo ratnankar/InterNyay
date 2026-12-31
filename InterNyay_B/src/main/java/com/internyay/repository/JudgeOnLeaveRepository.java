@@ -9,11 +9,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-// Judges on leave, collected by the scraper and managed by the admin
 public interface JudgeOnLeaveRepository
         extends JpaRepository<JudgeOnLeave, Long> {
 
-    // Finds an existing record so the scraper does not save it twice
     Optional<JudgeOnLeave>
     findFirstByNameAndCourtAndDistrictAndLeaveFromAndLeaveTo(
             String name,
@@ -23,7 +21,6 @@ public interface JudgeOnLeaveRepository
             LocalDate leaveTo
     );
 
-    // Judges on leave today, hidden ones are left out
     @Query("""
         SELECT j
         FROM JudgeOnLeave j
@@ -40,7 +37,6 @@ public interface JudgeOnLeaveRepository
             @Param("today") LocalDate today
     );
 
-    // Judges of a court who are on leave on a given date
     @Query("""
         SELECT j
         FROM JudgeOnLeave j
@@ -56,7 +52,6 @@ public interface JudgeOnLeaveRepository
             @Param("date") LocalDate date
     );
 
-    // Leaves that start after today
     @Query("""
         SELECT j
         FROM JudgeOnLeave j
@@ -72,7 +67,6 @@ public interface JudgeOnLeaveRepository
             @Param("today") LocalDate today
     );
 
-    // Leaves that ended before today
     @Query("""
         SELECT j
         FROM JudgeOnLeave j
@@ -88,7 +82,6 @@ public interface JudgeOnLeaveRepository
             @Param("today") LocalDate today
     );
 
-    // Everything for the admin, hidden ones included
     @Query("""
         SELECT j
         FROM JudgeOnLeave j

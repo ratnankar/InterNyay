@@ -25,8 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// Records sign-ins, failed sign-ins and sign-outs, and lists them for the admin page.
-// Writing the log must never break a sign-in, so every write swallows its own errors.
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -34,29 +32,24 @@ public class LoginLogService {
 
     private final LoginLogRepository repo;
 
-    // A successful sign-in
     public void success(User user, Method method) {
         save(EventType.LOGIN, method, user.getId(), user.getEmail(), user.getRole(), null);
     }
 
-    // A refused sign-in, user may be null when the email has no account
     public void failure(Method method, User user, String email, String role, String reason) {
         save(EventType.LOGIN_FAILED, method, user == null ? null : user.getId(), email, role, reason);
     }
 
-    // A sign-out the app told us about (closing the tab or an expired session never reaches the server)
     public void logout(User user) {
         save(EventType.LOGOUT, null, user.getId(), user.getEmail(), user.getRole(), null);
     }
 
-    // One page of the log, newest first, optionally only one kind of event, an email search and/or one account (userId / exact email)
     public LoginLogPageDto search(String type, String app, String q, Long userId, String email, int page, int size) {
 
         EventType eventType = parseType(type);
         App appFilter = parseApp(app);
         String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
 
-        // One account only: its own id, or exactly its email (never a partial match like the search box)
         String exactEmail = email == null || email.isBlank() ? null : email.trim().toLowerCase(Locale.ROOT);
 
         Specification<LoginLog> spec = (root, query, cb) -> {
@@ -93,7 +86,6 @@ public class LoginLogService {
                 .build();
     }
 
-    // Anything but a known event name means "all"
     private static EventType parseType(String type) {
         if (type == null) return null;
         try {
@@ -103,7 +95,6 @@ public class LoginLogService {
         }
     }
 
-    // Anything but a known app name means "all"
     private static App parseApp(String app) {
         if (app == null) return null;
         try {
@@ -113,8 +104,6 @@ public class LoginLogService {
         }
     }
 
-    // The Calendar app names itself with the header X-Client-App: calendar; every other request is the website.
-    // It is a label for the admin page only, never used to decide what someone may do.
     private static App appOf(HttpServletRequest req) {
         String app = req.getHeader("X-Client-App");
         return app != null && app.trim().equalsIgnoreCase("calendar") ? App.CALENDAR : App.WEB;
@@ -130,8 +119,6 @@ public class LoginLogService {
             row.setRole(cut(role, 20));
             row.setFailureReason(cut(reason, 255));
 
-            // Address and browser of the request being handled. With FORWARD_HEADERS_STRATEGY=native behind nginx
-            // the remote address is the visitor's real address.
             if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
                 HttpServletRequest req = attrs.getRequest();
                 row.setApp(appOf(req));
@@ -145,9 +132,6 @@ public class LoginLogService {
         }
     }
 
-    // A phone using the "desktop site" sends a Linux browser string, so the system the browser itself reports
-    // (X-Client-Platform, from the app) is added to the end as "; platform=Android" and shown by the login log page
-    // The browser name the browser reports (Brave, Edge, Samsung Internet ...) is added the same way as "; browser=Brave"
     private static String withClient(String userAgent, String platform, String browser) {
         String p = cut(platform == null ? null : platform.replaceAll("[^A-Za-z0-9 ._-]", ""), 30);
         String b = cut(browser == null ? null : browser.replaceAll("[^A-Za-z0-9 ._-]", ""), 40);

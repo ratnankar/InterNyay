@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
-// Consumer commissions and their police station jurisdiction, edited by admin
 @Service
 @RequiredArgsConstructor
 public class ConsumerJurisdictionService {
@@ -27,7 +26,6 @@ public class ConsumerJurisdictionService {
     private final ConsumerStationRepository stations;
     private final PoliceStationRepository policeStations;
 
-    // All commissions with their linked police stations
     @Transactional(readOnly = true)
     public JurisdictionDto.Consumer directory() {
 
@@ -49,7 +47,6 @@ public class ConsumerJurisdictionService {
         return JurisdictionDto.Consumer.builder().commissions(out).build();
     }
 
-    // Add a commission, STATE and NATIONAL can exist only once
     @Transactional
     public JurisdictionDto.Consumer create(JurisdictionRequests.CommissionRequest req) {
 
@@ -66,7 +63,6 @@ public class ConsumerJurisdictionService {
         return directory();
     }
 
-    // Edit a commission and replace its station list
     @Transactional
     public JurisdictionDto.Consumer update(Long id, JurisdictionRequests.CommissionRequest req) {
 
@@ -84,7 +80,6 @@ public class ConsumerJurisdictionService {
         return directory();
     }
 
-    // Remove a commission and its station links
     @Transactional
     public JurisdictionDto.Consumer delete(Long id) {
 
@@ -97,7 +92,6 @@ public class ConsumerJurisdictionService {
         return directory();
     }
 
-    // DISTRICT is the default, otherwise DISTRICT, STATE or NATIONAL
     private String resolveKind(String raw) {
         String kind = raw == null || raw.isBlank() ? ConsumerCommission.DISTRICT : raw.trim().toUpperCase();
         if (!KINDS.contains(kind)) {
@@ -106,7 +100,6 @@ public class ConsumerJurisdictionService {
         return kind;
     }
 
-    // State and national commissions are unique, districts are not
     private void assertSingleton(String kind, Long selfId) {
         if (ConsumerCommission.DISTRICT.equals(kind)) return;
         boolean taken = selfId == null ? commissions.existsByKind(kind) : commissions.existsByKindAndIdNot(kind, selfId);
@@ -115,13 +108,11 @@ public class ConsumerJurisdictionService {
         }
     }
 
-    // Copy the request fields onto the commission
     private void apply(ConsumerCommission c, JurisdictionRequests.CommissionRequest req) {
         c.setName(req.getName().trim());
         c.setLocation(clean(req.getLocation()));
     }
 
-    // Replace the linked stations with the given ids, keeping the order given
     private void replaceStations(ConsumerCommission c, List<Long> ids) {
 
         if (ids == null) return;
@@ -142,19 +133,16 @@ public class ConsumerJurisdictionService {
         }
     }
 
-    // Trim, empty becomes null
     private static String clean(String s) {
         if (s == null) return null;
         String t = s.trim();
         return t.isEmpty() ? null : t;
     }
 
-    // Drop nulls and duplicates
     private static List<Long> distinctIds(List<Long> raw) {
         return raw.stream().filter(Objects::nonNull).distinct().toList();
     }
 
-    // Next free sort position
     private static int nextOrder(java.util.stream.Stream<Integer> orders) {
         return orders.max(Integer::compare).orElse(-1) + 1;
     }

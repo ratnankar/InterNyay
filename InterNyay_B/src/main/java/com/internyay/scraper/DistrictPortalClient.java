@@ -37,7 +37,6 @@ public class DistrictPortalClient {
 
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
-    // Most specific first: the hidden form field the portal's own scripts read, then a script variable, then any link
     private static final List<Pattern> TOKENS = List.of(
             Pattern.compile("<input[^>]*id=[\"']app_token[\"'][^>]*value=[\"']([A-Za-z0-9]{16,})[\"']", Pattern.CASE_INSENSITIVE),
             Pattern.compile("<input[^>]*value=[\"']([A-Za-z0-9]{16,})[\"'][^>]*id=[\"']app_token[\"']", Pattern.CASE_INSENSITIVE),
@@ -45,8 +44,6 @@ public class DistrictPortalClient {
             Pattern.compile("<input[^>]*value=[\"']([A-Za-z0-9]{16,})[\"'][^>]*name=[\"']app_token[\"']", Pattern.CASE_INSENSITIVE),
             Pattern.compile("app_token\\s*[=:]\\s*[\"']([A-Za-z0-9]{16,})[\"']"),
             Pattern.compile("app_token=([A-Fa-f0-9]{16,})"));
-    // The portal's components.js defines `var delimeter="<value>"` and sends it under rotating header names
-    // (`"delimeter": delimeter, "X7trgfq": delimeter`); both the names and the value change between releases
     private static final Pattern SCRIPT_SRC = Pattern.compile("src=[\"']([^\"']*components\\.js[^\"']*)[\"']");
     private static final Pattern GUARD_VALUE = Pattern.compile("\\bdelimeter\\s*=\\s*[\"']([^\"']+)[\"']");
     private static final List<Pattern> GUARD_NAMES = List.of(
@@ -65,9 +62,7 @@ public class DistrictPortalClient {
         private HttpClient http;
         private String appToken;
         private Map<String, String> guards = Map.of();
-        // The portal page the session was opened on (its "?p=" value); the portal checks it as the Referer
         private String page = "cause_list/index";
-        // What was read from the portal script (guard names and every value found), kept for the log when the session turns out dead
         private String guardNote = "";
 
         private PortalSession(HttpClient http, String appToken) {
@@ -76,7 +71,6 @@ public class DistrictPortalClient {
         }
     }
 
-    // After this many HTTP 405 answers in a row the portal is treated as blocking us and all calls pause for a while
     private static final int BLOCK_AFTER = 3;
     private static final long BLOCK_PAUSE_MS = 5 * 60 * 1000L;
     private final AtomicInteger consecutive405 = new AtomicInteger();
@@ -112,7 +106,6 @@ public class DistrictPortalClient {
         return open("cause_list/index");
     }
 
-    // A session on another page of the portal, e.g. "cnr_status/index" for the case status by CNR
     public PortalSession open(String page) throws IOException {
         PortalSession session = new PortalSession(null, null);
         session.page = page;
@@ -120,7 +113,6 @@ public class DistrictPortalClient {
         return session;
     }
 
-    // Starts a fresh browser-like session (new cookies, new token); also used to recover from "Invalid Request"
     private void renew(PortalSession session) throws IOException {
         CookieManager cookies = new CookieManager();
 
@@ -165,13 +157,9 @@ public class DistrictPortalClient {
         session.appToken = token;
     }
 
-    private Map<String, String> guardHeaders(HttpClient http, String page, String portalPage) {
-        return guardHeaders(http, page, portalPage, null);
-    }
-
     private Map<String, String> guardHeaders(HttpClient http, String page, String portalPage, PortalSession session) {
         Map<String, String> headers = new LinkedHashMap<>();
-        String guardNote = "";
+        String guardNote;
         String script = "";
 
         try {
@@ -213,7 +201,7 @@ public class DistrictPortalClient {
             guardNote = "no delimeter assignment in the portal script, context: " + contextAround(source, "delimeter", 3, 160);
         }
 
-        if (session != null) session.guardNote = guardNote;
+        session.guardNote = guardNote;
 
         if (headers.isEmpty()) {
             log.warn("District portal guard headers not found in its scripts, using the configured value");
@@ -225,7 +213,6 @@ public class DistrictPortalClient {
         return headers;
     }
 
-    // Up to `max` snippets of the text around each occurrence of `needle`, for the diagnostic log
     private static String contextAround(String text, String needle, int max, int radius) {
         StringBuilder out = new StringBuilder();
         int from = 0;
@@ -273,12 +260,6 @@ public class DistrictPortalClient {
         return options(session, courtsPath, form);
     }
 
-    // One harmless request (the list of districts) before the first CAPTCHA is fetched. The portal settles the cookies and
-    // the page token of a session on its first ajax call; a CAPTCHA fetched before that call can belong to the session as
-    // it was before, which made the first answer of every lookup come back as wrong. Failures are ignored: the CAPTCHA is
-    // fetched either way
-    // Returns false when the portal answered with an empty list of districts: in the logs every session that did this
-    // later had its typed CAPTCHA silently refused (the portal sent only a new picture), so such a session is useless
     public boolean warmUp(PortalSession session, String stateCode) {
         try {
             boolean usable = !districts(session, stateCode).isEmpty();
@@ -345,7 +326,6 @@ public class DistrictPortalClient {
         return new SubmitResult(captchaRejected, null, message);
     }
 
-    // Case status by CNR: sends the CNR and the typed CAPTCHA. On success `html` holds the case page
     public SubmitResult searchCnr(PortalSession session, String searchPath, String cnr, String captcha) throws IOException {
         Map<String, String> form = new LinkedHashMap<>();
         form.put("cino", cnr);
@@ -354,7 +334,6 @@ public class DistrictPortalClient {
         String body = post(session, searchPath, form);
         List<String> strings = strings(body);
 
-        // The case page is the answer that carries the case tables
         String html = strings.stream()
                 .filter(s -> s.toLowerCase().contains("<table"))
                 .findFirst().orElse(null);
@@ -367,12 +346,9 @@ public class DistrictPortalClient {
                 .filter(s -> !s.isBlank())
                 .collect(Collectors.joining(" | "));
 
-        // A refused CAPTCHA is sometimes answered with no text at all, only a new CAPTCHA picture next to an empty error
-        // line; that is not "no such case" but "type the new CAPTCHA", so it counts as a rejected one
         boolean newCaptchaOffered = message.isBlank() && body.contains("captcha_image");
         boolean captchaRejected = message.toLowerCase().contains("captcha") || newCaptchaOffered;
         if (captchaRejected) {
-            // Diagnostic: what the portal really said (token and image data left out)
             try {
                 JsonNode n = mapper.readTree(body);
                 n.fields().forEachRemaining(f -> {
@@ -392,8 +368,6 @@ public class DistrictPortalClient {
         return new SubmitResult(captchaRejected, null, message);
     }
 
-    // The PDF behind a "copy of order" link. `argument` is what the link's displayPdf('...') call holds: a query string
-    // of fields that the portal's display_pdf page turns into the file's path. Returns null when no PDF came back
     public byte[] orderPdf(PortalSession session, String displayPath, String argument) throws IOException {
         checkNotPaused();
         Map<String, String> form = new LinkedHashMap<>();
@@ -406,7 +380,6 @@ public class DistrictPortalClient {
 
         String body = post(session, displayPath, form);
 
-        // The answer names the file (JSON field "order"); any string that points to a pdf will do
         String path = strings(body).stream()
                 .map(String::trim)
                 .filter(v -> v.toLowerCase().contains(".pdf"))
@@ -416,7 +389,6 @@ public class DistrictPortalClient {
             return null;
         }
 
-        // The file may be given inside an anchor or as a plain path
         Matcher href = Pattern.compile("(?:href|src|data)=[\"']([^\"']+\\.pdf[^\"']*)[\"']", Pattern.CASE_INSENSITIVE).matcher(path);
         String target = href.find() ? href.group(1) : path;
 
@@ -568,7 +540,6 @@ public class DistrictPortalClient {
         }
         HttpResponse<byte[]> response = null;
 
-        // The portal sometimes closes a connection without answering ("header parser received no bytes"): try again
         for (int attempt = 1; response == null; attempt++) {
             try {
                 response = http.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray())

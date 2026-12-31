@@ -4,9 +4,6 @@ import com.internyay.entity.Hearing;
 
 import java.util.regex.Pattern;
 
-// Older versions saved a misc. application's date into the case's hearing history as a line "Misc. Application: <name>".
-// Applications keep their own hearing history now, so an entry that holds nothing but such lines (no note, order or
-// outcome) is not a hearing of the case. Same rule as isMiscOnlyHearing in the frontend (miscUtils.js)
 public final class MiscHearings {
 
     private static final Pattern LINE = Pattern.compile("^\\s*misc\\.?\\s*application\\s*:\\s*(.+?)\\s*$", Pattern.CASE_INSENSITIVE);

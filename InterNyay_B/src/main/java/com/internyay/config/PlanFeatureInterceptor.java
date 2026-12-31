@@ -15,7 +15,6 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// Blocks API calls to features that are not part of the user's plan
 @Component
 @RequiredArgsConstructor
 public class PlanFeatureInterceptor implements HandlerInterceptor {
@@ -23,7 +22,6 @@ public class PlanFeatureInterceptor implements HandlerInterceptor {
     private final PlanService plans;
     private final AuthHelper auth;
 
-    // URL pattern -> feature key that the plan must include
     private static final Map<String, String> RULES = new LinkedHashMap<>();
     static {
         RULES.put("^/api/documents(/.*)?$",              "documents");
@@ -39,28 +37,21 @@ public class PlanFeatureInterceptor implements HandlerInterceptor {
         RULES.put("^/api/corporate/manage(/.*)?$",         "corporate");
     }
 
-    // Runs before every /api request
     @Override
     public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
-        // Preflight requests are always allowed
         if ("OPTIONS".equalsIgnoreCase(req.getMethod())) return true;
         String path = req.getRequestURI();
-        // Find the feature this URL belongs to
         String key = null;
         for (var e : RULES.entrySet()) {
             if (path.matches(e.getKey())) { key = e.getValue(); break; }
         }
-        // URL is not tied to any plan feature
         if (key == null) return true;
 
-        // Skip anonymous requests, security config handles those
         Authentication a = SecurityContextHolder.getContext().getAuthentication();
         if (a == null || !a.isAuthenticated() || "anonymousUser".equals(a.getPrincipal())) return true;
 
-        // Admin is never blocked
         User me = auth.currentAccount();
         if (me.isAdmin()) return true;
-        // Associates use the plan of their advocate
         User advocate = me.isAssociate() && me.getAdvocate() != null ? me.getAdvocate() : me;
         if (!plans.hasFeature(advocate, key)) {
             throw new AccessDeniedException(

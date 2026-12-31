@@ -315,7 +315,6 @@ public class ChatService {
             }
             log.error("Assistant model error {}: {}", status, detail);
 
-            // The AI provider is rate limiting or overloaded: wait the time it asks for (and tell the person) instead of failing at once
             boolean busy = status == 429 || status == 503 || status == 529;
             int retries = patient ? PATIENT_RATE_RETRIES : MAX_RATE_RETRIES;
             long allowed = patient ? Math.max(maxRateWaitMs, 65_000L) : maxRateWaitMs;
@@ -419,14 +418,11 @@ public class ChatService {
         return new ChatUnavailableException("The assistant ran into a problem. Please try again.");
     }
 
-    // How long to wait before asking again: the provider's own hint (Retry-After header or "try again in 6.2s" in the
-    // message) when it gives one, otherwise 2s, 4s, 8s...
     private static long waitMillis(String detail, String retryAfterHeader, int attempt) {
         if (retryAfterHeader != null) {
             try {
                 return (long) (Double.parseDouble(retryAfterHeader.trim()) * 1000) + 500;
             } catch (NumberFormatException ignored) {
-                // fall through to the message
             }
         }
         if (detail != null) {
@@ -441,7 +437,6 @@ public class ChatService {
         return 2_000L << Math.min(attempt, 3);
     }
 
-    // Sleeps in short slices so a person who closed the chat (or an admin who stopped a test run) is not waited for. False when cancelled
     private static boolean pause(long millis, ChatStreamListener listener) {
         long until = System.currentTimeMillis() + millis;
         try {

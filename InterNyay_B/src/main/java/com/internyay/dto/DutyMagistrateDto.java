@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDate;
 
-// Duty magistrate row with the judge details copied in
 @Getter @Builder
 public class DutyMagistrateDto {
 
@@ -18,17 +17,14 @@ public class DutyMagistrateDto {
     private String judgeName;
     private String designation;
 
-    // Day the magistrate sits and the holiday duty
     private String workingDay;
     private String holiday;
 
     private LocalDate issuedOn;
     private LocalDate fromDate;
     private LocalDate tillDate;
-    // True when the duty runs until a further order
     private boolean furtherOrder;
 
-    // Builds the DTO from the entity
     public static DutyMagistrateDto from(DutyMagistrate d) {
         return DutyMagistrateDto.builder()
                 .id(d.getId())

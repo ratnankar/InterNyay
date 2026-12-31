@@ -24,7 +24,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
 
-// Hearing and payment reminders sent to clients through WhatsApp
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -41,7 +40,6 @@ public class WhatsAppReminderService {
     private final WhatsAppSender sender;
     private final TransactionTemplate tx;
 
-    // Whether sending is configured, dry run, and automatic failures in the last 24 hours
     public WhatsAppStatusDto status(Long userId) {
 
         long failed = logRepo.countByUserIdAndOriginAndStatusAndCreatedAtAfter(
@@ -50,8 +48,6 @@ public class WhatsAppReminderService {
         return new WhatsAppStatusDto(sender.isConfigured(), sender.isDryRun(), failed);
     }
 
-    // Turn automatic reminders on or off for a case and optionally change the lead time.
-    // Turning on needs a client WhatsApp number
     @Transactional
     public boolean setCaseEnabled(Long userId, Long caseId, boolean enabled, Integer daysBefore) {
         Case c = findOwned(caseId, userId);
@@ -62,7 +58,6 @@ public class WhatsAppReminderService {
                     "Add a WhatsApp number for a client on this case to turn on automatic reminders");
         }
 
-        // With no number nothing is saved, so the case turns on by itself once a number is added
         if (hasNumber) {
             c.setWhatsappReminders(enabled);
         }
@@ -73,12 +68,10 @@ public class WhatsAppReminderService {
         return enabled;
     }
 
-    // Lead time for a case, default if unset
     public int getReminderDaysBefore(Long userId, Long caseId) {
         return findOwned(caseId, userId).getReminderDaysBeforeOrDefault();
     }
 
-    // Manual hearing reminder, the case needs a next hearing date
     public WhatsAppSendResultDto sendHearingReminder(Long caseId, Long userId) {
 
         Case c = loadForSend(caseId, userId);
@@ -90,7 +83,6 @@ public class WhatsAppReminderService {
         return deliver(c, Kind.HEARING_REMINDER, Origin.MANUAL, c.getNextHearing());
     }
 
-    // Manual payment reminder, only when something is due
     public WhatsAppSendResultDto sendPaymentReminder(Long caseId, Long userId) {
 
         Case c = loadForSend(caseId, userId);
@@ -102,7 +94,6 @@ public class WhatsAppReminderService {
         return deliver(c, Kind.PAYMENT_DUE, Origin.MANUAL, null);
     }
 
-    // Automatic reminders for hearings that many days away
     private int sendRemindersForDaysAhead(int daysAhead) {
 
         LocalDate target = LocalDate.now(IST).plusDays(daysAhead);
@@ -111,15 +102,12 @@ public class WhatsAppReminderService {
 
         for (Case c : caseRepo.findByNextHearing(target)) {
             try {
-                // Skip inactive advocates, cases with reminders off or no client number, a different lead time or a finished case
                 if (Boolean.FALSE.equals(c.getUser().getActive()))                continue;
                 if (!c.isWhatsappRemindersEnabled())                              continue;
                 if (c.getReminderDaysBeforeOrDefault() != daysAhead)              continue;
                 if (isFinished(c))                                                continue;
 
                 sent += deliver(c, Kind.HEARING_REMINDER, Origin.AUTO, target).sent();
-
-            // One failing case must not stop the rest
             } catch (Exception ex) {
                 log.error("WhatsApp reminder failed for case {}", c.getId(), ex);
             }
@@ -128,7 +116,6 @@ public class WhatsAppReminderService {
         return sent;
     }
 
-    // Called by the scheduler: covers hearings 1 and 2 days ahead, each case matches only its own lead time
     public int sendTomorrowsReminders() {
 
         int sent = sendRemindersForDaysAhead(1) + sendRemindersForDaysAhead(2);
@@ -137,7 +124,6 @@ public class WhatsAppReminderService {
         return sent;
     }
 
-    // Sends to every client on the case and logs each attempt
     private WhatsAppSendResultDto deliver(Case c, Kind kind, Origin origin, LocalDate hearingDate) {
 
         int sent = 0, failed = 0, noNumber = 0;
@@ -178,7 +164,6 @@ public class WhatsAppReminderService {
         return new WhatsAppSendResultDto(sent, failed, noNumber, dry, problems);
     }
 
-    // Logging must never break sending
     private void saveLog(Case c, Client client, String phone, Kind kind, Origin origin,
                          LocalDate hearingDate, WhatsAppSender.Outcome out) {
         try {
@@ -201,7 +186,6 @@ public class WhatsAppReminderService {
         }
     }
 
-    // Main client plus additional clients, no duplicates
     private List<Client> recipients(Case c) {
         Map<Long, Client> byId = new LinkedHashMap<>();
         if (c.getClient() != null) byId.put(c.getClient().getId(), c.getClient());
@@ -211,7 +195,6 @@ public class WhatsAppReminderService {
         return new ArrayList<>(byId.values());
     }
 
-    // Values for the approved hearing reminder template
     private List<String> hearingParams(Case c, Client client, LocalDate date) {
         String advocate = advocateName(c);
         return List.of(
@@ -225,7 +208,6 @@ public class WhatsAppReminderService {
                 advocate);
     }
 
-    // Values for the payment template, amount in Indian number format
     private List<String> paymentParams(Case c, Client client) {
         NumberFormat inr = NumberFormat.getNumberInstance(Locale.of("en", "IN"));
         inr.setMaximumFractionDigits(2);
@@ -241,30 +223,25 @@ public class WhatsAppReminderService {
                 advocate);
     }
 
-    // Case number for the message; a Juvenile Justice Board case has none, and a template value cannot be empty
     private static String caseNoText(Case c) {
         return c.getCaseNo() == null || c.getCaseNo().isBlank() ? "-" : c.getCaseNo();
     }
 
-    // Case title for the message, "A vs B", "A vs. B" or "A v/s B" is sent as "A v. B"
     private String messageTitle(Case c) {
         String title = c.getTitle() == null ? "" : c.getTitle();
         return title.replaceAll("(?i)\\s+(?:vs\\.?|v/s|v\\.?)\\s+", " v. ");
     }
 
-    // Court name for the message, high courts don't get the word "Court" added
     private String courtName(Case c) {
         String court = c.getCourt() == null ? "" : c.getCourt().trim();
         if (court.isEmpty()) return "-";
         return courtService.highCourt(court).isPresent() ? court : court + " Court";
     }
 
-    // Court number for the message, a template value cannot be empty
     private static String courtNoText(Case c) {
         return c.getCourtNo() == null || c.getCourtNo().isBlank() ? "-" : c.getCourtNo().trim();
     }
 
-    // Advocate's name with the "Adv." prefix, added only once
     private String advocateName(Case c) {
         String name = c.getUser() != null && c.getUser().getName() != null ? c.getUser().getName().trim() : "";
         if (name.isEmpty()) return "your advocate";
@@ -272,7 +249,6 @@ public class WhatsAppReminderService {
         return "Adv. " + (bare.isEmpty() ? name : bare);
     }
 
-    // Unpaid amount depending on the fee type: date wise, stage wise or one time
     private BigDecimal amountDue(Case c) {
 
         BigDecimal due = BigDecimal.ZERO;
@@ -283,7 +259,6 @@ public class WhatsAppReminderService {
                 due = due.add(c.getInitialAmount());
             }
             due = due.add(hearingFeesDue(c));
-
         } else if (FeeMapper.STAGEWISE.equalsIgnoreCase(c.getFeeType())) {
 
             if (c.getStageFees() != null) {
@@ -291,7 +266,6 @@ public class WhatsAppReminderService {
                     if (!f.isPaid() && f.getAmount() != null) due = due.add(f.getAmount());
                 }
             }
-
         } else {
 
             if (c.getInitialAmount() != null && !c.isInitialPaid()) {
@@ -306,7 +280,6 @@ public class WhatsAppReminderService {
         return due;
     }
 
-    // Unpaid hearing fees
     private BigDecimal hearingFeesDue(Case c) {
         BigDecimal due = BigDecimal.ZERO;
         if (c.getHearingFees() == null) return due;
@@ -325,7 +298,6 @@ public class WhatsAppReminderService {
         return due;
     }
 
-    // Closed cases get no reminders
     private boolean isFinished(Case c) {
         return com.internyay.util.CaseStatuses.isClosed(c.getStatus());
     }
@@ -342,7 +314,6 @@ public class WhatsAppReminderService {
         });
     }
 
-    // Case must belong to the user
     private Case findOwned(Long id, Long userId) {
         Case c = caseRepo.findById(id).orElseThrow(() -> new RuntimeException("Case not found"));
         if (!c.getUser().getId().equals(userId)) throw new RuntimeException("Forbidden");

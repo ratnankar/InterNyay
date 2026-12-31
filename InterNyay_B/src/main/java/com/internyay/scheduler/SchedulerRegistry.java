@@ -22,38 +22,28 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.function.Consumer;
 
-// Runs the background jobs at the times saved in the scheduler_settings table, so the admin can change a time or switch
-// a job off without restarting the server. Each scheduler class registers its jobs here (with the default time from
-// application.properties, used only until the admin saves one).
 @Slf4j
 @Component
 public class SchedulerRegistry {
 
     public static final ZoneId IST = ZoneId.of("Asia/Kolkata");
 
-    // The shortest gap allowed between two runs of a job
     private static final long MIN_GAP_SECONDS = 5 * 60;
 
-    // Most run times one job can have (the first one included), and the separator they are stored with
     public static final int MAX_TIMES = 6;
     private static final String TIME_SEPARATOR = "|";
 
     private static final String FALLBACK_CRON = "0 0 0 * * *";
 
-    // Who started a run (shown on the Scheduler screen; the frontend compares with BY_RUN_NOW)
     private static final String BY_SCHEDULE = "Schedule";
     private static final String BY_RUN_NOW = "Run now";
 
-    // Which hearing date(s) a job can be pointed at. Resolved on the day the job runs (IST)
     public static final List<String> TARGETS = List.of("YESTERDAY", "TODAY", "TOMORROW", "DAY_AFTER", "TODAY_TOMORROW", "NEXT_3_DAYS", "NEXT_7_DAYS");
 
     public record Job(String key, String label, String description, String defaultCron, List<String> targets,
                       String defaultTarget, Consumer<List<LocalDate>> task) {}
 
-    // cron is the first time; extraCrons are the further times of the same job (empty when it has just one).
-    // extraTargets has one entry per extra time (same order): the hearing date choice of that time, null = same as target
     public record Setting(String cron, List<String> extraCrons, List<String> extraTargets, boolean enabled, String target) {
-        // Every time the job runs at, the first one first
         public List<String> allCrons() {
             List<String> all = new ArrayList<>();
             all.add(cron);
@@ -61,7 +51,6 @@ public class SchedulerRegistry {
             return all;
         }
 
-        // Every time together with the date choice it looks up (a time without its own choice uses the job's)
         public List<Timed> timed() {
             List<Timed> all = new ArrayList<>();
             all.add(new Timed(cron, target));
@@ -73,7 +62,6 @@ public class SchedulerRegistry {
         }
     }
 
-    // One run time and the date choice it looks up
     public record Timed(String cron, String target) {}
 
     public record LastRun(java.time.OffsetDateTime at, boolean ok, String message, String by) {}
@@ -83,7 +71,6 @@ public class SchedulerRegistry {
                           List<String> targets, String target, String defaultTarget, List<LocalDate> dates,
                           boolean running, LastRun lastRun) {}
 
-    // The hearing dates a target means, counted from the given day
     public static List<LocalDate> datesFor(String target, LocalDate today) {
         if (target == null) return List.of();
         return switch (target) {
@@ -120,12 +107,10 @@ public class SchedulerRegistry {
         scheduler.initialize();
     }
 
-    // A job with no date choice. A default of "-" starts the job switched off (the old property convention)
     public synchronized void register(String key, String label, String description, String defaultCron, Runnable task) {
         register(key, label, description, defaultCron, List.of(), null, dates -> task.run());
     }
 
-    // A job that looks up hearing dates: the admin picks which ones (today, tomorrow ...) and the task gets them
     public synchronized void register(String key, String label, String description, String defaultCron,
                                       String defaultTarget, Consumer<List<LocalDate>> task) {
         register(key, label, description, defaultCron, TARGETS, defaultTarget, task);
@@ -143,7 +128,6 @@ public class SchedulerRegistry {
         for (String key : new ArrayList<>(jobs.keySet())) apply(key);
     }
 
-    // Every saved time of a job with the date choice of each; empty when the job is switched off
     public List<Timed> timesOf(String key) {
         Setting s = setting(key);
         return s == null || !s.enabled() ? List.of() : s.timed();
@@ -166,7 +150,6 @@ public class SchedulerRegistry {
                 running.contains(j.key()), lastRuns.get(j.key()));
     }
 
-    // The date choice of each extra time as it applies (a time without its own choice shows the job's)
     private static List<String> effectiveExtraTargets(Setting s) {
         List<Timed> all = s.timed();
         List<String> out = new ArrayList<>();
@@ -174,8 +157,6 @@ public class SchedulerRegistry {
         return out;
     }
 
-    // Saves a new time / on-off state / date choice and applies it straight away. Throws IllegalArgumentException with a
-    // message the admin can read when something is not acceptable
     public synchronized JobView update(String key, String cron, List<String> extraCrons, List<String> extraTargets,
                                        boolean enabled, String target) {
         Job job = jobs.get(key);
@@ -186,7 +167,6 @@ public class SchedulerRegistry {
 
         String chosen = checkTarget(job, target, setting(key).target());
 
-        // The further times: each one valid, none repeated. Each keeps its own date choice (blank = the job's)
         List<String> extras = new ArrayList<>();
         List<String> extraChoices = new ArrayList<>();
         if (extraCrons != null) {
@@ -208,7 +188,6 @@ public class SchedulerRegistry {
         return view(job, ZonedDateTime.now(IST));
     }
 
-    // Runs a job right now in the background, for the date choice given (or the saved one)
     public void runNow(String key, String target) {
         Job job = jobs.get(key);
         if (job == null) throw new java.util.NoSuchElementException("Unknown job");
@@ -219,7 +198,6 @@ public class SchedulerRegistry {
         scheduler.execute(() -> runJob(job, chosen, BY_RUN_NOW));
     }
 
-    // A blank choice keeps the fallback; a job without date choices has none
     private static String checkTarget(Job job, String target, String fallback) {
         if (job.targets().isEmpty()) return null;
         if (target == null || target.isBlank()) return fallback != null ? fallback : job.defaultTarget();
@@ -231,7 +209,6 @@ public class SchedulerRegistry {
         return cron == null ? "" : cron.trim().replaceAll("\\s+", " ");
     }
 
-    // Spring cron with seconds: "second minute hour day month weekday". Runs must be at least 5 minutes apart
     public static void validate(String cron) {
         String[] parts = cron.split(" ");
         if (parts.length != 6 || !CronExpression.isValidExpression(cron)) {
@@ -253,8 +230,6 @@ public class SchedulerRegistry {
         if (t == null) throw new IllegalArgumentException("That time never comes");
     }
 
-    // ---- internals ------------------------------------------------------------------------------------------------
-
     private void apply(String key) {
         List<ScheduledFuture<?>> old = futures.remove(key);
         if (old != null) old.forEach(f -> f.cancel(false));
@@ -263,7 +238,6 @@ public class SchedulerRegistry {
         Setting s = setting(key);
         if (job == null || s == null || !s.enabled()) return;
 
-        // One trigger per time, each with its own date choice; a time that cannot be scheduled does not stop the others
         List<ScheduledFuture<?>> started = new ArrayList<>();
         for (Timed time : s.timed()) {
             String choice = time.target();
@@ -276,7 +250,6 @@ public class SchedulerRegistry {
         futures.put(key, started);
     }
 
-    // One run of a job (scheduled or "Run now"); the dates come from the saved date choice unless one is given
     private void runJob(Job job, String targetOverride, String by) {
         String key = job.key();
         if (!running.add(key)) {
@@ -298,7 +271,6 @@ public class SchedulerRegistry {
         }
     }
 
-    // The saved setting; when the job has none yet it is created from the default
     private Setting setting(String key) {
         Job job = jobs.get(key);
         if (job == null) return null;
@@ -319,7 +291,6 @@ public class SchedulerRegistry {
 
     private void saveSetting(String key, String cron, List<String> extraCrons, List<String> extraTargets, boolean enabled, String target) {
         String extras = extraCrons.isEmpty() ? null : String.join(TIME_SEPARATOR, extraCrons);
-        // One entry per extra time, empty when it has no date choice; nothing is stored when none has one
         String choices = null;
         if (!extraCrons.isEmpty() && extraTargets.stream().anyMatch(t -> t != null && !t.isBlank())) {
             List<String> parts = new ArrayList<>();
@@ -337,8 +308,6 @@ public class SchedulerRegistry {
         }
     }
 
-    // A setting read from the table. The extra times and their date choices are read together so they stay in step:
-    // a time that is not valid is dropped with its choice, and a choice the job no longer offers falls back to the job's
     private static Setting build(Job job, String cron, String storedTimes, String storedTargets, boolean enabled, String target) {
         List<String> times = new ArrayList<>();
         List<String> choices = new ArrayList<>();
@@ -356,7 +325,6 @@ public class SchedulerRegistry {
         return new Setting(cron, times, choices, enabled, validTarget(job, target));
     }
 
-    // The soonest next run among several times
     private static ZonedDateTime earliest(List<String> crons, ZonedDateTime from) {
         ZonedDateTime best = null;
         for (String c : crons) {
@@ -366,7 +334,6 @@ public class SchedulerRegistry {
         return best;
     }
 
-    // A saved date choice the job still offers, else the job's default (null for a job without date choices)
     private static String validTarget(Job job, String saved) {
         if (job.targets().isEmpty()) return null;
         return saved != null && job.targets().contains(saved) ? saved : job.defaultTarget();

@@ -12,18 +12,15 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Collections;
 
-// Verifies Google ID tokens against the configured client id
 @Service
 @Slf4j
 public class GoogleTokenVerifier {
 
-    // The verified parts of the Google account we use
     public record GoogleIdentity(String subject, String email, String name) {}
 
     private final String clientId;
     private final GoogleIdTokenVerifier verifier;
 
-    // No client id means Google sign-in is switched off
     public GoogleTokenVerifier(@Value("${internyay.google.client-id:}") String clientId) {
 
         this.clientId = clientId == null ? "" : clientId.trim();
@@ -35,7 +32,6 @@ public class GoogleTokenVerifier {
                         .build();
     }
 
-    // Rejects invalid tokens and unverified emails
     public GoogleIdentity verify(String idToken) {
 
         if (verifier == null) {

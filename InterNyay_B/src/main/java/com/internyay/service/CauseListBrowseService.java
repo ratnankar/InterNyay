@@ -35,8 +35,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
-// The eCourts Search page's cause list: the whole list of any court (judge) of any district court website on a date.
-// Nothing is saved; the Admin cause list and the case refresh (DistrictCauseListRelayService) are not touched
 @Slf4j
 @Service
 public class CauseListBrowseService {
@@ -45,7 +43,6 @@ public class CauseListBrowseService {
 
     public record Choice(String value, String text) {}
 
-    // status: CAPTCHA (type the image), DONE (sections is filled; empty with a message when no list) or EXPIRED
     public record Step(String status, String sessionId, String captchaImage, String message,
                        List<DistrictCauseListParser.Section> sections, boolean more) {}
 
@@ -70,7 +67,6 @@ public class CauseListBrowseService {
 
     private record Cached(Instant at, List<Choice> choices) {}
 
-    // A visit of a district website opened before it is needed; loading its page is a large part of a search
     private record Spare(Instant at, SiteSession session) {}
 
     private record Found(Instant at, List<DistrictCauseListParser.Section> sections) {}
@@ -79,7 +75,6 @@ public class CauseListBrowseService {
     private static final Duration RESULT_LIFE = Duration.ofMinutes(10);
     private final Map<String, Deque<Spare>> spares = new ConcurrentHashMap<>();
     private final Set<String> preparing = ConcurrentHashMap.newKeySet();
-    // Lists just read, so the same court and date asked again (by anyone) is answered at once
     private final Map<String, Found> results = new ConcurrentHashMap<>();
 
     private final Map<String, Rest> rests = new ConcurrentHashMap<>();
@@ -87,7 +82,6 @@ public class CauseListBrowseService {
     private static final int MAX_OPEN_PER_USER = 3;
     private static final Duration SITE_IDLE = Duration.ofMinutes(3);
     private static final Duration LIST_TTL = Duration.ofHours(24);
-    // A saved dropdown older than this is still served at once, and read again in the background
     private static final Duration LIST_FRESH = Duration.ofMinutes(30);
     private final Set<String> refreshing = ConcurrentHashMap.newKeySet();
 
@@ -99,7 +93,6 @@ public class CauseListBrowseService {
     private static final long AUTO_BUDGET_MS = 6_000L;
 
     private final Map<String, Pending> open = new LinkedHashMap<>();
-    // Court complex and court dropdowns, so changing a choice does not visit the district website every time
     private final Map<String, Cached> lists = new ConcurrentHashMap<>();
 
     public CauseListBrowseService(DistrictSiteClient site, CaptchaSolverClient solver,
@@ -280,8 +273,6 @@ public class CauseListBrowseService {
         spares.values().forEach(q -> q.removeIf(x -> x.at().isBefore(Instant.now().minus(SPARE_LIFE))));
     }
 
-    // Reads every court complex and judge dropdown ahead of time (a minute after start, then every 6 hours), so that
-    // nobody has to wait for them. One request at a time with a pause, to be gentle with the court websites
     @Scheduled(fixedDelay = 21_600_000L, initialDelay = 60_000L)
     void warm() {
         CompletableFuture.runAsync(() -> {
@@ -310,7 +301,6 @@ public class CauseListBrowseService {
         return null;
     }
 
-    // Keeps two visits ready (civil and criminal are searched together)
     private void prepare(String base) {
         if (!preparing.add(base)) return;
         CompletableFuture.runAsync(() -> {
@@ -389,7 +379,6 @@ public class CauseListBrowseService {
         }
     }
 
-    // Only the districts listed in DistrictLeaveUrls can be asked, so the server is never pointed at another address
     private static String baseUrl(String district) {
         return DistrictSiteUrls.baseUrlFor(district)
                 .orElseThrow(() -> new IllegalArgumentException("Choose a district from the list"));

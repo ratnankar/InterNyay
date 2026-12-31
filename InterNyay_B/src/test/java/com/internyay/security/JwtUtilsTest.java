@@ -16,7 +16,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// Token creation and checking, no Spring context needed
 class JwtUtilsTest {
 
     private static final String SECRET = "unit-test-secret-unit-test-secret-1234567890";

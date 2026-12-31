@@ -17,10 +17,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-// Downloads the Supreme Court of India daily cause list PDFs.
-// The court publishes them at a dated address, e.g. {base-url}2026-10-12/M_J_2.pdf, where M_J_ is the main list
-// and M_S_ the supplementary list, followed by a running number. Which numbers exist differs from day to day, so
-// every number up to max-files is tried and a missing file is simply skipped.
 @Slf4j
 @Component
 public class SupremeCourtCauseListClient {
@@ -28,7 +24,6 @@ public class SupremeCourtCauseListClient {
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
     private static final DateTimeFormatter PATH_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
-    // Stop looking for more files of one kind after this many missing ones in a row
     private static final int MAX_MISSES_IN_A_ROW = 2;
 
     private final String baseUrl;
@@ -50,7 +45,6 @@ public class SupremeCourtCauseListClient {
         this.maxPdfBytes = Math.max(1, maxPdfMb) * 1024L * 1024L;
     }
 
-    // The cause list PDFs of a date, main list first, then the supplementary lists. Empty while nothing is published
     public CauseListFetch fetch(LocalDate hearingDate) {
         List<CauseListDocument> documents = new ArrayList<>();
         String folder = baseUrl + hearingDate.format(PATH_DATE) + "/";
@@ -74,7 +68,6 @@ public class SupremeCourtCauseListClient {
                     List<String> lines = extractLines(pdf);
                     log.info("Supreme Court: read '{}' ({} lines)", name, lines.size());
                     documents.add(new CauseListDocument(name, lines));
-
                 } catch (IOException | RuntimeException e) {
                     failed = true;
                     log.error("Supreme Court: could not read '{}': {}", name, e.getMessage());
@@ -92,7 +85,6 @@ public class SupremeCourtCauseListClient {
         return new CauseListFetch(documents, !failed);
     }
 
-    // Null when the file does not exist (or is not a PDF), which is normal for numbers that are not published
     private byte[] download(String url) throws IOException {
         Connection.Response response = Jsoup.connect(url)
                 .userAgent(USER_AGENT)
@@ -117,7 +109,6 @@ public class SupremeCourtCauseListClient {
             throw new IOException("PDF is larger than " + (maxPdfBytes / 1024 / 1024) + " MB");
         }
 
-        // The site can answer 200 with an HTML error page
         boolean pdf = body.length > 4 && body[0] == '%' && body[1] == 'P' && body[2] == 'D' && body[3] == 'F';
         return pdf ? body : null;
     }

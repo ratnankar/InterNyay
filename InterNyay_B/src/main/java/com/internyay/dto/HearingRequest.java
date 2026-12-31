@@ -5,7 +5,6 @@ import lombok.Data;
 
 import java.time.LocalDate;
 
-// Body to add or update a hearing
 @Data
 public class HearingRequest {
 

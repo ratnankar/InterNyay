@@ -24,23 +24,19 @@ import java.security.SecureRandom;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-// Login, registration, Google sign-in, profile and account lifecycle
 @Service
 public class AuthService implements UserDetailsService {
 
     private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 10;
 
-    // Shown when one email has both an advocate and an associate account and the sign-in did not say which one
     static final String CHOOSE_ACCOUNT_MESSAGE =
             "This email has both an advocate and an associate account — choose which one to sign in to";
 
-    // The app looks for this text to open the "add your phone number" popup after Google sign-up, keep both in step
     static final String PHONE_REQUIRED_MESSAGE = "Phone number is required to create your account";
 
     private final SecureRandom random = new SecureRandom();
 
-    // 10 wrong passwords within 15 minutes lock that email's login for 15 minutes
     private final com.internyay.security.LoginAttemptLimiter loginLimiter =
             new com.internyay.security.LoginAttemptLimiter(10, java.time.Duration.ofMinutes(15), java.time.Duration.ofMinutes(15));
 
@@ -74,11 +70,9 @@ public class AuthService implements UserDetailsService {
         this.googleVerifier = googleVerifier;
         this.planService = planService;
         this.loginLog = loginLog;
-        // Used to compare against when the email is unknown so response time doesn't reveal whether it exists
         this.dummyHash = passwordEncoder.encode("internyay-timing-equaliser");
     }
 
-    // Spring Security loads users by account id (the JWT subject), not by email
     @Override
     public UserDetails loadUserByUsername(String accountId) throws UsernameNotFoundException {
 
@@ -95,7 +89,6 @@ public class AuthService implements UserDetailsService {
         return toUserDetails(user);
     }
 
-    // An associate is only enabled while its advocate is active too
     private UserDetails toUserDetails(User user) {
 
         String role = (user.getRole() == null || user.getRole().isBlank())
@@ -108,7 +101,6 @@ public class AuthService implements UserDetailsService {
             User adv = user.getAdvocate();
             enabled = enabled && adv != null && !Boolean.FALSE.equals(adv.getActive());
         }
-        // A hired advocate is only enabled while the corporate account that created the account is active too
         if (user.getCorporate() != null) {
             enabled = enabled && !Boolean.FALSE.equals(user.getCorporate().getActive());
         }
@@ -121,7 +113,6 @@ public class AuthService implements UserDetailsService {
                 .build();
     }
 
-    // Email + password login
     public LoginResponse login(LoginRequest req) {
 
         User user;
@@ -138,7 +129,6 @@ public class AuthService implements UserDetailsService {
         return completeLogin(user, Method.PASSWORD);
     }
 
-    // Shared tail of every login: reactivate, check enabled, stamp last login, issue the JWT
     private LoginResponse completeLogin(User user, Method method) {
 
         boolean reactivated = reactivateIfSelfDeactivated(user);
@@ -162,7 +152,6 @@ public class AuthService implements UserDetailsService {
                 .build();
     }
 
-    // Logging in again brings back an account the user deactivated themselves
     private boolean reactivateIfSelfDeactivated(User user) {
 
         if (!Boolean.TRUE.equals(user.getSelfDeactivated()) || !Boolean.FALSE.equals(user.getActive())) {
@@ -175,7 +164,6 @@ public class AuthService implements UserDetailsService {
         return true;
     }
 
-    // The same email can exist under different roles, so every allowed role is tried
     private User authenticate(LoginRequest req) {
 
         String email = Emails.normalize(req.getEmail());
@@ -186,7 +174,6 @@ public class AuthService implements UserDetailsService {
             case "ADVOCATE"  -> List.of(User.ADVOCATE);
             case "ASSOCIATE" -> List.of(User.ASSOCIATE);
             case "ADMIN"     -> List.of(User.ADMIN);
-            // The normal sign-in page never logs in an admin, admins use /admin which sends accountType ADMIN
             default          -> List.of(User.ADVOCATE, User.ASSOCIATE);
         };
 
@@ -203,7 +190,6 @@ public class AuthService implements UserDetailsService {
             }
         }
 
-        // The password fits both an advocate and an associate account and the user did not say which one: ask, never guess
         if (matches.size() > 1) {
             throw new IllegalArgumentException(CHOOSE_ACCOUNT_MESSAGE);
         }
@@ -212,7 +198,6 @@ public class AuthService implements UserDetailsService {
             return matches.get(0);
         }
 
-        // Burn the same hashing time for unknown emails
         if (!emailKnown) {
             passwordEncoder.matches(req.getPassword(), dummyHash);
         }
@@ -221,7 +206,6 @@ public class AuthService implements UserDetailsService {
         throw new BadCredentialsException("Invalid email or password");
     }
 
-    // Email + password registration, the email must have been OTP verified first
     public LoginResponse register(RegisterRequest req) {
 
         if (req.getPassword() == null || !req.getPassword().equals(req.getConfirmPassword())) {
@@ -231,11 +215,9 @@ public class AuthService implements UserDetailsService {
 
         String email = Emails.normalize(req.getEmail());
         boolean associate = "ASSOCIATE".equalsIgnoreCase(req.getAccountType());
-        // A corporate account is an advocate account that registered through the corporate sign-up
         boolean corporate = "CORPORATE".equalsIgnoreCase(req.getAccountType());
         String role = associate ? User.ASSOCIATE : User.ADVOCATE;
 
-        // Registration is blocked until the OTP step has passed
         otpService.requireVerified(email);
 
         if (userRepo.existsByEmailAndRole(email, User.ADMIN)) {
@@ -247,7 +229,6 @@ public class AuthService implements UserDetailsService {
                     : "An advocate account already exists for this email");
         }
 
-        // Associates are linked to an advocate through the advocate's code
         User advocate = associate ? resolveAdvocate(email, req.getAdvocateCode()) : null;
 
         User user = User.builder()
@@ -276,7 +257,6 @@ public class AuthService implements UserDetailsService {
         }
     }
 
-    // Validates the advocate code, blocks self linking and checks the plan's associate limit
     private User resolveAdvocate(String associateEmail, String rawCode) {
 
         String code = normaliseCode(rawCode);
@@ -296,7 +276,6 @@ public class AuthService implements UserDetailsService {
         return advocate;
     }
 
-    // Sign in with Google, the account must already exist
     public LoginResponse googleLogin(GoogleLoginRequest req) {
 
         GoogleTokenVerifier.GoogleIdentity google = googleVerifier.verify(req.getIdToken());
@@ -315,14 +294,12 @@ public class AuthService implements UserDetailsService {
             userRepo.findByEmailAndRole(email, role).ifPresent(found::add);
         }
 
-        // The same Google email has both an advocate and an associate account and no type was chosen: ask, never guess
         if (found.size() > 1) {
             throw new IllegalArgumentException(CHOOSE_ACCOUNT_MESSAGE);
         }
 
         if (found.isEmpty()) {
             loginLog.failure(Method.GOOGLE, null, email, type, "No account for this Google email");
-            // Point the user to the other account type when the email only has that one
             boolean wantsAdvocate  = "ADVOCATE".equals(type);
             boolean wantsAssociate = "ASSOCIATE".equals(type);
             if (wantsAdvocate && userRepo.existsByEmailAndRole(email, User.ASSOCIATE)) {
@@ -339,12 +316,10 @@ public class AuthService implements UserDetailsService {
 
         User user = found.get(0);
 
-        // First Google login links the Google id to the account
         linkGoogleIdentity(user, google);
         return completeLogin(user, Method.GOOGLE);
     }
 
-    // Create an account from Google, name and email come from the verified token
     public LoginResponse googleRegister(GoogleRegisterRequest req) {
 
         GoogleTokenVerifier.GoogleIdentity google = googleVerifier.verify(req.getIdToken());
@@ -357,14 +332,11 @@ public class AuthService implements UserDetailsService {
         if (userRepo.existsByEmailAndRole(email, User.ADMIN)) {
             throw new IllegalArgumentException("Email already in use");
         }
-        // Already registered with this Google email: open that account instead of refusing
         User existing = userRepo.findByEmailAndRole(email, role).orElse(null);
         if (existing != null) {
             return signInExisting(existing, google);
         }
 
-        // Google does not share a phone number, so a new account must send one (the app asks for it in a popup).
-        // Checked before the advocate code so the popup can ask for both at once
         if (req.getPhone() == null || req.getPhone().isBlank()) {
             throw new IllegalArgumentException(PHONE_REQUIRED_MESSAGE);
         }
@@ -374,7 +346,6 @@ public class AuthService implements UserDetailsService {
         User user = User.builder()
                 .name(google.name())
                 .email(email)
-                // Google accounts get a random password the user never sees until they set one
                 .password(passwordEncoder.encode(unguessableSecret()))
                 .passwordSet(false)
                 .googleId(google.subject())
@@ -391,7 +362,6 @@ public class AuthService implements UserDetailsService {
         try {
             return completeLogin(userRepo.save(user), Method.GOOGLE);
         } catch (DataIntegrityViolationException e) {
-            // Two sign-ups raced each other: the account exists now, so open it
             User raced = userRepo.findByEmailAndRole(email, role).orElse(null);
             if (raced != null) {
                 return signInExisting(raced, google);
@@ -402,7 +372,6 @@ public class AuthService implements UserDetailsService {
         }
     }
 
-    // Signs the user in to the account that already uses this Google email, and flags it so the app skips the new account steps
     private LoginResponse signInExisting(User user, GoogleTokenVerifier.GoogleIdentity google) {
         linkGoogleIdentity(user, google);
         LoginResponse res = completeLogin(user, Method.GOOGLE);
@@ -410,7 +379,6 @@ public class AuthService implements UserDetailsService {
         return res;
     }
 
-    // An account can only ever be tied to one Google identity
     private void linkGoogleIdentity(User user, GoogleTokenVerifier.GoogleIdentity google) {
 
         if (user.getGoogleId() == null || user.getGoogleId().isBlank()) {
@@ -422,21 +390,18 @@ public class AuthService implements UserDetailsService {
         }
     }
 
-    // 32 random bytes, URL-safe base64
     private String unguessableSecret() {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    // Current user, also makes sure advocates have a code
     public UserDto me(Long accountId) {
         User user = userRepo.findById(accountId).orElseThrow();
         ensureAdvocateCode(user);
         return UserDto.fromSelf(user, qrCodeService.resolve(user.getQrCodeId()));
     }
 
-    // Only fields that were sent are changed
     public UserDto updateProfile(Long accountId, UpdateProfileRequest req) {
 
         User user = userRepo.findById(accountId).orElseThrow();
@@ -448,14 +413,12 @@ public class AuthService implements UserDetailsService {
         if (req.getChamber()        != null) user.setChamber(req.getChamber());
         if (req.getProfilePicture() != null) user.setProfilePicture(ProfileImages.check(req.getProfilePicture()));
         if (req.getUpiId()          != null) user.setUpiId(req.getUpiId());
-        // Payment QR image is stored separately, an empty value removes it
         if (req.getQrImage()        != null) {
             user.setQrCodeId(req.getQrImage().isBlank()
                     ? null
                     : qrCodeService.store(user.getId(), req.getQrImage()));
         }
 
-        // Changing the password needs the current one
         if (req.getPassword() != null && !req.getPassword().isBlank()) {
 
             if (!user.hasPassword()) throw new IllegalArgumentException(User.NO_PASSWORD_MESSAGE);
@@ -475,7 +438,6 @@ public class AuthService implements UserDetailsService {
         return UserDto.fromSelf(saved, qrCodeService.resolve(saved.getQrCodeId()));
     }
 
-    // Sets the first password on a Google sign-up, only allowed while the account has no password yet
     public UserDto setInitialPassword(Long accountId, SetPasswordRequest req) {
 
         User user = userRepo.findById(accountId)
@@ -499,7 +461,6 @@ public class AuthService implements UserDetailsService {
         return UserDto.fromSelf(saved, qrCodeService.resolve(saved.getQrCodeId()));
     }
 
-    // Self deactivation, the account can be reactivated by logging in
     @Transactional
     public void deactivateAccount(Long accountId, String password) {
 
@@ -510,7 +471,6 @@ public class AuthService implements UserDetailsService {
         userRepo.save(user);
     }
 
-    // Associates are removed on their own, advocates are purged with all their data
     @Transactional
     public void deleteAccount(Long accountId, String password) {
 
@@ -525,7 +485,6 @@ public class AuthService implements UserDetailsService {
         accountPurgeService.purge(user);
     }
 
-    // Shared checks for deactivate/delete: admin accounts are excluded and the password must match
     private User confirmedSelfServiceAccount(Long accountId, String password) {
 
         User user = userRepo.findById(accountId)
@@ -545,7 +504,6 @@ public class AuthService implements UserDetailsService {
         return user;
     }
 
-    // Associates linked to an advocate
     @Transactional(readOnly = true)
     public List<AssociateDto> associatesOf(Long advocateId) {
         return userRepo.findByAdvocate_IdOrderByCreatedAtDesc(advocateId).stream()
@@ -553,7 +511,6 @@ public class AuthService implements UserDetailsService {
                 .toList();
     }
 
-    // Only removes associates that belong to this advocate
     @Transactional
     public void removeAssociate(Long advocateId, Long associateId) {
 
@@ -567,7 +524,6 @@ public class AuthService implements UserDetailsService {
         userRepo.delete(associate);
     }
 
-    // An advocate without a code (for example after an admin changes the role) gets one generated
     public void ensureAdvocateCode(User user) {
         if (user.isAdvocate() && (user.getAdvocateCode() == null || user.getAdvocateCode().isBlank())) {
             user.setAdvocateCode(newCode());
@@ -575,7 +531,6 @@ public class AuthService implements UserDetailsService {
         }
     }
 
-    // Random code from the allowed alphabet, retried until unused
     private String newCode() {
         for (int attempt = 0; attempt < 10; attempt++) {
             StringBuilder sb = new StringBuilder(CODE_LENGTH);
@@ -588,7 +543,6 @@ public class AuthService implements UserDetailsService {
         throw new IllegalStateException("Could not generate a unique advocate code — please try again");
     }
 
-    // Upper case and drop spaces or dashes so typed codes still match
     static String normaliseCode(String raw) {
         return raw == null ? "" : raw.toUpperCase().replaceAll("[^A-Z0-9]", "");
     }

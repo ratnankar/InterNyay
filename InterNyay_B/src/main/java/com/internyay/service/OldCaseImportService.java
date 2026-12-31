@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.Map;
 
-// Fills an old case with what eCourts already has: one hearing entry for every past date
 @Service
 @RequiredArgsConstructor
 public class OldCaseImportService {
@@ -24,13 +23,11 @@ public class OldCaseImportService {
 
     public record Result(int created) {}
 
-    // Creates the missing hearing entries of the case, existing ones are only completed. Returns how many were new
     @Transactional
     public int importHistory(Case c, EcourtsCaseService.Snapshot snap, Long userId) {
         return importHistoryDetailed(c, snap, userId).created();
     }
 
-    // Same as importHistory, with the result as a record (used by the Refresh button)
     @Transactional
     public Result importHistoryDetailed(Case c, EcourtsCaseService.Snapshot snap, Long userId) {
 
@@ -53,13 +50,11 @@ public class OldCaseImportService {
             String orderFile = snap.orderFiles().get(date);
             if (orderFile != null) {
                 h.setNoOrderOnRecord(false);
-                // Only remembered, never downloaded: the "Get order" button is shown for this date
                 if (h.getOrderDocId() == null) h.setEcourtsOrderFile(orderFile);
             } else if (h.getOrderDocId() == null && OrderCutoff.passed(date)) {
                 h.setNoOrderOnRecord(true);
             }
 
-            // A withdrawn case is marked on the day it was withdrawn, like a case withdrawn inside the app
             boolean decisionDay = snap.disposed() && snap.withdrawn() && date.equals(snap.decisionDate());
             if (decisionDay && h.getOutcome() == null) h.setOutcome(CaseStatuses.WITHDRAWN_OUTCOME);
 

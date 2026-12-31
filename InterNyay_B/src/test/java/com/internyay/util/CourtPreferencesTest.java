@@ -6,7 +6,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Court preferences are stored as a comma separated list of court ids
 class CourtPreferencesTest {
 
     @Test

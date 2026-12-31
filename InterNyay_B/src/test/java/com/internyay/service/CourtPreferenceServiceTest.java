@@ -25,7 +25,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Which courts the app opens on: the chosen ones, or the courts with the most cases when none were chosen
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class CourtPreferenceServiceTest {
@@ -51,7 +50,7 @@ class CourtPreferenceServiceTest {
                 place(1, "Saket", "South", false),
                 place(2, "Rohini", "North West", false),
                 place(3, "Delhi High Court", "", true),
-                room(4, "Saket", "South")));   // a court room row is never a preference
+                room(4, "Saket", "South")));
         when(caseRepo.countByCourtAndDistrict(10L)).thenReturn(List.of(
                 new Object[]{"Saket", "South", 2L},
                 new Object[]{"Rohini", "North West", 7L}));
@@ -84,7 +83,6 @@ class CourtPreferenceServiceTest {
         CourtPreferenceDto dto = service.get(user("1,2,3"), 10L);
         assertThat(dto.isCustom()).isTrue();
         assertThat(dto.getSaved()).containsExactly(1L, 2L, 3L);
-        // Rohini 7, Saket 2, High Court 0
         assertThat(dto.getEffective()).extracting(CourtPreferenceDto.Place::getId).containsExactly(2L, 1L, 3L);
         assertThat(dto.getDefaultId()).isEqualTo(2L);
     }
@@ -95,7 +93,7 @@ class CourtPreferenceServiceTest {
                 place(1, "Saket", "South", false),
                 place(2, "Rohini", "North West", false),
                 place(3, "Delhi High Court", "", true),
-                place(5, "Saket", "South East", false)));   // added by the admin after the user chose Saket
+                place(5, "Saket", "South East", false)));
         CourtPreferenceDto dto = service.get(user("1"), 10L);
         assertThat(dto.getSaved()).containsExactly(1L, 5L);
         assertThat(dto.getEffective()).extracting(CourtPreferenceDto.Place::getId).containsExactlyInAnyOrder(1L, 5L);

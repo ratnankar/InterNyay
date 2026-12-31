@@ -9,7 +9,6 @@ public final class CourtNoToken {
     private static final Pattern PREFIX = Pattern.compile("^\\W*(COURT\\s*(NUMBER|NO\\.?)?|ROOM\\s*(NO\\.?)?|NO\\.?)\\W*");
     private static final Pattern LEADING = Pattern.compile("^\\W*0*(\\d+[A-Z]?)(?![A-Z0-9])");
 
-    // "Sh. Name, Court No. 4" or "ASJ-02 (Room 004)": the number is not at the start, so look for it after a court/room word
     private static final Pattern MENTION = Pattern.compile(
             "(?<![A-Z0-9])(?:COURT|ROOM|CR)\\s*(?:NUMBER|NO\\.?)?\\s*[-:]?\\s*0*(\\d+[A-Z]?)(?![A-Z0-9])");
 

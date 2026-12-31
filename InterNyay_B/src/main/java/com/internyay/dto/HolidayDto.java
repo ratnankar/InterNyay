@@ -6,7 +6,6 @@ import lombok.*;
 
 import java.time.LocalDate;
 
-// Holiday as sent to the frontend
 @Getter @Builder
 public class HolidayDto {
 
@@ -17,7 +16,6 @@ public class HolidayDto {
 
     private String courtType;
 
-    // Builds the DTO from the entity
     public static HolidayDto from(Holiday h) {
         return HolidayDto.builder()
                 .id(h.getId())

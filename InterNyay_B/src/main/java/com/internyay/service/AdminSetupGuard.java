@@ -8,8 +8,6 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Checks the setup key for POST /api/admin/setup. Fails closed when no key is configured
-// and locks out a client after repeated wrong keys
 @Component
 public class AdminSetupGuard {
 
@@ -17,7 +15,6 @@ public class AdminSetupGuard {
     private static final int MAX_FAILURES = 5;
     private static final long LOCKOUT_MS = Duration.ofMinutes(15).toMillis();
 
-    // Never hard-code this, it comes from INTERNYAY_ADMIN_SETUP_KEY
     @Value("${internyay.admin.setup-key:}")
     private String setupKey;
 
@@ -28,7 +25,6 @@ public class AdminSetupGuard {
 
     public Result check(String client, String suppliedKey) {
 
-        // No key (or a weak one) means the endpoint is switched off
         if (setupKey == null || setupKey.length() < MIN_KEY_LENGTH) return Result.DISABLED;
 
         long now = System.currentTimeMillis();
@@ -39,7 +35,6 @@ public class AdminSetupGuard {
         }
         if (a != null && a.failures() >= MAX_FAILURES) return Result.LOCKED;
 
-        // Constant-time comparison so response time doesn't leak the key
         boolean ok = suppliedKey != null && MessageDigest.isEqual(
                 setupKey.getBytes(StandardCharsets.UTF_8),
                 suppliedKey.getBytes(StandardCharsets.UTF_8));

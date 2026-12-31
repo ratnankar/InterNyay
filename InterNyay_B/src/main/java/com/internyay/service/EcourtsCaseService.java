@@ -14,19 +14,14 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
-// What the app knows about a case from eCourts: the shapes it is handed around in (CaseDetail for the Add Case form,
-// Snapshot for the hearing and order history) and the conversion from the case page read off the eCourts Services
-// portal (see CnrLookupService). The paid eCourts API is no longer used anywhere; orders for later hearing dates are
-// looked up on the portal by ScrapingService when a hearing date is set or moved
+import static com.internyay.util.Texts.trimToEmpty;
+
 @Service
 public class EcourtsCaseService {
 
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final Pattern CNR_FORMAT = Pattern.compile("[A-Z0-9]{16}");
 
-    // What eCourts says about one case
-    //  hearings   - every date the case was heard (up to today) with the judge, oldest first
-    //  orderFiles - order date to the file name of its order (order-N.pdf, judgment-N.pdf), interim orders and judgments
     public record Snapshot(
             String caseStatus,
             String disposalType,
@@ -42,11 +37,6 @@ public class EcourtsCaseService {
         }
     }
 
-    // What eCourts says about one case, in the words of the Add Case form. Used to fill the form when a
-    // case is added by CNR. Dates are ISO text (yyyy-MM-dd), anything eCourts does not give is empty
-    //  status      - Pending, Decided or Withdrawn, as the app names them
-    //  courtName   - the court as eCourts names it, the app matches it to its own court table
-    //  hearingCount / orderCount - how much history will be brought in when the case is saved
     public record CaseDetail(
             String cnr,
             String caseNo,
@@ -80,7 +70,6 @@ public class EcourtsCaseService {
             String firNumber,
             String firYear) {}
 
-    // The case page of the portal as the Add Case form wants it
     public static CaseDetail detailOf(ParsedCase p) {
 
         Snapshot snap = snapshotOf(p);
@@ -92,7 +81,6 @@ public class EcourtsCaseService {
             nextHearing = null;
         }
 
-        // "CC NI ACT - Complaint Case 138 NI Act" is the case type; the short form before the dash starts the case number
         String typeRaw = p.caseType() == null ? "" : p.caseType().trim();
         String typeShort = typeRaw.contains(" - ") ? typeRaw.substring(0, typeRaw.indexOf(" - ")).trim() : typeRaw;
         String regNo = p.registrationNumber() == null ? "" : p.registrationNumber().trim();
@@ -101,13 +89,12 @@ public class EcourtsCaseService {
                 : (p.filingNumber() == null ? "" : p.filingNumber().trim());
 
         boolean hasFir = !p.firNo().isEmpty() || !p.policeStation().isEmpty();
-        String firRaw = nz(p.firNo());
+        String firRaw = trimToEmpty(p.firNo());
         int firSlash = firRaw.lastIndexOf('/');
         String firNumber = firSlash >= 0 ? firRaw.substring(0, firSlash).trim() : firRaw;
         String firYear = firSlash >= 0 ? firRaw.substring(firSlash + 1).trim() : "";
 
-        // A case that is over has no stage: the portal keeps the last one, which would only mislead
-        boolean disposed = p.decisionDate() != null || !nz(p.natureOfDisposal()).isEmpty();
+        boolean disposed = p.decisionDate() != null || !trimToEmpty(p.natureOfDisposal()).isEmpty();
 
         return new CaseDetail(
                 p.cnr(),
@@ -130,29 +117,25 @@ public class EcourtsCaseService {
                 p.policeStation(),
                 snap.hearings().size(),
                 snap.orderFiles().size(),
-                disposed ? "" : CaseText.normalizeStage(nz(p.stage())),
+                disposed ? "" : CaseText.normalizeStage(trimToEmpty(p.stage())),
                 CaseText.cleanActs(String.join("; ", p.acts())),
                 iso(p.registrationDate()),
                 iso(p.firstHearing()),
-                nz(p.efilingNumber()),
+                trimToEmpty(p.efilingNumber()),
                 iso(p.decisionDate()),
-                nz(p.natureOfDisposal()),
-                nz(p.filingNumber()),
+                trimToEmpty(p.natureOfDisposal()),
+                trimToEmpty(p.filingNumber()),
                 regNo,
                 firNumber,
                 firYear);
     }
 
-    private static String nz(String s) { return s == null ? "" : s.trim(); }
-
     private static String iso(LocalDate d) { return d == null ? "" : d.toString(); }
 
-    // Hearing and order history of the case page
     public static Snapshot snapshotOf(ParsedCase p) {
 
         LocalDate today = LocalDate.now(IST);
 
-        // Dates the case was heard: the "business on" date of every history row, plus every order date
         TreeMap<LocalDate, String> hearings = new TreeMap<>();
         for (HistoryRow row : p.history()) {
             LocalDate d = row.businessOn();
@@ -161,7 +144,6 @@ public class EcourtsCaseService {
             }
         }
 
-        // The first order of a date is the one a hearing keeps
         Map<LocalDate, String> orderFiles = new TreeMap<>();
         for (OrderRow o : p.orders()) {
             if (o.date() != null) orderFiles.putIfAbsent(o.date(), o.fileName());
@@ -177,7 +159,6 @@ public class EcourtsCaseService {
                 orderFiles);
     }
 
-    // Words that put a case on the criminal side, and words that put it on the civil side
     private static final Pattern CRIMINAL_WORDS = Pattern.compile(
             "criminal|\\bcrl\\b|\\bcr\\.?\\s?p\\.?\\s?c\\b|\\bbnss?\\b|suraksha sanhita|nyaya sanhita|\\bbns\\b|\\bipc\\b|\\bbail\\b|challan|sessions|police|\\bfir\\b"
           + "|\\bni act\\b|negotiable instruments?|\\bcheque\\b");
@@ -185,8 +166,6 @@ public class EcourtsCaseService {
             "civil|\\bcs\\b|matrimon|family|divorce|custody|injunction|consumer|commercial|recovery|"
           + "partition|\\btenan|\\brent\\b|eviction|probate|succession|arbitration|\\bexecution|motor accident|\\bmacp?\\b");
 
-    // Criminal, Civil, or empty when eCourts gives nothing to tell. Looks at the case type and act names and the FIR;
-    // an empty answer is better than a wrong "Civil", the Add Case form then asks the advocate
     static String natureOf(String caseTypeText, boolean hasFir) {
         String hay = String.valueOf(caseTypeText).toLowerCase(Locale.ROOT);
 
@@ -195,13 +174,11 @@ public class EcourtsCaseService {
         if (criminal && !civil) return "Criminal";
         if (civil && !criminal) return "Civil";
 
-        // A case with an FIR is a criminal case
         if (hasFir) return "Criminal";
 
         return criminal ? "Criminal" : "";
     }
 
-    // Upper case, no spaces or dashes, null when invalid
     public static String normalizeCnr(String raw) {
         if (raw == null) return null;
         String cnr = raw.trim().toUpperCase(Locale.ROOT).replaceAll("[\\s-]", "");

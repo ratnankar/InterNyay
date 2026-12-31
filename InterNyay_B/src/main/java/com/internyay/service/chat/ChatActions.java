@@ -35,6 +35,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.internyay.util.Texts.blankToNull;
+
 @Component
 @RequiredArgsConstructor
 public class ChatActions {
@@ -111,7 +113,6 @@ public class ChatActions {
         return register(ctx, HEARING_NOTE, payload, "Add this note to the hearing?", "Add note", lines);
     }
 
-    // Sets the next hearing date of an open case, the date being closed goes to the hearing history
     public Map<String, Object> proposeNextHearing(ChatContext ctx, Long caseId, LocalDate date, String outcome, String notes) {
         if (caseId == null) throw new IllegalArgumentException("case_id is required");
         if (date == null) throw new IllegalArgumentException("date is required");
@@ -136,7 +137,6 @@ public class ChatActions {
         return register(ctx, NEXT_HEARING, payload, "Set this next hearing date?", "Set date", lines);
     }
 
-    // Adds a client
     public Map<String, Object> proposeClient(ChatContext ctx, String name, String email, String phone, String address, String type, String label) {
         String cleanName = requireText(name, "name", 150);
         String cleanEmail = blankToNull(email);
@@ -169,7 +169,6 @@ public class ChatActions {
         return register(ctx, CLIENT_CREATE, payload, "Add this client?", "Add client", lines);
     }
 
-    // Disposes a pending misc. application as Allowed, Disallowed or Withdrawn
     public Map<String, Object> proposeMiscDisposal(ChatContext ctx, Long id, String outcome, LocalDate disposedOn) {
         if (id == null) throw new IllegalArgumentException("application_id is required");
         MiscApplicationDto a = miscService.get(id, ctx.userId());
@@ -322,9 +321,5 @@ public class ChatActions {
         if (text == null) throw new IllegalArgumentException(name + " is required");
         if (text.length() > max) throw new IllegalArgumentException(name + " is too long, keep it under " + max + " characters");
         return text;
-    }
-
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

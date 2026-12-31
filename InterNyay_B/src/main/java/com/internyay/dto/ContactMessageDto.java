@@ -8,7 +8,6 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Contact message with its replies
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class ContactMessageDto {
 
@@ -26,18 +25,14 @@ public class ContactMessageDto {
 
     public List<ContactReplyDto> replies;
 
-    // Photos, videos and PDFs attached to the message
     public List<ContactAttachmentDto> attachments;
 
-    // True when there is an admin reply the user has not read
     public Boolean unreadReply;
 
-    // Builds the DTO from the message and its replies
     public static ContactMessageDto from(ContactMessage m, List<ContactReply> replies) {
         return from(m, replies, List.of());
     }
 
-    // Same, with the attached files
     public static ContactMessageDto from(ContactMessage m, List<ContactReply> replies, List<ContactAttachment> files) {
         return ContactMessageDto.builder()
                 .id(m.getId())

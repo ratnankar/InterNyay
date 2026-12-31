@@ -6,7 +6,6 @@ import lombok.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-// Details of an uploaded document, saved in MySQL. The file itself is in file storage (disk or S3 bucket)
 @Entity
 @Table(name = "documents", indexes = {
         @Index(name = "idx_documents_user", columnList = "user_id"),
@@ -20,7 +19,6 @@ import java.time.LocalDateTime;
 @Builder
 public class DocumentMeta {
 
-    // Random UUID text, so ids can't be guessed and the frontend keeps getting a string id
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(length = 36)
@@ -41,19 +39,15 @@ public class DocumentMeta {
     @Column(name = "size_bytes", nullable = false)
     private long sizeBytes;
 
-    // Where the file is kept in file storage
     @Column(name = "storage_key", nullable = false, length = 255)
     private String storageKey;
 
-    // Case or client the document is attached to, both empty for general documents
     @Column(name = "case_id")
     private Long caseId;
 
     @Column(name = "client_id")
     private Long clientId;
 
-    // Misc. application the document belongs to (also has the case id), and what it is for it:
-    // APPLICATION, ORDER or ADDITIONAL. Both empty for every other document
     @Column(name = "misc_application_id")
     private Long miscApplicationId;
 
@@ -63,15 +57,12 @@ public class DocumentMeta {
     @Column(name = "mediation_id")
     private Long mediationId;
 
-    // Serial number of an order document inside a case
     @Column(name = "order_seq")
     private Integer orderSeq;
 
-    // Hearing date the order belongs to (shown as "Order - 14 Aug 2026")
     @Column(name = "order_date")
     private LocalDate orderDate;
 
-    // Advocate who owns the document
     @Column(name = "user_id")
     private Long userId;
 

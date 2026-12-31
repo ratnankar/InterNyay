@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// Client details sent to the frontend
 @Data
 @Builder
 @NoArgsConstructor
@@ -26,14 +25,12 @@ public class ClientDto {
     public String customLabel;
     public LocalDateTime createdAt;
 
-    // Other names are stored one per line
     public static java.util.List<String> splitNames(String stored) {
         if (stored == null || stored.isBlank()) return java.util.List.of();
         return java.util.Arrays.stream(stored.split("\\R"))
                 .map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 
-    // Builds the DTO from the entity, enums are sent as their display text
     public static ClientDto from(Client c) {
         return ClientDto.builder()
                 .id(c.getId())

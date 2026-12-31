@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.NoSuchElementException;
 
-// Subscription plans and the features they unlock
 @Service
 @RequiredArgsConstructor
 public class PlanService {
@@ -20,13 +19,11 @@ public class PlanService {
     private final PlanRepository planRepo;
     private final UserRepository userRepo;
 
-    // Plans shown on the landing page: business and corporate plans are left out, they are not for advocates
     @Transactional(readOnly = true)
     public List<PlanDto> landingPlans() {
         return allPlans().stream().filter(p -> p.enabled && !hiddenFromAdvocates(p.audience)).toList();
     }
 
-    // All plans in display order
     @Transactional(readOnly = true)
     public List<PlanDto> allPlans() {
         String defaultCode = defaultPlanCode();
@@ -37,13 +34,10 @@ public class PlanService {
         }).toList();
     }
 
-    // Accounts with no plan code belong to the default plan (Free while it exists)
     private boolean isDefaultSlot(String code) {
         return code != null && code.equals(defaultPlanCode());
     }
 
-    // Plan code given to an account that has none: Free when it exists, otherwise the first plan an advocate can
-    // use (enabled, open, not business-only), otherwise the first plan there is
     @Transactional(readOnly = true)
     public String defaultPlanCode() {
         if (planRepo.findByCode(Plan.FREE).isPresent()) return Plan.FREE;
@@ -56,26 +50,21 @@ public class PlanService {
                 .orElse(Plan.FREE);
     }
 
-    // Plans an advocate can pick from: plans the admin marked as coming soon and business plans are left out.
-    // The admin list (allPlans) still includes them.
     @Transactional(readOnly = true)
     public List<PlanDto> advocatePlans() {
         return allPlans().stream().filter(p -> p.enabled && !p.comingSoon && !hiddenFromAdvocates(p.audience)).toList();
     }
 
-    // Plans a corporate account can pick from: only the Corporate plans
     @Transactional(readOnly = true)
     public List<PlanDto> corporatePlans() {
         return allPlans().stream()
                 .filter(p -> p.enabled && !p.comingSoon && Plan.AUDIENCE_CORPORATE.equals(p.audience)).toList();
     }
 
-    // Business-only and corporate plans are never shown to ordinary advocates (BOTH plans are shown)
     private static boolean hiddenFromAdvocates(String audience) {
         return Plan.AUDIENCE_BUSINESS.equals(audience) || Plan.AUDIENCE_CORPORATE.equals(audience);
     }
 
-    // Audience text from the admin: blank keeps the fallback, anything but ADVOCATE, BUSINESS, CORPORATE or BOTH is refused
     private static String audienceOf(String raw, String fallback) {
         if (raw == null || raw.isBlank()) return fallback;
         String a = raw.trim().toUpperCase();
@@ -86,13 +75,10 @@ public class PlanService {
         return a;
     }
 
-    // Two audiences compete for the "Most popular" badge when they are the same or either one is BOTH
     private static boolean audiencesOverlap(String a, String b) {
         return a.equals(b) || Plan.AUDIENCE_BOTH.equals(a) || Plan.AUDIENCE_BOTH.equals(b);
     }
 
-    // Only one plan per audience can carry the "Most popular" badge: when the saved plan has it, the others that
-    // are shown to the same people (same audience, or either one is BOTH) lose it
     private void keepOnePopular(Plan chosen) {
         if (!chosen.isMostPopular()) return;
         String audience = chosen.getAudience() == null ? Plan.AUDIENCE_ADVOCATE : chosen.getAudience();
@@ -105,10 +91,8 @@ public class PlanService {
         }
     }
 
-    // Plan of an advocate, FREE when none is set
     @Transactional(readOnly = true)
     public Plan planOf(User advocate) {
-        // A hired advocate works on the plan of the corporate account that created the account
         if (advocate.getCorporate() != null) advocate = advocate.getCorporate();
         String code = advocate.getPlanCode() == null || advocate.getPlanCode().isBlank()
                 ? defaultPlanCode() : advocate.getPlanCode();
@@ -117,18 +101,15 @@ public class PlanService {
                 .orElseThrow(() -> new NoSuchElementException("Plans are not set up"));
     }
 
-    // Associates this advocate may add: the limit an admin set for them, otherwise the plan's limit (negative = unlimited)
     public int associateLimitOf(User advocate, Plan plan) {
         if (advocate.getAssociateLimit() != null) return advocate.getAssociateLimit();
         return plan.getAssociateLimit() == null ? 0 : plan.getAssociateLimit();
     }
 
-    // Current plan and how many associate seats are used
     @Transactional(readOnly = true)
     public MyPlanDto myPlan(User advocate) {
         Plan plan = planOf(advocate);
         PlanDto current = PlanDto.from(plan);
-        // The plan card shows this advocate's real limit, including one set by an admin
         current.associateLimit = associateLimitOf(advocate, plan);
         return MyPlanDto.builder()
                 .current(current)
@@ -168,9 +149,6 @@ public class PlanService {
         return myPlan(owner);
     }
 
-    // Who can move from one plan to another: the target rules match the single-account change in Admin -> Accounts
-    // (it must exist, be enabled and not coming soon; a business-only plan only from a business-only plan).
-    // An advocate with more associates than the target plan allows cannot move and is listed in skipped.
     private record Move(Plan from, Plan to, int total, List<User> movable, List<PlanMigrateResult.Skipped> skipped) {}
 
     private Move planMove(String rawFrom, String rawTo) {
@@ -197,7 +175,6 @@ public class PlanService {
         }
 
         List<User> accounts = userRepo.findAdvocatesOnPlan(from.getCode(), isDefaultSlot(from.getCode()));
-        int limit = to.getAssociateLimit() == null ? 0 : to.getAssociateLimit();
         List<PlanMigrateResult.Skipped> skipped = new java.util.ArrayList<>();
         List<User> movable = new java.util.ArrayList<>();
         for (User u : accounts) {
@@ -215,8 +192,6 @@ public class PlanService {
         return new Move(from, to, accounts.size(), movable, skipped);
     }
 
-    // Moves every advocate account on one plan to another plan. Accounts that cannot move stay where they are and are
-    // listed, so one account never blocks the rest. dryRun only reports who would move.
     @Transactional
     public PlanMigrateResult migrateAll(PlanMigrateRequest r) {
         boolean dryRun = Boolean.TRUE.equals(r.getDryRun());
@@ -243,7 +218,6 @@ public class PlanService {
         CATALOG.put("corporate", "Corporate view (hired advocates and bulk allotment)");
     }
 
-    // A plan without a feature list gets every feature
     @Transactional(readOnly = true)
     public List<String> enabledFeatures(User advocate) {
         Plan p = planOf(advocate);
@@ -251,13 +225,11 @@ public class PlanService {
         return PlanDto.from(p).featureKeys;
     }
 
-    // Check one feature
     @Transactional(readOnly = true)
     public boolean hasFeature(User advocate, String key) {
         return enabledFeatures(advocate).contains(key);
     }
 
-    // Blocks adding an associate once the plan limit is reached, a negative limit means unlimited
     public void assertAssociateSeat(User advocate) {
         int limit = associateLimitOf(advocate, planOf(advocate));
         if (limit < 0) return;
@@ -267,7 +239,6 @@ public class PlanService {
         }
     }
 
-    // Blocks adding a hired advocate once the corporate account's plan limit is reached, a negative limit means unlimited
     public void assertCorporateSeat(User corporate) {
         int limit = associateLimitOf(corporate, planOf(corporate));
         if (limit < 0) return;
@@ -277,8 +248,6 @@ public class PlanService {
         }
     }
 
-    // A discount price needs a price and must be lower than it (blank discount is always fine)
-    // (label is "" for the monthly price and "yearly " for the yearly one, only used in the messages)
     private void checkDiscount(Integer price, Integer discountPrice, String label) {
         if (discountPrice == null) return;
         if (price == null || price <= 0) {
@@ -289,8 +258,6 @@ public class PlanService {
         }
     }
 
-    // Admin edits a plan. The price is always applied, so a blank price clears it (it is not turned into 0);
-    // the other fields are only changed when they were sent
     @Transactional
     public PlanDto update(Long id, PlanRequest r) {
         Plan p = planRepo.findById(id).orElseThrow(() -> new NoSuchElementException("Plan not found"));
@@ -299,7 +266,6 @@ public class PlanService {
         p.setPriceMonthly(r.getPriceMonthly());
         checkDiscount(r.getPriceMonthly(), r.getDiscountPrice(), "");
         p.setDiscountPrice(r.getDiscountPrice());
-        // The yearly price works like the monthly one: always applied, so a blank value clears it
         p.setPriceYearly(r.getPriceYearly());
         checkDiscount(r.getPriceYearly(), r.getDiscountPriceYearly(), "yearly ");
         p.setDiscountPriceYearly(r.getDiscountPriceYearly());
@@ -332,7 +298,6 @@ public class PlanService {
         return PlanDto.from(saved);
     }
 
-    // Admin adds a new plan. The code is unique and cannot be changed later; a new plan unlocks no app features until the admin ticks them
     @Transactional
     public PlanDto create(PlanRequest r) {
         String code = r.getCode() == null ? "" : r.getCode().trim().toUpperCase().replace(' ', '_');
@@ -379,9 +344,6 @@ public class PlanService {
         return PlanDto.from(saved);
     }
 
-    // Admin removes a plan. Any plan can be removed (Free included) except the last one left. Advocates still on it
-    // are moved to moveToCode first; without a plan to move to the removal is refused while accounts are on it.
-    // If any of them cannot move (too many associates for the new plan) nothing is changed.
     @Transactional
     public void delete(Long id, String moveToCode) {
         Plan p = planRepo.findById(id).orElseThrow(() -> new NoSuchElementException("Plan not found"));
@@ -408,7 +370,6 @@ public class PlanService {
             userRepo.saveAll(m.movable());
         }
 
-        // Anything else still carrying the code (associates) just goes back to having no plan of its own
         List<User> leftovers = userRepo.findByPlanCodeIgnoreCase(p.getCode());
         if (!leftovers.isEmpty()) {
             leftovers.forEach(u -> u.setPlanCode(null));
@@ -429,7 +390,6 @@ public class PlanService {
         }
         monthly = monthly || zeroMonthly;
         yearly = yearly || zeroYearly;
-        // A plan that is free for the year is free by the month as well
         if (yearly) monthly = true;
         if (monthly && price != null && price > 0) p.setDiscountPrice(0);
         if (yearly && priceYear != null && priceYear > 0) p.setDiscountPriceYearly(0);
@@ -437,7 +397,6 @@ public class PlanService {
         p.setFreeYearly(yearly);
     }
 
-    // True when the plan exists and is marked coming soon
     @Transactional(readOnly = true)
     public boolean isComingSoon(String code) {
         return code != null && planRepo.findByCode(code.trim().toUpperCase())
@@ -450,21 +409,18 @@ public class PlanService {
                 .map(p -> !p.isEnabled()).orElse(false);
     }
 
-    // True when the plan exists and is for business accounts only (a plan with no audience counts as ADVOCATE)
     @Transactional(readOnly = true)
     public boolean isBusinessOnly(String code) {
         return code != null && planRepo.findByCode(code.trim().toUpperCase())
                 .map(p -> Plan.AUDIENCE_BUSINESS.equals(p.getAudience())).orElse(false);
     }
 
-    // True when the plan exists and is for corporate accounts only
     @Transactional(readOnly = true)
     public boolean isCorporateOnly(String code) {
         return code != null && planRepo.findByCode(code.trim().toUpperCase())
                 .map(p -> Plan.AUDIENCE_CORPORATE.equals(p.getAudience())).orElse(false);
     }
 
-    // True when the plan code exists
     public boolean exists(String code) {
         return code != null && planRepo.findByCode(code.trim().toUpperCase()).isPresent();
     }

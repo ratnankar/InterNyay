@@ -2,7 +2,6 @@ package com.internyay.dto;
 
 import com.internyay.entity.AppNote;
 
-// A Calendar app note as sent to and from the app. deleted is true for a note that was removed
 public record AppNoteDto(
         String id,
         String title,

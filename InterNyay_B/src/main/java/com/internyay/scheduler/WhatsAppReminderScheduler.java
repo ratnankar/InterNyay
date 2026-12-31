@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import jakarta.annotation.PostConstruct;
 
-// Sends the daily WhatsApp reminders for tomorrow's hearings
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -16,7 +15,6 @@ public class WhatsAppReminderScheduler {
     private final WhatsAppReminderService service;
     private final SchedulerRegistry registry;
 
-    // Starting time (changed in Admin > Schedulers; this is only used until the admin saves one)
     @Value("${whatsapp.reminder.cron:0 0 10 * * *}")
     private String cron;
 

@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// Judges List listings (Quick Access): court seats with their judge, managed by admin
 @RestController
 @RequestMapping("/api/quick-access/judges-list")
 @RequiredArgsConstructor
@@ -26,7 +25,6 @@ public class JudgeController {
 
     private final JudgeService judgeService;
 
-    // Full list with optional filters; the court history is only sent when asked for (admin editor)
     @GetMapping
     public ResponseEntity<List<JudgeDto>> list(
             @RequestParam(required = false) String court,
@@ -37,7 +35,6 @@ public class JudgeController {
                 judgeService.toDtos(judgeService.list(court, district), includeHistory));
     }
 
-    // Type-ahead search used by the admin pickers
     @GetMapping("/search")
     public ResponseEntity<List<JudgeRefDto>> search(
             @RequestParam(required = false) String q,
@@ -49,7 +46,6 @@ public class JudgeController {
                 judgeService.search(q, court, district, limit).stream().map(JudgeRefDto::from).toList());
     }
 
-    // Court numbers, used to match cases with judges on leave
     @GetMapping("/court-numbers")
     public ResponseEntity<List<JudgeCourtNoDto>> courtNumbers(
             @RequestParam(required = false) String court,
@@ -58,14 +54,12 @@ public class JudgeController {
         return ResponseEntity.ok(judgeService.courtNumbers(court, district));
     }
 
-    // Admin: add a listing with its judge (an existing judge, or a new one with a photo)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<JudgeDto> create(@Valid @ModelAttribute JudgeRequest req) {
         return ResponseEntity.ok(judgeService.toDto(judgeService.create(req)));
     }
 
-    // Admin: edit a listing (its judge stays, use change-judge to change it)
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<JudgeDto> update(@PathVariable Long id,
@@ -73,7 +67,6 @@ public class JudgeController {
         return ResponseEntity.ok(judgeService.toDto(judgeService.update(id, req)));
     }
 
-    // Admin: change the judge of a listing (the listing stays, only its judge changes; history is kept)
     @PostMapping("/{id}/change-judge")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<JudgeDto> changeJudge(@PathVariable Long id,
@@ -81,7 +74,6 @@ public class JudgeController {
         return ResponseEntity.ok(judgeService.toDto(judgeService.changeJudge(id, req)));
     }
 
-    // Court history for a court and district, with the judge who sat in each court number
     @GetMapping("/court-no-log")
     public ResponseEntity<List<CourtNoLogDto>> courtNoLog(
             @RequestParam(required = false) String court,
@@ -112,7 +104,6 @@ public class JudgeController {
         return ResponseEntity.ok(judgeService.deleteCourtNo(id, recordId));
     }
 
-    // Admin: remove a listing. It is switched off, never deleted: its court history stays
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

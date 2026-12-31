@@ -18,8 +18,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Fee calculator rules against a real MySQL: the LONGTEXT column keeps the whole JSON and the defaults seed once.
-// Skipped automatically when Docker is not running.
 @Testcontainers(disabledWithoutDocker = true)
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -36,7 +34,6 @@ class FeeCalculatorMySqlTest {
 
     @Test
     void seedDefaultsFillsTheEmptyTableOnce() {
-        // The app may already have seeded the table when the test context started, so start from an empty one
         repo.deleteAll();
         repo.flush();
         assertThat(repo.existsById(FeeCalculatorConfig.ROW_ID)).isFalse();
@@ -48,7 +45,6 @@ class FeeCalculatorMySqlTest {
         assertThat(row.getConfig()).contains("\"caseTypes\"");
         assertThat(row.getUpdatedAt()).isNotNull();
 
-        // A second start must not touch the saved row
         String before = row.getConfig();
         service.seedDefaults();
         assertThat(repo.count()).isEqualTo(1);

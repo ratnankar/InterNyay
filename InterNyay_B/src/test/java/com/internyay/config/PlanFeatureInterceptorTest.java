@@ -24,7 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-// Blocks API calls to features that are not in the user's plan
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class PlanFeatureInterceptorTest {
@@ -145,7 +144,6 @@ class PlanFeatureInterceptorTest {
                 {"/api/whatsapp/cases/5", "whatsapp_reminders"},
         };
         for (String[] e : expected) {
-            // Only the feature that belongs to this URL is switched on, so a wrong mapping would be refused
             when(plans.hasFeature(me, "documents")).thenReturn(e[1].equals("documents"));
             when(plans.hasFeature(me, "office_expenses")).thenReturn(e[1].equals("office_expenses"));
             when(plans.hasFeature(me, "legal_forms")).thenReturn(e[1].equals("legal_forms"));

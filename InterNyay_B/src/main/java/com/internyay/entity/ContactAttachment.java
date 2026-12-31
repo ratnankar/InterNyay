@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// A photo, video or PDF attached to a contact message. The file is in file storage, only its key is kept here
 @Entity
 @Table(name = "contact_attachments")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -15,7 +14,6 @@ public class ContactAttachment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Message this file belongs to
     @Column(nullable = false)
     private Long messageId;
 

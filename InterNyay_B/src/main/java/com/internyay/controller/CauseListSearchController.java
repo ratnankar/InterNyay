@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
-// Cause list search for any signed-in user (read only)
 @RestController
 @RequestMapping("/api/cause-list")
 @RequiredArgsConstructor

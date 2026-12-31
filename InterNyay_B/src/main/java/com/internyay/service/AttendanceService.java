@@ -24,6 +24,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.internyay.util.Texts.blankToNull;
+
 @Service
 @RequiredArgsConstructor
 public class AttendanceService {
@@ -99,9 +101,5 @@ public class AttendanceService {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Month must be in the format YYYY-MM");
         }
-    }
-
-    private String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
     }
 }

@@ -22,17 +22,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-// Reads the case page of the eCourts Services portal (case status by CNR) to find out whether an order exists
-// for one hearing date. It uses the same portal client, CAPTCHA reader and page parser as the Add Case lookup
-// (CnrLookupService), so nothing here talks to the paid eCourts API.
-//
-// There is nobody to type a CAPTCHA when this runs in the background, so it needs the automatic CAPTCHA reader
-// (captcha.solver.*). Without it, or when the portal is down, the answer is simply "nothing found".
 @Slf4j
 @Service
 public class ScrapingService {
 
-    // Tries to get a usable portal session before giving up
     private static final int SESSION_TRIES = 3;
 
     private final DistrictPortalClient portal;
@@ -57,15 +50,12 @@ public class ScrapingService {
         this.displayPdfPath = displayPdfPath;
     }
 
-    // Whether the automatic CAPTCHA reader can be used right now (background lookups need it)
     public boolean available() {
         return solver.available();
     }
 
-    // An order PDF downloaded from the portal, with the file name eCourts gives it (order-3.pdf)
     public record FetchedOrder(String fileName, byte[] pdf) {}
 
-    // Downloads the order of the date from a case page that was read on a portal session
     private Optional<FetchedOrder> downloadOrder(String cnr, Read read, LocalDate hearingDate) throws IOException {
         OrderRow row = read.parsed().orders().stream()
                 .filter(o -> hearingDate.equals(o.date()) && o.link() != null)
@@ -75,7 +65,6 @@ public class ScrapingService {
 
         byte[] pdf = read.session() == null ? null : portal.orderPdf(read.session(), displayPdfPath, row.link());
         if (pdf == null) {
-            // The portal sometimes answers an order request with a page instead of the file: ask once more
             try { Thread.sleep(1500); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return Optional.empty(); }
             pdf = portal.orderPdf(read.session(), displayPdfPath, row.link());
         }
@@ -85,12 +74,6 @@ public class ScrapingService {
         return Optional.of(new FetchedOrder(row.fileName(), pdf));
     }
 
-    // What the portal's case page says about where the case goes next
-    //  nextHearing - the "Next Hearing Date" of the page, null when it shows none
-    //  disposed    - the page says the case is disposed
-    //  history     - every past hearing date and order file on the page (null when not read)
-    //  filingDate  - the "Filing Date" of the page (null when it shows none)
-    //  courtNo     - the court room of the "Court Number and Judge" line (null or empty when it shows none)
     public record CaseOutlook(boolean disposed, LocalDate nextHearing, EcourtsCaseService.Snapshot history,
                               LocalDate filingDate, String courtNo) {
         public CaseOutlook(boolean disposed, LocalDate nextHearing, EcourtsCaseService.Snapshot history) {
@@ -99,8 +82,6 @@ public class ScrapingService {
         public CaseOutlook(boolean disposed, LocalDate nextHearing) { this(disposed, nextHearing, null, null, null); }
     }
 
-    // The next hearing date eCourts shows for the case. Empty when it could not be read: no automatic CAPTCHA reader,
-    // the portal is down, or the page was not this case (never throws), so the caller simply tries again later
     public Optional<CaseOutlook> lookUpOutlook(String rawCnr) {
         String cnr = EcourtsCaseService.normalizeCnr(rawCnr);
         if (cnr == null) return Optional.empty();
@@ -126,17 +107,12 @@ public class ScrapingService {
         }
     }
 
-    // The parsed case page together with the portal session it was read on (an order download needs that session)
     private record Read(PortalSession session, ParsedCase parsed) {}
 
-    // A portal session that is ready for a CAPTCHA the user types (the automatic reader could not read it)
     public record Manual(PortalSession session, String cnr) {}
 
-    // What a lookup gave: the case page (read), or a session waiting for a typed CAPTCHA (manual), or neither (it failed)
     private record Attempt(Read read, Manual manual) {}
 
-    // The result of a lookup that can ask the user for the CAPTCHA: value when it was read, manual when the user has to type
-    // the CAPTCHA, both null when the portal could not be read at all
     public record Outcome<T>(T value, Manual manual) {}
 
     private Read readCaseWithSession(String cnr) throws IOException {
@@ -144,8 +120,6 @@ public class ScrapingService {
         return attempt == null ? null : attempt.read();
     }
 
-    // Opens a portal session, reads the CAPTCHA automatically and returns the parsed case page with its session. When the
-    // CAPTCHA cannot be read (or there is no reader) and askUser is set, the session is handed back for the user to type it
     private Attempt attemptCase(String cnr, boolean askUser) throws IOException {
         PortalSession session = openUsableSession(cnr);
 
@@ -167,7 +141,6 @@ public class ScrapingService {
                 log.info("CNR {}: portal has no case page ({})", cnr, result.message());
                 return null;
             }
-            // CAPTCHA refused: a new picture is fetched on the next round
         }
 
         if (askUser) {
@@ -179,7 +152,6 @@ public class ScrapingService {
         return null;
     }
 
-    // The case page of a portal answer, or null when it is not this case
     private Read readOf(PortalSession session, String cnr, SubmitResult result) {
         ParsedCase parsed = PortalCaseParser.parse(result.html());
         if (!parsed.found() || !cnr.equalsIgnoreCase(parsed.cnr())) {
@@ -189,14 +161,10 @@ public class ScrapingService {
         return new Read(session, parsed);
     }
 
-    // ---- the same lookups, asking the user for the CAPTCHA when the reader cannot read it ------------------------
-
-    // Sends the CAPTCHA the user typed
     public SubmitResult submitManual(Manual manual, String captcha) throws IOException {
         return portal.searchCnr(manual.session(), searchPath, manual.cnr(), captcha);
     }
 
-    // The next hearing outlook, or the session to ask the user's CAPTCHA on. value and manual are both null when it failed
     public Outcome<CaseOutlook> outlookOrManual(String rawCnr) {
         String cnr = EcourtsCaseService.normalizeCnr(rawCnr);
         if (cnr == null) return new Outcome<>(null, null);
@@ -212,7 +180,6 @@ public class ScrapingService {
         }
     }
 
-    // The outlook from the portal's answer to a CAPTCHA the user typed. Null when the page was not this case
     public CaseOutlook outlookFrom(Manual manual, SubmitResult result) {
         if (result.html() == null) return null;
         Read read = readOf(manual.session(), manual.cnr(), result);
@@ -232,8 +199,6 @@ public class ScrapingService {
                 .orElse(outlook);
     }
 
-    // The result as the orders of the decision date word it (the final order first, then the newest). The PDFs are only
-    // read, never stored. A scanned order has no text, so it gives no answer
     private Optional<String> outcomeFromOrders(Read read) {
         if (read.session() == null) return Optional.empty();
 
@@ -271,7 +236,6 @@ public class ScrapingService {
                 parsed.filingDate(), parsed.courtNo());
     }
 
-    // The order of one hearing date, or the session to ask the user's CAPTCHA on. value and manual are both null when it failed
     public Outcome<FetchedOrder> orderOrManual(String rawCnr, LocalDate hearingDate) {
         String cnr = EcourtsCaseService.normalizeCnr(rawCnr);
         if (cnr == null || hearingDate == null) return new Outcome<>(null, null);
@@ -287,7 +251,6 @@ public class ScrapingService {
         }
     }
 
-    // The order from the portal's answer to a CAPTCHA the user typed. Empty when the date has no downloadable order
     public Optional<FetchedOrder> orderFrom(Manual manual, SubmitResult result, LocalDate hearingDate) {
         if (result.html() == null) return Optional.empty();
         Read read = readOf(manual.session(), manual.cnr(), result);
@@ -301,7 +264,6 @@ public class ScrapingService {
         }
     }
 
-    // A session whose warm-up gives no districts is one the portal refuses every CAPTCHA on, so another is opened
     private PortalSession openUsableSession(String cnr) throws IOException {
         IOException last = null;
         for (int attempt = 1; attempt <= SESSION_TRIES; attempt++) {

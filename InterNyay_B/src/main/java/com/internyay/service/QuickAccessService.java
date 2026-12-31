@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// Judges on leave for Quick Access
+import static com.internyay.util.Texts.emptyToNull;
+
 @Service
 @RequiredArgsConstructor
 public class QuickAccessService {
@@ -28,10 +29,9 @@ public class QuickAccessService {
 
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
 
-        String courtFilter = nullIfBlank(court);
-        String districtFilter = nullIfBlank(district);
+        String courtFilter = emptyToNull(court);
+        String districtFilter = emptyToNull(district);
 
-        // Judges List entries for the same filters, used to look up each judge's photo
         List<Judge> listed = judgeRepo.findByFilters(courtFilter, districtFilter).stream()
                 .filter(j -> j.getPhoto() != null && !j.getPhoto().isBlank())
                 .collect(Collectors.toList());
@@ -59,7 +59,6 @@ public class QuickAccessService {
                 .build();
     }
 
-    // Adds Rouse Avenue leaves, which are derived from the Judges List
     private List<JudgeOnLeave> withRouseAvenue(List<JudgeOnLeave> stored,
                                                String courtFilter,
                                                List<JudgeOnLeave> derived) {
@@ -72,7 +71,6 @@ public class QuickAccessService {
         return all;
     }
 
-    // Entities to DTOs, each with the photo of the matching judge in the Judges List
     private List<JudgeOnLeaveDto> toDtos(List<JudgeOnLeave> rows, List<Judge> listed) {
         return rows.stream().map(row -> {
             JudgeOnLeaveDto dto = JudgeOnLeaveDto.from(row);
@@ -81,7 +79,6 @@ public class QuickAccessService {
         }).collect(Collectors.toList());
     }
 
-    // Photo of the listed judge with the same name, preferring the same court and district; null when there is none
     private String photoFor(JudgeOnLeave row, List<Judge> listed) {
 
         Judge sameCourt = listed.stream()
@@ -98,13 +95,5 @@ public class QuickAccessService {
                 .map(Judge::getPhoto)
                 .findFirst()
                 .orElse(null);
-    }
-
-    // Empty becomes null
-    private String nullIfBlank(String value) {
-
-        return value == null || value.isBlank()
-                ? null
-                : value;
     }
 }

@@ -24,18 +24,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-// Reads the MIS spreadsheets (.xlsx) a corporate account keeps its cases in (the Hero Fincorp NI 138 MIS and similar). Every sheet that
-// has a CNR column is read (its header is found by name, because the sheets call it CNRNO, CRN NO or CRN NUMBER); the other sheets,
-// like pivot tables, are left out. The sheet is streamed row by row, so a sheet with tens of thousands of rows stays light on memory.
 public final class CorporateSheetReader {
 
     private CorporateSheetReader() {
     }
 
-    // One case row. cnr is the normalized CNR number, null when the cell has none (blank, #N/A or a remark like "Case rejected in CIS")
     public record Row(String sheet, int rowNo, String rawCnr, String cnr, String ccNo, String court, String accused,
                       LocalDate nextDate, String status) {
-        // A row of a disposed or withdrawn case
         public boolean closed() {
             if (status == null) return false;
             String s = status.toUpperCase(Locale.ROOT);
@@ -46,12 +41,9 @@ public final class CorporateSheetReader {
     public record Result(List<Row> rows, List<String> sheetsRead, List<String> sheetsLeftOut) {}
 
     private static final int MAX_ROWS = 200_000;
-    // How many rows from the top are tried as the header row
     private static final int HEADER_SEARCH_ROWS = 10;
-    // The names the sheets give the CNR column. An exact match, so a pivot table row like "CNR NO PENDING" is not taken for a header
     private static final Set<String> CNR_HEADERS = Set.of("CNR", "CNRNO", "CNRNUMBER", "CRN", "CRNNO", "CRNNUMBER");
 
-    // Rows of every sheet with a CNR column. Throws IOException when the bytes are not an .xlsx workbook
     public static Result read(byte[] xlsx) throws IOException {
         List<Row> rows = new ArrayList<>();
         List<String> read = new ArrayList<>(), left = new ArrayList<>();
@@ -74,22 +66,17 @@ public final class CorporateSheetReader {
         } catch (IOException e) {
             throw e;
         } catch (RuntimeException e) {
-            // An old .xls file, a password protected workbook or a corrupt file
             throw new IOException("Not a readable .xlsx workbook", e);
         }
         return new Result(rows, read, left);
     }
 
-    // ----- Cell helpers -----
-
     private record Cell(String text, LocalDate date) {}
 
-    // Header names compared without case, spaces or punctuation ("CCNo." and "CC NO" are the same)
     static String norm(String s) {
         return s == null ? "" : s.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
     }
 
-    // Trimmed text, null for blanks and the placeholders the sheets use for "nothing" (#N/A, NA)
     static String clean(String s) {
         if (s == null) return null;
         String t = s.replace('\u00A0', ' ').replaceAll("\\s+", " ").trim();
@@ -101,18 +88,16 @@ public final class CorporateSheetReader {
             DateTimeFormatter.ofPattern("d.M.uuuu"), DateTimeFormatter.ofPattern("d-M-uuuu"),
             DateTimeFormatter.ofPattern("d/M/uuuu"), DateTimeFormatter.ISO_LOCAL_DATE};
 
-    // A date written as text (11.03.2016); null when it is not one
     static LocalDate parseTextDate(String s) {
         if (s == null) return null;
         String t = s.trim();
         if (t.length() > 10) t = t.substring(0, 10);
         for (DateTimeFormatter f : TEXT_DATES) {
-            try { return LocalDate.parse(t, f); } catch (RuntimeException ignored) { /* try the next format */ }
+            try { return LocalDate.parse(t, f); } catch (RuntimeException ignored) { }
         }
         return null;
     }
 
-    // A number written without an exponent or a trailing .0 (a numeric CC number 12471 stays 12471)
     private static String plainNumber(String raw) {
         try { return new BigDecimal(raw.trim()).stripTrailingZeros().toPlainString(); }
         catch (NumberFormatException e) { return raw; }
@@ -127,8 +112,6 @@ public final class CorporateSheetReader {
         }
         return col - 1;
     }
-
-    // ----- One worksheet -----
 
     private static final class SheetHandler extends DefaultHandler {
         private final String sheetName;
@@ -207,12 +190,12 @@ public final class CorporateSheetReader {
                 switch (type) {
                     case "s" -> {
                         try { cell = new Cell(strings.getItemAt(Integer.parseInt(raw.trim())).getString(), null); }
-                        catch (RuntimeException e) { /* a bad shared string index leaves the cell empty */ }
+                        catch (RuntimeException e) { }
                     }
                     case "str", "inlineStr" -> cell = new Cell(raw, null);
                     case "b" -> cell = new Cell("1".equals(raw.trim()) ? "TRUE" : "FALSE", null);
                     case "d" -> cell = new Cell(raw, parseTextDate(raw));
-                    default -> { }   // "e" (an error value) counts as empty
+                    default -> { }
                 }
             }
             if (cell != null) current.put(columnIndex(ref), cell);
@@ -256,7 +239,6 @@ public final class CorporateSheetReader {
             String raw = textAt(cnrCol);
             String cc = textAt(ccCol);
             String accused = textAt(accusedCol);
-            // A row with no CNR, no case number and no party is spacing or a total line, not a case
             if (raw == null && cc == null && accused == null) return;
             if (out.size() >= MAX_ROWS) throw new SAXException("The spreadsheet has more than " + MAX_ROWS + " rows");
             String status = textAt(statusCol);
@@ -265,7 +247,6 @@ public final class CorporateSheetReader {
                     dateAt(dateCol), status));
         }
 
-        // The header row is the first of the top rows that names a CNR column
         private void findHeader() {
             int cnr = -1, cc = -1, court = -1, accused = -1, date = -1, status = -1, fallback = -1;
             for (Map.Entry<Integer, Cell> e : current.entrySet()) {

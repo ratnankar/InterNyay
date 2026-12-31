@@ -12,28 +12,22 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
-// Creates and validates the JWT tokens used for login
 @Component
 public class JwtUtils {
 
-    // Signing secret from application.properties
     @Value("${internyay.jwt.secret}")
     private String secret;
 
-    // How long a token stays valid. 0 or less means it never expires (the user stays signed in until they sign out)
     @Value("${internyay.jwt.expiration-ms:0}")
     private long expirationMs;
 
-    // A token older than this gets swapped for a new one on the next request (sliding session). 0 or less turns renewal off
     @Value("${internyay.jwt.refresh-after-ms:86400000}")
     private long refreshAfterMs;
 
-    // Signing key built from the secret (must be at least 32 bytes for HS256)
     private SecretKey getKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    // Creates a signed token with the email as subject
     public String generateToken(UserDetails userDetails) {
         Date now = new Date();
         var builder = Jwts.builder()
@@ -43,7 +37,6 @@ public class JwtUtils {
         return builder.signWith(getKey(), Jwts.SIG.HS256).compact();
     }
 
-    // Verifies the signature and expiry, then returns the claims
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getKey())
@@ -52,7 +45,6 @@ public class JwtUtils {
                 .getPayload();
     }
 
-    // True when the token has an expiry and was issued long enough ago that it should be renewed
     public boolean needsRefresh(String token) {
         if (expirationMs <= 0 || refreshAfterMs <= 0) return false;
         try {
@@ -63,12 +55,10 @@ public class JwtUtils {
         }
     }
 
-    // Reads the email out of the token
     public String extractUsername(String token) {
         return parseClaims(token).getSubject();
     }
 
-    // Token must belong to this user and must not be expired
     public boolean validateToken(String token, UserDetails userDetails) {
         try {
             Claims claims = parseClaims(token);

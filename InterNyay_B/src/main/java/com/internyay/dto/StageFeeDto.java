@@ -6,7 +6,6 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
-// Fee of one case stage as sent to the frontend
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class StageFeeDto {
 
@@ -16,7 +15,6 @@ public class StageFeeDto {
     public boolean paid;
     public LocalDateTime paidAt;
 
-    // Builds the DTO from the entity
     public static StageFeeDto from(StageFee f) {
         return StageFeeDto.builder()
                 .id(f.getId())

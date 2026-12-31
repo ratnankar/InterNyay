@@ -16,7 +16,6 @@ public interface ChatFeedbackRepository extends JpaRepository<ChatFeedback, Long
 
     List<ChatFeedback> findByAccountIdAndMessageIdIn(Long accountId, Collection<Long> messageIds);
 
-    // Votes of one kind given since a date, so the admin figures follow the chosen period
     long countByRatingAndUpdatedAtGreaterThanEqual(int rating, LocalDateTime since);
 
     @Query("""

@@ -32,13 +32,11 @@ public class AdminChatController {
         return ResponseEntity.ok(evalService.cases());
     }
 
-    // Starts the test questions in the background (or reports the run that is already going)
     @PostMapping("/eval")
     public ResponseEntity<Map<String, Object>> runEval(@RequestParam(required = false) List<String> ids) {
         return ResponseEntity.ok(evalService.start(adminContext(), ids == null ? null : new HashSet<>(ids)));
     }
 
-    // Progress and results of the latest test run; asked again after a page refresh
     @GetMapping("/eval/status")
     public ResponseEntity<Map<String, Object>> evalStatus() {
         return ResponseEntity.ok(evalService.status());

@@ -17,25 +17,21 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-// Keeps the record of cause list runs (automatic and manual) that Admin > Cause List shows
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class CauseListRunLogService {
 
-    // A run that is still "running" after this long was cut off (for example by a restart)
     private static final int STALE_HOURS = 3;
     private static final int MAX_LINES = 400;
     private static final int MAX_LINE_LENGTH = 400;
 
-    // What a run managed to do, saved on its log row when it ends
     public record Totals(int highCourtChecked, int districtRooms, int districtDone,
                          int districtCaptcha, int districtFailed, int numbersSaved) {
         public static final Totals NONE = new Totals(0, 0, 0, 0, 0, 0);
     }
 
     private final CauseListRunLogRepository repo;
-
 
     @PostConstruct
     void closeRunsLeftByEarlierProcess() {
@@ -79,7 +75,6 @@ public class CauseListRunLogService {
         });
     }
 
-    // Progress of a manual run is saved as it goes, so a half-done run still shows what it did
     public void update(Long id, Totals totals, List<String> lines) {
         if (id == null) return;
 
@@ -110,7 +105,6 @@ public class CauseListRunLogService {
         return repo.findFirstByStatusNotOrderByStartedAtDesc(Status.RUNNING).map(CauseListRunDto::of);
     }
 
-    // Runs that never reported back (the server restarted in the middle) are closed so they do not look active forever
     public void closeStale() {
         LocalDateTime limit = LocalDateTime.now().minusHours(STALE_HOURS);
 

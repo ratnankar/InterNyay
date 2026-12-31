@@ -6,22 +6,17 @@ import com.internyay.repository.PasswordResetOtpRepository;
 import com.internyay.repository.UserRepository;
 import com.internyay.util.Emails;
 import com.internyay.util.PasswordPolicy;
+import com.internyay.util.OtpCodes;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-// Forgot password flow with an emailed OTP
 @Service
 public class PasswordResetService {
-
-    private static final String DIGITS = "0123456789";
-
-    private final SecureRandom random = new SecureRandom();
 
     private final PasswordResetOtpRepository otpRepo;
     private final UserRepository userRepo;
@@ -50,16 +45,14 @@ public class PasswordResetService {
         this.maxAttempts = maxAttempts;
     }
 
-    // Same email can be an advocate and an associate, the account type picks which
     private static String roleOf(String accountType) {
         return "ASSOCIATE".equalsIgnoreCase(accountType) ? User.ASSOCIATE : User.ADVOCATE;
     }
 
-    // Sends a code if the account exists, the reply doesn't reveal whether it does
     @Transactional
     public void sendOtp(String rawEmail, String accountType) {
 
-        String email = normalise(rawEmail);
+        String email = Emails.normalize(rawEmail);
         String role = roleOf(accountType);
         LocalDateTime now = LocalDateTime.now();
 
@@ -80,7 +73,7 @@ public class PasswordResetService {
             }
         }
 
-        String code = generateCode();
+        String code = OtpCodes.generate();
 
         emailService.sendPasswordResetOtp(email, user.getName(), code, expiryMinutes);
 
@@ -95,7 +88,6 @@ public class PasswordResetService {
         otpRepo.save(otp);
     }
 
-    // Checks the code and sets the new password (rules in PasswordPolicy)
     @Transactional
     public void resetPassword(String rawEmail, String accountType, String code,
                                String newPassword, String confirmPassword) {
@@ -105,7 +97,7 @@ public class PasswordResetService {
             throw new IllegalArgumentException("Passwords do not match");
         }
 
-        String email = normalise(rawEmail);
+        String email = Emails.normalize(rawEmail);
         String role = roleOf(accountType);
 
         PasswordResetOtp otp = otpRepo.findByEmailAndRole(email, role)
@@ -135,19 +127,5 @@ public class PasswordResetService {
         userRepo.save(user);
 
         otpRepo.deleteByEmailAndRole(email, role);
-    }
-
-    // Random 6 digit code
-    private String generateCode() {
-        StringBuilder sb = new StringBuilder(6);
-        for (int i = 0; i < 6; i++) {
-            sb.append(DIGITS.charAt(random.nextInt(DIGITS.length())));
-        }
-        return sb.toString();
-    }
-
-    // Lower case, trimmed email
-    private static String normalise(String email) {
-        return Emails.normalize(email);
     }
 }

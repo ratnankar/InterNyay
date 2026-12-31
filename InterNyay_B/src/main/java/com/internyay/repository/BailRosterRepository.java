@@ -6,10 +6,8 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 
-// Bail roster entries shown in Quick Access
 public interface BailRosterRepository extends JpaRepository<BailRosterEntry, Long> {
 
-    // Entries of a court and district, null filters match everything
     @Query("""
         SELECT b FROM BailRosterEntry b
         WHERE (:court IS NULL OR b.court = :court)

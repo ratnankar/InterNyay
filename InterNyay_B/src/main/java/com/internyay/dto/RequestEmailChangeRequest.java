@@ -4,7 +4,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
-// Asks to change the email, password is checked before the OTP is sent
 @Data
 public class RequestEmailChangeRequest {
 

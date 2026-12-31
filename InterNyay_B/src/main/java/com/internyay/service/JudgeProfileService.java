@@ -20,8 +20,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
-// Judges (name and photo only). Where a judge sits is a listing, handled by JudgeService.
-// Removing a judge never deletes court history: a judge with history is switched off instead
 @Service
 @RequiredArgsConstructor
 public class JudgeProfileService {
@@ -33,7 +31,6 @@ public class JudgeProfileService {
     private final JudgeCourtNoRecordRepository courtNoRepo;
     private final DutyMagistrateRepository dutyMagistrateRepo;
 
-    // Every judge who can be picked, with the courts each holds now (none = not in any listing)
     public List<JudgeProfileDto> list() {
         Map<Long, List<String>> courts = judgeRepo.findAllSeats().stream()
                 .collect(Collectors.groupingBy(JudgeSeatDto::profileId,
@@ -54,20 +51,17 @@ public class JudgeProfileService {
                 .toList();
     }
 
-    // Judge by id (switched off ones too) or 404
     public JudgeProfile get(Long id) {
         return profileRepo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Judge not found"));
     }
 
-    // Judge who can be put in a listing: must not be switched off
     public JudgeProfile requireActive(Long id) {
         JudgeProfile p = get(id);
         if (!p.isActive() || p.isVacant()) throw new NoSuchElementException("Judge not found");
         return p;
     }
 
-    // The special profile a court holds while it has no judge (created by migration V12)
     public JudgeProfile vacantProfile() {
         return profileRepo.findFirstByVacantTrue()
                 .orElseThrow(() -> new IllegalStateException("The Vacant profile is missing, run the V12 migration"));
@@ -86,14 +80,11 @@ public class JudgeProfileService {
         return JudgeProfileDto.from(p, courts, courtNames, seats);
     }
 
-    // Add a judge
     @Transactional
     public JudgeProfile create(JudgeProfileRequest req) {
         return createOrRestore(req.getName(), req.getPhoto());
     }
 
-    // Add a judge, or switch a removed judge with the same name back on (their old history is then theirs again).
-    // A judge who is already in the list is refused, the admin should pick that judge instead
     @Transactional
     public JudgeProfile createOrRestore(String name, String photo) {
         String clean = cleanName(name);
@@ -114,7 +105,6 @@ public class JudgeProfileService {
         return profileRepo.save(profile);
     }
 
-    // Edit a judge's name and photo. A corrected name shows in the court history too, it is read from the judge
     @Transactional
     public JudgeProfile update(Long id, JudgeProfileRequest req) {
         JudgeProfile profile = requireActive(id);
@@ -128,14 +118,10 @@ public class JudgeProfileService {
 
         String oldName = profile.getName();
         profile.setName(clean);
-        // null keeps the photo, blank removes it, anything else replaces it
         if (req.getPhoto() != null) profile.setPhoto(cleanPhoto(req.getPhoto()));
         JudgeProfile saved = profileRepo.save(profile);
 
-        // Duty magistrate rows copy the judge's details, so they are refreshed
         for (Judge listing : judgeRepo.findByProfileIdAndActiveTrue(id)) {
-            // Only rows saved for this judge and still running: rows of an earlier judge of the court, or whose duty
-            // ended, keep what they were saved with
             LocalDate today = LocalDate.now();
             List<DutyMagistrate> linked = dutyMagistrateRepo.findByJudgeId(listing.getId()).stream()
                     .filter(d -> d.getJudgeName() == null || d.getJudgeName().equalsIgnoreCase(oldName))
@@ -147,8 +133,6 @@ public class JudgeProfileService {
         return saved;
     }
 
-    // Remove a judge. A judge who still holds a court cannot be removed (a listing always has a judge): change its judge first.
-    // A judge with any history is switched off and kept, only a judge who never sat anywhere is deleted
     @Transactional
     public void delete(Long id) {
         JudgeProfile profile = requireActive(id);
@@ -167,14 +151,12 @@ public class JudgeProfileService {
         }
     }
 
-    // Name with the spaces collapsed, required
     private String cleanName(String name) {
         String clean = name == null ? "" : name.trim().replaceAll("\\s+", " ");
         if (clean.isEmpty()) throw new IllegalArgumentException("Judge name is required");
         return clean;
     }
 
-    // Blank becomes null, anything else must be an image smaller than 2MB
     public String cleanPhoto(String photo) {
         if (photo == null || photo.isBlank()) return null;
         if (!photo.startsWith("data:image/") || photo.length() > MAX_PHOTO_LENGTH) {
@@ -182,5 +164,4 @@ public class JudgeProfileService {
         }
         return photo;
     }
-
 }

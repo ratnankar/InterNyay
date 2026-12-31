@@ -83,7 +83,6 @@ class CaseTextTest {
         assertEquals("IPC - Section 379,411", CaseText.cleanActs("IPC - Section 379/411"));
         assertEquals("Negotiable Instruments Act - Section 138",
                 CaseText.cleanActs("Negotiable Instruments Act - Section 138,N,I,ACT,; Processes; Process ID - Section Process Title"));
-        // Free text sections are left alone
         assertEquals("Civil Procedure Code 1908 - Section 104 CPC & U/o. 43 Rule 1(3) R/w. Sec. 151 CPC",
                 CaseText.cleanActs("Civil Procedure Code 1908 - Section 104 CPC &amp; U/o. 43 Rule 1(3) R/w. Sec. 151 CPC; Processes; Process ID -"));
         assertEquals("DLST020024582015", CaseText.cleanActs("DLST020024582015"));

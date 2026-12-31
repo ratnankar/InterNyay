@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// The CAPTCHA window of the buttons that read eCourts (cause list refresh, next hearing Refresh, Get order). The typed text
-// finishes the button's own work, so the answer is whatever that button returns
 @RestController
 @RequestMapping("/api/captcha")
 @RequiredArgsConstructor

@@ -19,7 +19,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
-// Notifications & Circulations shown on the dashboard
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
@@ -28,7 +27,6 @@ public class NotificationController {
     private final NotificationService notificationService;
     private final AuthHelper auth;
 
-    // Notifications, optionally for one source (court / bar association)
     @GetMapping
     public ResponseEntity<List<NotificationDto>> list(@RequestParam(required = false) String source) {
 
@@ -39,13 +37,11 @@ public class NotificationController {
         return ResponseEntity.ok(rows.stream().map(NotificationDto::from).toList());
     }
 
-    // Latest update marker so the frontend knows when to refetch
     @GetMapping("/stamp")
     public ResponseEntity<java.util.Map<String, String>> stamp() {
         return ResponseEntity.ok(java.util.Map.of("stamp", notificationService.changeStamp()));
     }
 
-    // Important notifications this user hasn't dismissed yet
     @GetMapping("/important/pending")
     public ResponseEntity<List<NotificationDto>> pendingImportant() {
         return ResponseEntity.ok(
@@ -53,14 +49,12 @@ public class NotificationController {
                         .stream().map(NotificationDto::from).toList());
     }
 
-    // Dismiss an important notification for this user only
     @PostMapping("/{id}/dismiss")
     public ResponseEntity<Void> dismiss(@PathVariable Long id) {
         notificationService.dismiss(auth.currentAccountId(), id);
         return ResponseEntity.noContent().build();
     }
 
-    // Notification PDF from file storage
     @GetMapping("/{id}/download")
     public ResponseEntity<InputStreamResource> download(@PathVariable Long id) throws IOException {
 
@@ -77,7 +71,6 @@ public class NotificationController {
                 .body(new InputStreamResource(file));
     }
 
-    // Admin: publish a notification with its PDF
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<NotificationDto> push(
@@ -95,7 +88,6 @@ public class NotificationController {
         return ResponseEntity.ok(NotificationDto.from(saved));
     }
 
-    // Admin: edit a notification or replace its PDF
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<NotificationDto> update(
@@ -112,7 +104,6 @@ public class NotificationController {
         return ResponseEntity.ok(NotificationDto.from(saved));
     }
 
-    // Admin: delete a notification
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

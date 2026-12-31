@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// One canvas entry saved from the app. The limits match the ones the app already applies
 public record WorkspaceEntryRequest(
         @NotBlank @Size(max = 64) String workspaceId,
         @NotBlank @Pattern(regexp = "excerpt|note|heading|link|ink") String kind,

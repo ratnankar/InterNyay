@@ -21,14 +21,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// Court fee calculator rules kept by the admin
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class FeeCalculatorService {
 
     private static final Set<String> KINDS = Set.of("adv", "half", "fixed", "scale");
-    // adValorem is the Central Act scale; the adValorem* ones are the State tables (Delhi & Chandigarh, Haryana, Uttar Pradesh & Uttarakhand)
     private static final Set<String> SCALES = Set.of("adValorem", "adValoremDelhi", "adValoremHaryana", "adValoremUP", "consumer", "probate", "succession");
     private static final List<String> CASE_TYPES = List.of("civil", "criminal", "family", "labour", "consumer", "writ", "appeal");
     private static final Map<String, String> LEGACY_PRIMARY_FILINGS = Map.of(
@@ -36,7 +34,6 @@ public class FeeCalculatorService {
             "writ", "writ", "consumer", "complaint", "labour", "claim");
     private static final int MAX_BANDS = 1000;
 
-    // Notes the admin may have saved unchanged from the first built-in rules; they are replaced by the State notes (see upgraded)
     private static final List<String> LEGACY_NOTE_STARTS = List.of(
             "Rates are those of the Court Fees Act, 1870",
             "The ad valorem fee on a plaint or memorandum of appeal is capped",
@@ -45,12 +42,10 @@ public class FeeCalculatorService {
     private final FeeCalculatorConfigRepository repo;
     private final ObjectMapper mapper;
 
-    // The built-in rules, for readers that need a scale the saved rules lack
     public JsonNode defaultRules() {
         return defaults();
     }
 
-    // Built-in Court Fees Act, 1870 rules, kept in src/main/resources/fee-calculator-defaults.json
     private JsonNode defaults() {
         try (InputStream in = new ClassPathResource("fee-calculator-defaults.json").getInputStream()) {
             return mapper.readTree(in);
@@ -59,8 +54,6 @@ public class FeeCalculatorService {
         }
     }
 
-    // Puts the default rules in the table when it is empty (a new or dropped database), so nothing has to be seeded by hand.
-    // Rules the admin already saved are never replaced; the ones saved before the State tables existed only gain the States (see upgraded).
     @EventListener(ApplicationReadyEvent.class)
     public void seedDefaults() {
         try {
@@ -127,9 +120,6 @@ public class FeeCalculatorService {
         return out;
     }
 
-    // Rules saved before the State tables existed, with the State scales and States added. Everything else the admin saved is kept.
-    // The notes about the Central Act cap and "check the local schedule" and the Quick Reference rows of the first built-in rules are
-    // replaced by the new ones only while the admin has not changed them. Returns null when there is nothing to add.
     JsonNode upgraded(JsonNode saved) {
         if (saved == null || !saved.isObject() || saved.has("jurisdictions") || !saved.path("scales").isObject()) return null;
         JsonNode def = defaults();
@@ -154,7 +144,6 @@ public class FeeCalculatorService {
         return out;
     }
 
-    // The saved rules (the defaults if the row is missing)
     @Transactional(readOnly = true)
     public JsonNode current() {
         return repo.findById(FeeCalculatorConfig.ROW_ID).map(r -> {
@@ -162,7 +151,6 @@ public class FeeCalculatorService {
         }).orElseGet(this::defaults);
     }
 
-    // Checks the rules and saves them
     @Transactional
     public JsonNode save(JsonNode cfg) {
         validate(cfg);
@@ -174,13 +162,11 @@ public class FeeCalculatorService {
         return cfg;
     }
 
-    // Replaces the saved rules with the built-in defaults
     @Transactional
     public JsonNode reset() {
         return save(defaults());
     }
 
-    // Refuses rules the calculator could not use
     private void validate(JsonNode c) {
         if (c == null || !c.isObject()) throw new IllegalArgumentException("Fee rules are missing");
         JsonNode caseTypes = c.get("caseTypes");

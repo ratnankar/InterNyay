@@ -9,7 +9,6 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 
-// A cause list run as the admin page shows it
 public record CauseListRunDto(
         Long id,
         LocalDate hearingDate,

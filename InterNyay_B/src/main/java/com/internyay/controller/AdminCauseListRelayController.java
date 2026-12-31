@@ -43,14 +43,11 @@ public class AdminCauseListRelayController {
         return ResponseEntity.ok(service.start(date, all));
     }
 
-    // After a WORKING step: goes on with the automatic reading of the next court rooms
     @PostMapping("/continue")
     public ResponseEntity<CauseListRelayStep> resume() {
         return ResponseEntity.ok(service.resume());
     }
 
-    // Fetches the Delhi High Court PDF and eCourts API numbers again for the chosen date,
-    // replacing numbers already saved (district courts still go through the CAPTCHA relay above)
     @PostMapping("/refresh-date")
     public ResponseEntity<CauseListService.Result> refreshDate(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
@@ -73,21 +70,17 @@ public class AdminCauseListRelayController {
         return ResponseEntity.ok(service.refresh(sessionId));
     }
 
-    // State of the hourly scheduler: hours, next run and the last run's outcome
     @GetMapping("/schedule")
     public ResponseEntity<CauseListScheduleDto> schedule() {
         return ResponseEntity.ok(autoRun.schedule());
     }
 
-    // Recent runs (automatic and manual), newest first
     @GetMapping("/runs")
     public ResponseEntity<List<CauseListRunDto>> runs(@RequestParam(defaultValue = "30") int limit) {
         service.closeIdleRun();
         return ResponseEntity.ok(runLog.recent(limit));
     }
 
-    // Runs the automatic lookup now, in the background (the same thing the hourly scheduler does). The page follows its
-    // progress through /runs. 409 when a run is already going
     @PostMapping("/run-auto")
     public ResponseEntity<?> runAuto(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,

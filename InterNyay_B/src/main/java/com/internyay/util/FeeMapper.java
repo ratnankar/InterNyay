@@ -16,30 +16,22 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.function.Consumer;
 
-// Copies the fee fields of a case request onto the Case entity
 public final class FeeMapper {
 
-    // Fee types
     public static final String TOTAL = "TOTAL";
     public static final String DATEWISE = "DATEWISE";
 
-    // Fee paid in stages
     public static final String STAGEWISE = "STAGEWISE";
 
-    // Fee types that can be chosen
     private static final List<String> FEE_TYPES = List.of(TOTAL, DATEWISE, STAGEWISE);
 
-    // Utility class, no objects
     private FeeMapper() {}
 
-    // Applies only the fields that came in the request
     public static void applyFeeFields(Case c, CaseRequest req) {
         applyFeeFieldsFromRequest(c, req);
         dropUnusedFeeFields(c);
     }
 
-    // After a fee type is switched, the amount of the type no longer used is cleared, unless money was already received on it
-    // (a total fee marked paid, or hearing fees that exist), so that no stale amount stays on the case
     static void dropUnusedFeeFields(Case c) {
         String type = c.getFeeType();
         if (type == null) return;
@@ -56,12 +48,10 @@ public final class FeeMapper {
 
     private static void applyFeeFieldsFromRequest(Case c, CaseRequest req) {
 
-        // Fee type
         if (req.getFeeType() != null && !req.getFeeType().isBlank()) {
             c.setFeeType(canonicalFeeType(req.getFeeType()));
         }
 
-        // Total fee, the date is saved when the amount changes
         if (req.getTotalFeeAmount() != null) {
             BigDecimal amount = parseAmount(req.getTotalFeeAmount());
             stampDateIfChanged(amount, c.getTotalFeeAmount(), c::setTotalFeeAmountDate);
@@ -72,7 +62,6 @@ public final class FeeMapper {
             c.setTotalFeePaid(req.getTotalFeePaid());
         }
 
-        // Initial amount, the date is saved when the amount changes
         if (req.getInitialAmount() != null) {
             BigDecimal amount = parseAmount(req.getInitialAmount());
             stampDateIfChanged(amount, c.getInitialAmount(), c::setInitialAmountDate);
@@ -83,19 +72,16 @@ public final class FeeMapper {
             c.setInitialPaid(req.getInitialPaid());
         }
 
-        // Amount charged for each hearing
         if (req.getDateWiseAmount() != null) {
             c.setDateWiseAmount(parseAmount(req.getDateWiseAmount()));
         }
 
-        // Hearing wise fees are rebuilt from the request
         if (req.getHearingFees() != null) {
 
             if (c.getHearingFees() == null) {
                 c.setHearingFees(new java.util.ArrayList<>());
             }
 
-            // Remember when each fee was paid so the time is not lost on save
             Map<String, LocalDateTime> oldPaidAt = new HashMap<>();
             for (HearingFee old : c.getHearingFees()) {
                 if (old.isPaid() && old.getPaidAt() != null) oldPaidAt.put(String.valueOf(old.getDate()), old.getPaidAt());
@@ -107,7 +93,6 @@ public final class FeeMapper {
                 BigDecimal amount = parseAmount(h.getAmount());
                 BigDecimal received = parseAmount(h.getAmountReceived());
 
-                // Paid once the amount received covers the amount
                 boolean paid = amount != null
                         ? received != null && received.compareTo(amount) >= 0
                         : (h.getPaid() != null && h.getPaid());
@@ -125,13 +110,11 @@ public final class FeeMapper {
             }
         }
 
-        // Stage wise fees
         if (req.getStageFees() != null) {
             applyStageFees(c, req.getStageFees());
         }
     }
 
-    // Rebuilds the stage fees of the case
     private static void applyStageFees(Case c, List<StageFeeRequest> requested) {
 
         if (c.getStageFees() == null) {
@@ -164,7 +147,6 @@ public final class FeeMapper {
         }
     }
 
-    // Returns the fee type in its proper spelling, throws when it is invalid
     private static String canonicalFeeType(String raw) {
         String wanted = raw.trim();
         return FEE_TYPES.stream()
@@ -174,7 +156,6 @@ public final class FeeMapper {
                         "Fee type must be one of " + String.join(", ", FEE_TYPES)));
     }
 
-    // Saves today's date only when the amount actually changed
     private static void stampDateIfChanged(BigDecimal newAmount, BigDecimal oldAmount, Consumer<LocalDate> setDate) {
         boolean changed = newAmount == null
                 ? oldAmount != null
@@ -185,18 +166,15 @@ public final class FeeMapper {
         setDate.accept(newAmount != null ? LocalDate.now() : null);
     }
 
-    // Keeps the old paid time, or uses now when it was just marked paid
     private static LocalDateTime resolvePaidAt(boolean paid, LocalDateTime previous) {
         if (!paid) return null;
         return previous != null ? previous : LocalDateTime.now();
     }
 
-    // Key used to match an old fee with the same fee in the request
     private static String feeKey(String name, LocalDate date) {
         return (name == null ? "" : name.trim().toLowerCase()) + "|" + date;
     }
 
-    // Amount from text, null when empty or not a number
     public static BigDecimal parseAmount(String raw) {
         if (raw == null || raw.isBlank()) return null;
         try {
@@ -206,7 +184,6 @@ public final class FeeMapper {
         }
     }
 
-    // Date from yyyy-MM-dd text, null when empty or invalid
     public static LocalDate parseDate(String raw) {
         if (raw == null || raw.isBlank()) return null;
         try {

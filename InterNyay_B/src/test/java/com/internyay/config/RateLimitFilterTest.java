@@ -9,7 +9,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// The per-IP limits on login, Google sign-in and the OTP endpoints
 class RateLimitFilterTest {
 
     private RateLimitProperties props;
@@ -78,7 +77,6 @@ class RateLimitFilterTest {
         }
 
         assertThat(call("POST", "/api/auth/forgot-password/reset", "1.1.1.1").getStatus()).isEqualTo(429);
-        // The send limit is a different bucket and is untouched
         assertThat(call("POST", "/api/auth/register/send-otp", "1.1.1.1").getStatus()).isEqualTo(200);
     }
 

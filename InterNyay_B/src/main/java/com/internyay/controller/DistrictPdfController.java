@@ -18,7 +18,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-// One PDF per district for each Quick Access section
 @RestController
 @RequestMapping("/api/quick-access/district-pdfs")
 @RequiredArgsConstructor
@@ -26,14 +25,12 @@ public class DistrictPdfController {
 
     private final DistrictPdfService districtPdfService;
 
-    // Which district PDFs exist, optionally for one section
     @GetMapping
     public ResponseEntity<List<DistrictPdfDto>> list(@RequestParam(required = false) String section) {
         return ResponseEntity.ok(
                 districtPdfService.list(section).stream().map(DistrictPdfDto::from).toList());
     }
 
-    // Stream the PDF for a section and district
     @GetMapping("/file")
     public ResponseEntity<InputStreamResource> file(@RequestParam String section,
                                                     @RequestParam String district) throws IOException {
@@ -51,7 +48,6 @@ public class DistrictPdfController {
                 .body(new InputStreamResource(file));
     }
 
-    // Admin: upload or replace a district PDF
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DistrictPdfDto> upload(@RequestParam String section,
@@ -60,7 +56,6 @@ public class DistrictPdfController {
         return ResponseEntity.ok(DistrictPdfDto.from(districtPdfService.save(section, district, file)));
     }
 
-    // Admin: delete a district PDF
     @DeleteMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@RequestParam String section, @RequestParam String district) {

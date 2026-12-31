@@ -10,14 +10,9 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.NoSuchElementException;
 
-// The 4-digit PIN that guards the Transactions page: create, check, change and reset
-//
-// The methods here are deliberately not @Transactional. A wrong guess throws, and a
-// transaction would roll the attempt counter back, so each save commits on its own.
 @Service
 public class TransactionPinService {
 
-    // After this many wrong PINs in a row the PIN is locked for a while
     private static final int MAX_ATTEMPTS = 5;
     private static final int LOCK_MINUTES = 15;
 
@@ -36,7 +31,6 @@ public class TransactionPinService {
         this.googleVerifier = googleVerifier;
     }
 
-    // Checks the PIN to open the Transactions page
     public void verify(Long accountId, String pin) {
 
         User user = findUser(accountId);
@@ -44,7 +38,6 @@ public class TransactionPinService {
         checkPin(user, pin);
     }
 
-    // Replaces the PIN, the current one must be right
     public UserDto change(Long accountId, String currentPin, String newPin) {
 
         User user = findUser(accountId);
@@ -58,15 +51,10 @@ public class TransactionPinService {
         return store(user, newPin);
     }
 
-    // Creates the first PIN or replaces a forgotten one.
-    //   - the first PIN needs no password: there is no PIN to protect yet and the user is already signed in
-    //   - a forgotten PIN is reset with the account password, which also clears any lock from earlier wrong guesses
-    //   - accounts that signed up with Google have no password, so they confirm a reset with a fresh Google sign-in for the same Google account
     public UserDto resetWithPassword(Long accountId, String password, String googleIdToken, String newPin) {
 
         User user = findUser(accountId);
 
-        // First PIN: nothing to confirm
         if (!user.hasTxnPin()) {
             return store(user, newPin);
         }
@@ -78,7 +66,6 @@ public class TransactionPinService {
             return store(user, newPin);
         }
 
-        // No password and a PIN already exists: the same Google account must confirm it is the owner
         if (googleIdToken == null || googleIdToken.isBlank()) {
             throw new IllegalArgumentException("Confirm with Google to reset your PIN");
         }
@@ -92,7 +79,6 @@ public class TransactionPinService {
         return store(user, newPin);
     }
 
-    // Saves a new PIN as a hash and clears the lock
     private UserDto store(User user, String newPin) {
 
         user.setTxnPin(passwordEncoder.encode(newPin));
@@ -104,7 +90,6 @@ public class TransactionPinService {
         return UserDto.fromSelf(saved, qrCodeService.resolve(saved.getQrCodeId()));
     }
 
-    // Compares the PIN, counts wrong guesses and locks after too many
     private void checkPin(User user, String pin) {
 
         LocalDateTime now = LocalDateTime.now();
@@ -125,7 +110,6 @@ public class TransactionPinService {
             return;
         }
 
-        // A lock that has run out starts the count again
         int attempts = (user.getTxnPinLockedUntil() != null ? 0
                 : user.getTxnPinAttempts() == null ? 0 : user.getTxnPinAttempts()) + 1;
 
@@ -147,7 +131,6 @@ public class TransactionPinService {
                 "Incorrect PIN. " + left + " attempt" + (left == 1 ? "" : "s") + " left.");
     }
 
-    // The PIN has to be created before it can be checked or changed
     private void requirePinCreated(User user) {
         if (!user.hasTxnPin()) {
             throw new IllegalArgumentException("Create a transaction PIN first");

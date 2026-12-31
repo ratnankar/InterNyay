@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Which case hearing entries only exist because of an application's date (older versions)
 class MiscHearingsTest {
 
     private static Hearing h(String notes, String outcome, String orderDocId) {

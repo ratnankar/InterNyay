@@ -42,11 +42,12 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import static com.internyay.util.Texts.isBlank;
+
 @Slf4j
 @Service
 public class DistrictCauseListRelayService {
 
-    // The portal answered with nothing usable (no district list), so every other court room would fail the same way
     private static final class PortalUnavailableException extends IOException {
         private PortalUnavailableException(String message) {
             super(message);
@@ -69,12 +70,10 @@ public class DistrictCauseListRelayService {
         return NO_LIST_PHRASES.stream().anyMatch(lower::contains);
     }
 
-    // Districts named differently on the portal than in the courts table
     private static final Map<String, String> DISTRICT_ALIASES = Map.of("rouseavenue", "New Delhi");
 
     private record Task(String court, String district, String courtNo, String kind, List<Long> caseIds) {}
 
-    // What an unattended run did: court rooms found, handled, left because the CAPTCHA could not be read, failed
     public record UnattendedResult(int rooms, int done, int needCaptcha, int failed, int saved) {
         public static final UnattendedResult EMPTY = new UnattendedResult(0, 0, 0, 0, 0);
     }
@@ -97,7 +96,6 @@ public class DistrictCauseListRelayService {
         private final Task task;
         private final PortalSession session;
         private final Selection selection;
-        // Set instead of session / selection when the court room is read from its district court's own website
         private final SiteSession siteSession;
         private final DistrictSiteClient.Selection siteSelection;
         private final Instant created = Instant.now();
@@ -132,7 +130,6 @@ public class DistrictCauseListRelayService {
     private final CauseListRunLogService runLog;
     private final long autoBudgetNanos;
     private final String stateCode;
-    // Courts outside Delhi, by court or district name, with the eCourts portal's own state code (Gurugram is in Haryana)
     private final Map<String, String> courtStateCodes;
     private final Duration sessionTtl;
 
@@ -144,7 +141,6 @@ public class DistrictCauseListRelayService {
     private final Map<String, Pending> pending = new HashMap<>();
     private Run current;
 
-    // Log row and lines of the run an admin is walking through (null when none)
     private Long currentLogId;
     private final List<String> currentLines = new ArrayList<>();
     private int currentSkipped;
@@ -178,17 +174,12 @@ public class DistrictCauseListRelayService {
         this.sessionTtl = Duration.ofMinutes(Math.max(1, ttlMinutes));
     }
 
-    public synchronized CauseListRelayStep start(java.time.LocalDate date) {
-        return start(date, false);
-    }
-
     public synchronized CauseListRelayStep start(java.time.LocalDate date, boolean refreshAll) {
         lastActivity = Instant.now();
         pending.clear();
         List<String> unusable = new ArrayList<>();
         List<Task> tasks = buildTasks(date, unusable, refreshAll);
 
-        // A run that was left open is closed before the new one starts
         if (currentLogId != null) {
             runLog.finish(currentLogId, CauseListRunLog.Status.ABANDONED, manualTotals(),
                     "Replaced by a new run before it finished", currentLines);
@@ -247,7 +238,6 @@ public class DistrictCauseListRelayService {
         return next(new ArrayList<>(), save(held, result.html()));
     }
 
-    // The page asks for this after a WORKING step: the automatic reading goes on with the next court rooms
     public synchronized CauseListRelayStep resume() {
         lastActivity = Instant.now();
         return next(new ArrayList<>(), "");
@@ -308,7 +298,6 @@ public class DistrictCauseListRelayService {
         if (message != null && !message.isBlank()) notes.add(message);
 
         while (!run.queue.isEmpty()) {
-            // One request must not run for minutes: after the budget the page is told to ask again
             if (solver.available() && System.nanoTime() > deadline) {
                 trace(notes, skipped);
                 return new CauseListRelayStep("WORKING", null, null, null, null, null, 0, run.queue.size(),
@@ -345,17 +334,14 @@ public class DistrictCauseListRelayService {
                 trace(notes, skipped);
                 pending.put(id, held);
                 return step;
-
             } catch (PortalUnavailableException e) {
                 log.warn("District cause list stopped: {}", e.getMessage());
                 skipped.add(e.getMessage() + ". Stopped, " + (run.queue.size() + 1) + " court room(s) not tried");
                 run.queue.clear();
-
             } catch (NothingToLookUpException e) {
                 log.info("District cause list {}: {}", label(task), e.getMessage());
                 notes.add(label(task) + ": " + e.getMessage());
                 run.total--;
-
             } catch (IOException | RuntimeException e) {
                 log.warn("District cause list task {} skipped: {}", label(task), e.getMessage());
                 skipped.add(label(task) + ": " + e.getMessage());
@@ -369,7 +355,6 @@ public class DistrictCauseListRelayService {
                 run.total, run.saved, String.join("; ", notes), skipped);
     }
 
-    // Adds what a step did to the manual run's log and saves its progress
     private void trace(List<String> notes, List<String> skipped) {
         if (currentLogId == null) return;
 
@@ -379,7 +364,6 @@ public class DistrictCauseListRelayService {
         runLog.update(currentLogId, manualTotals(), currentLines);
     }
 
-    // Closes the log row of the manual run that just reached its end
     private void finishManualRun(Run run) {
         if (currentLogId == null) return;
 
@@ -403,11 +387,8 @@ public class DistrictCauseListRelayService {
         return new CauseListRunLogService.Totals(0, run.total, handled, 0, currentSkipped, run.saved);
     }
 
-    // What the automatic reading of one court room gave: the portal's answer, or the error that ends this court room
     private record Auto(SubmitResult result, String error) {}
 
-    // Reads the CAPTCHA with the solver and submits it, with a fresh image after each refused guess. Returns null when the
-    // CAPTCHA could not be read (the admin then types it as before)
     private Auto readAutomatically(Pending held) {
         int unread = 0, refused = 0;
 
@@ -448,13 +429,6 @@ public class DistrictCauseListRelayService {
         log.warn("District cause list {}: CAPTCHA not read automatically ({} not readable, {} refused by the site; solver: {}), asking the admin",
                 label(held.task), unread, refused, solver.issue().isBlank() ? "no problem reported" : solver.issue());
         return null;
-    }
-
-    // Looks up a date's district cause lists with no admin present. Court rooms whose CAPTCHA the solver cannot read are
-    // counted and left alone (an admin finishes them in Admin > Cause List, or the next hourly run tries again).
-    // Does not touch the run an admin may have open on the page. Stops at the deadline so runs never overlap.
-    public UnattendedResult runUnattended(java.time.LocalDate date, long deadlineNanos, Consumer<String> note) {
-        return runUnattended(date, deadlineNanos, note, false);
     }
 
     public UnattendedResult runUnattended(java.time.LocalDate date, long deadlineNanos, Consumer<String> note, boolean refreshAll) {
@@ -503,19 +477,16 @@ public class DistrictCauseListRelayService {
                     done++;
                     note.accept(save(held, auto.result().html()));
                 }
-
             } catch (PortalUnavailableException e) {
                 int left = tasks.size() - index + 1;
                 log.warn("Unattended district cause list stopped: {}", e.getMessage());
                 note.accept(e.getMessage() + ". Stopped, " + left + " court room(s) not tried");
                 failed += left;
                 break;
-
             } catch (NothingToLookUpException e) {
                 log.info("Unattended district cause list {}: {}", label(task), e.getMessage());
                 note.accept(label(task) + ": " + e.getMessage());
                 nothingToLookUp++;
-
             } catch (IOException | RuntimeException e) {
                 failed++;
                 log.warn("Unattended district cause list task {} failed: {}", label(task), e.getMessage());
@@ -526,11 +497,8 @@ public class DistrictCauseListRelayService {
         return new UnattendedResult(tasks.size() - nothingToLookUp, done, needCaptcha, failed, run.saved);
     }
 
-    // What a single-case district lookup gave. NEEDS_CAPTCHA carries a ticket when the court room is ready for the user's CAPTCHA
     public enum CaseOutcome { FOUND, NOT_LISTED, NEEDS_CAPTCHA, UNSUPPORTED, FAILED }
 
-    // A court room waiting for a typed CAPTCHA, whether it is read from the district court's website or from the eCourts portal:
-    // how to get a CAPTCHA picture, how to send the typed CAPTCHA, and how to turn the answer into the lookup's result
     public record Ticket(ManualCaptchaDesk.Image image, ManualCaptchaDesk.Submit submit, java.util.function.Function<SubmitResult, CaseRefresh> finish) {}
 
     public record CaseRefresh(CaseOutcome outcome, Integer serial, String message, Ticket ticket) {
@@ -539,17 +507,12 @@ public class DistrictCauseListRelayService {
         }
     }
 
-    // Looks up one district court case in its court room's cause list for the date and saves the number found. Used by the
-    // dashboard's refresh button, so only that case's court room is asked, of its district court's website like the Admin cause
-    // list (the eCourts portal when the district has no website, or when the website cannot be read). The CAPTCHA is read by the solver;
-    // when it cannot be read the result carries a ticket, so the caller can ask the user to type it (an admin's relay is not
-    // involved and is left untouched)
     public CaseRefresh refreshOne(Case c, java.time.LocalDate date) {
         if (c.getCourtPlace() == null || c.getCourtPlace().isHighCourt()) {
             return new CaseRefresh(CaseOutcome.UNSUPPORTED, null, "This case is not in a district court");
         }
 
-        if (blank(c.getCourtNo()) || blank(c.getCaseNo())) {
+        if (isBlank(c.getCourtNo()) || isBlank(c.getCaseNo())) {
             return new CaseRefresh(CaseOutcome.UNSUPPORTED, null, "Add the court number and case number to look up the cause list");
         }
 
@@ -570,7 +533,6 @@ public class DistrictCauseListRelayService {
             Auto auto = solver.available() ? readAutomatically(held) : null;
 
             if (auto == null) {
-                // The reader could not read the CAPTCHA (or there is none): the user types it on this same session
                 Ticket ticket = new Ticket(() -> captchaOf(held),
                         captcha -> submitOf(held, captcha),
                         result -> finishOne(held, c, result));
@@ -582,19 +544,14 @@ public class DistrictCauseListRelayService {
             }
 
             return finishOne(held, c, auto.result());
-
         } catch (NothingToLookUpException e) {
             return new CaseRefresh(CaseOutcome.UNSUPPORTED, null, e.getMessage());
-
         } catch (IOException | RuntimeException e) {
             log.warn("District cause list refresh for case {} failed: {}", c.getId(), e.getMessage());
             return new CaseRefresh(CaseOutcome.FAILED, null, e.getMessage());
         }
     }
 
-    // A court room for the single-case refresh: read from the district court's website when it has one, like the Admin cause list.
-    // When that website cannot be read (down, changed, its court list not matching) the eCourts portal is tried before giving up,
-    // so the button works at least as often as it did when it only used the portal
     private Pending prepareForOne(Run run, Task task) throws IOException {
         if (siteEnabled && DistrictSiteUrls.baseUrlFor(task.district()).isPresent()) {
             try {
@@ -609,7 +566,6 @@ public class DistrictCauseListRelayService {
         return prepare(run, task);
     }
 
-    // The answer for one case: its serial in the list is saved, or the reason there is none is given
     private CaseRefresh finishOne(Pending held, Case c, SubmitResult result) {
         String html = result.html();
 
@@ -629,7 +585,6 @@ public class DistrictCauseListRelayService {
 
     private Pending prepare(Run run, Task task) throws IOException {
         PortalSession session = portal.open();
-        // The portal is organised by state: Delhi unless the court is listed in causelist.district.state-codes
         String stateCode = stateOf(task);
 
         List<Option> districts = portal.districts(session, stateCode);
@@ -639,13 +594,11 @@ public class DistrictCauseListRelayService {
                     + "it may be refusing requests from this server or its page changed");
         }
 
-        // The app's district can differ from the portal's (Rouse Avenue Courts sit under New Delhi there)
         Option district = pick(districts, DISTRICT_ALIASES.getOrDefault(squash(task.district()), task.district()));
         List<Option> complexes = district == null ? List.of() : portal.complexes(session, stateCode, district.value());
         Option complex = district == null ? null : pick(complexes, task.court());
 
         if (complex == null) {
-            // Look for the court complex under the other districts, the portal's district may just be named differently
             for (Option other : districts) {
                 if (district != null && other.value().equals(district.value())) continue;
 
@@ -687,11 +640,8 @@ public class DistrictCauseListRelayService {
         List<Option> allCourts = new ArrayList<>();
         String ambiguous = null;
 
-        // The portal lists judges ("49-Sh. Name-Additional Sessions Judge"), its leading number is its own id and not the
-        // court room, so the court room is matched through the judge Quick Access has for it
         String judgeName = judgeNameOf(task);
 
-        // The court code saved on the Quick Access listing is the portal's own court value, so it is tried first
         String storedCode = judgeService.courtCodeFor(task.court(), task.district(), task.courtNo());
 
         for (String establishmentCode : establishmentCodes) {
@@ -746,15 +696,11 @@ public class DistrictCauseListRelayService {
                         : closest(allCourts, judgeName)));
     }
 
-    // The court of a list (the portal's or a district site's) that belongs to the task's court room, and the options that
-    // tied when several fit. First by the judge Quick Access holds for the court room, then by a court / room number the
-    // option text mentions, then by a room code like "FC-46"
     private record CourtMatch(Option court, String ambiguous) {}
 
     private CourtMatch matchCourt(List<Option> courts, Task task, String judgeName) {
         List<Option> tied = judgeName == null ? List.of() : JudgeNameMatch.topTied(courts, Option::text, judgeName);
 
-        // A judge can hold two courts (a regular one and an evening court): prefer the regular one
         if (tied.size() > 1) {
             List<Option> regular = tied.stream().filter(o -> !o.text().toLowerCase().contains("evening")).toList();
 
@@ -777,8 +723,6 @@ public class DistrictCauseListRelayService {
             }
         }
 
-        // Family courts are listed by their own room code ("FC-46") and carry no judge name in the list, so the code
-        // itself is looked for. Only a code with letters in it: a bare number would fit too many courts
         if (court == null && task.courtNo() != null && task.courtNo().matches("(?i).*[a-z].*\\d.*")) {
             String code = squash(task.courtNo());
             List<Option> byRoomCode = courts.stream().filter(o -> squash(o.text()).contains(code)).toList();
@@ -790,9 +734,6 @@ public class DistrictCauseListRelayService {
         return new CourtMatch(court, ambiguous);
     }
 
-    // A court room ready to be asked for its cause list. Cause lists are read from the district court's own website
-    // (southdelhi.dcourts.gov.in and the like); a district with no website of its own, or the site switched off in the
-    // settings (causelist.district-site.enabled), is read from the eCourts Services portal as before
     private Pending prepareForList(Run run, Task task) throws IOException {
         if (siteEnabled) {
             Optional<String> base = DistrictSiteUrls.baseUrlFor(task.district());
@@ -877,7 +818,6 @@ public class DistrictCauseListRelayService {
         return byNumber.size() == 1 ? byNumber.get(0) : null;
     }
 
-    // The CAPTCHA picture of a court room, from whichever place its list is read
     private byte[] captchaOf(Pending held) throws IOException {
         return held.siteSession != null ? site.captcha(held.siteSession) : portal.captcha(held.session);
     }
@@ -941,8 +881,6 @@ public class DistrictCauseListRelayService {
         for (Map.Entry<Integer, List<Long>> entry : idsBySerial.entrySet()) {
             List<Long> ids = entry.getValue();
 
-            // The case row only holds the number of its next hearing date. A case already moved on to a later date
-            // (its hearing of this date was recorded as heard) keeps the number on that hearing only
             List<Long> stillOnThisDate = ids.stream()
                     .filter(id -> date.equals(byId.get(id).getNextHearing()))
                     .toList();
@@ -965,8 +903,6 @@ public class DistrictCauseListRelayService {
         return message;
     }
 
-    // Serial of a case in the list. The type is matched exactly first; the portal names types its own way (a cheque case
-    // saved as "CR Cases" is "CC NI ACT" there), so when the type differs a number and year that fit one entry count
     private static Integer serialOf(String caseNo, Map<CaseKey, Integer> serials) {
         Optional<CaseKey> key = CaseKey.parse(caseNo);
 
@@ -980,15 +916,12 @@ public class DistrictCauseListRelayService {
         return sameNumber.size() == 1 ? sameNumber.get(0) : null;
     }
 
-    // District cases to look up for a date: the cases whose next hearing is that date, and also the cases that were
-    // listed that day but have since been moved to a later date (their hearing of that day is in the hearing history)
     private List<Task> buildTasks(java.time.LocalDate date, List<String> unusable, boolean refreshAll) {
         Predicate<Case> juvenile = courtService.juvenileBoardCases();
         Map<String, List<Case>> groups = new LinkedHashMap<>();
         java.util.Set<Long> seen = new java.util.HashSet<>();
 
         for (Case c : caseRepo.findByNextHearing(date)) {
-            // Already has its cause list number for this date (for example saved earlier), no need to ask the portal again
             boolean numbered = !refreshAll && c.getCauseListNo() != null && date.equals(c.getListingDate());
             addCandidate(c, numbered, juvenile, seen, groups, unusable);
         }
@@ -1012,10 +945,9 @@ public class DistrictCauseListRelayService {
     private static void addCandidate(Case c, boolean numbered, Predicate<Case> juvenile, java.util.Set<Long> seen,
                                      Map<String, List<Case>> groups, List<String> unusable) {
         if (numbered || juvenile.test(c) || c.getCourtPlace() == null || c.getCourtPlace().isHighCourt()) return;
-        if (blank(c.getCourtNo()) || blank(c.getCaseNo())) return;
+        if (isBlank(c.getCourtNo()) || isBlank(c.getCaseNo())) return;
         if (!seen.add(c.getId())) return;
 
-        // The list is matched by case type, number and year, a case number written any other way can never be found
         if (CaseKey.parse(c.getCaseNo()).isEmpty()) {
             unusable.add("'" + c.getCaseNo() + "' (" + c.getTitle() + ") skipped: the case number needs its type and "
                     + "year (like CR Cases/5837/2018) to be found in the cause list");
@@ -1027,8 +959,6 @@ public class DistrictCauseListRelayService {
         groups.computeIfAbsent(key, k -> new ArrayList<>()).add(c);
     }
 
-    // Civil or criminal list of a case. The case nature decides; a case saved without one (a misc. application's own case, for
-    // example) is told by the type in its case number: "Misc Crl. 4052/2026" is a criminal case, so its list is the criminal one
     private static String kind(Case c) {
         String nature = c.getCaseNature();
         if (nature != null && !nature.isBlank()) {
@@ -1037,14 +967,12 @@ public class DistrictCauseListRelayService {
         return criminalType(c.getCaseNo()) ? "cri" : "civ";
     }
 
-    // True when the type of a case number (the letters before the number, "Misc Crl.", "Bail Appln.", "CC NI ACT") is a criminal one
     static boolean criminalType(String caseNo) {
         String type = CaseKey.parse(caseNo).map(CaseKey::type).orElse("");
         return type.startsWith("CRL") || type.startsWith("CRIM") || type.startsWith("MISCCR") || type.startsWith("BAIL")
                 || type.startsWith("CRCASES") || type.startsWith("CC") || type.startsWith("NIACT") || type.startsWith("ANTICIP");
     }
 
-    // Portal courts that look a little like the judge's name, so a spelling difference or a transfer can be seen
     private static String closest(List<Option> courts, String judgeName) {
         List<Option> similar = JudgeNameMatch.similar(courts, Option::text, judgeName, 3);
 
@@ -1072,7 +1000,6 @@ public class DistrictCauseListRelayService {
                 .orElse(null);
     }
 
-    // Names the portal answered with, so a mismatch can be seen in the admin log
     private static String offered(List<Option> options, String what) {
         if (options.isEmpty()) {
             return "the portal returned no " + what + ", it may be refusing requests from this server or its page changed";
@@ -1080,8 +1007,6 @@ public class DistrictCauseListRelayService {
         return "the portal has: " + options.stream().map(Option::text).collect(java.util.stream.Collectors.joining(", "));
     }
 
-    // The portal's state code for the court of a task: the court's own entry (Gurugram -> Haryana), else the district's,
-    // else the default state (Delhi)
     private String stateOf(Task task) {
         String byCourt = courtStateCodes.get(squash(task.court()));
         if (byCourt != null) return byCourt;
@@ -1089,7 +1014,6 @@ public class DistrictCauseListRelayService {
         return byDistrict != null ? byDistrict : stateCode;
     }
 
-    // "Gurugram=14, Other Court=22" -> {gurugram=14, othercourt=22}
     private static Map<String, String> parseStateCodes(String text) {
         Map<String, String> out = new HashMap<>();
         if (text == null) return out;
@@ -1102,10 +1026,6 @@ public class DistrictCauseListRelayService {
 
     private static String squash(String text) {
         return text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-    }
-
-    private static boolean blank(String text) {
-        return text == null || text.isBlank();
     }
 
     private static String label(Task task) {

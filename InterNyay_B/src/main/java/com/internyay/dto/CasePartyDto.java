@@ -5,7 +5,6 @@ import com.internyay.entity.CaseOpponent;
 import com.internyay.entity.CaseParty;
 import lombok.*;
 
-// An opposite party, or a non-client party on our side, sent with a case
 @Data
 @Builder
 @NoArgsConstructor
@@ -18,7 +17,6 @@ public class CasePartyDto {
     public String address;
     public String phone;
 
-    // Role in the case, set only for non-client parties
     public String subType;
 
     public static CasePartyDto from(CaseOpponent p) {

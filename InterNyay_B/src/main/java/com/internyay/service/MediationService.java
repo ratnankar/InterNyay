@@ -37,6 +37,8 @@ import java.util.NoSuchElementException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static com.internyay.util.Texts.blankToNull;
+
 @Service
 @RequiredArgsConstructor
 public class MediationService {
@@ -56,7 +58,7 @@ public class MediationService {
     @Transactional(readOnly = true)
     public Page<MediationDto> list(Long userId, String status, String outcome, String search, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending().and(Sort.by("id").descending()));
-        Page<Mediation> rows = repo.findByFilters(userId, clean(status), outcomeOf(outcome), clean(search), pageable);
+        Page<Mediation> rows = repo.findByFilters(userId, blankToNull(status), outcomeOf(outcome), blankToNull(search), pageable);
         return rows.map(withDetails(rows.getContent()));
     }
 
@@ -97,7 +99,7 @@ public class MediationService {
 
     @Transactional
     public MediationDto create(MediationRequest req, Long userId) {
-        String title = clean(req.title());
+        String title = blankToNull(req.title());
         if (title == null) throw new IllegalArgumentException("Enter the mediation title");
 
         LocalDate date = parseDate(req.hearingDate(), "Mediation date");
@@ -130,7 +132,7 @@ public class MediationService {
     public MediationDto update(Long id, MediationEditRequest req, Long userId) {
         Mediation m = findOwned(id, userId);
 
-        String title = clean(req.title());
+        String title = blankToNull(req.title());
         if (title == null) throw new IllegalArgumentException("Enter the mediation title");
 
         m.setTitle(title);
@@ -281,9 +283,9 @@ public class MediationService {
     public MediationDto uploadDocument(Long id, MultipartFile file, String name, Long userId) throws IOException {
         Mediation m = findOwned(id, userId);
 
-        String label = clean(name);
+        String label = blankToNull(name);
         if (label == null) {
-            String original = file == null ? null : clean(file.getOriginalFilename());
+            String original = file == null ? null : blankToNull(file.getOriginalFilename());
             label = original == null ? m.getTitle() : original;
         }
 
@@ -375,7 +377,7 @@ public class MediationService {
     }
 
     private static String outcomeOf(String text) {
-        String t = clean(text);
+        String t = blankToNull(text);
         if (t == null) return null;
         if (t.equalsIgnoreCase(Mediation.SETTLED)) return Mediation.SETTLED;
         if (t.equalsIgnoreCase(Mediation.FAILED)) return Mediation.FAILED;
@@ -383,12 +385,8 @@ public class MediationService {
     }
 
     private static String limited(String text, int max, String message) {
-        String t = clean(text);
+        String t = blankToNull(text);
         if (t != null && t.length() > max) throw new IllegalArgumentException(message);
         return t;
-    }
-
-    private static String clean(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
     }
 }

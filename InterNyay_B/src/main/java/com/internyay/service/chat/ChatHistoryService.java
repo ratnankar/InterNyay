@@ -22,19 +22,12 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
-// Saves the chats of each account with the AI assistant, so they are still there after a refresh or on another device.
-// An account can have many chats: the user starts a new one and opens earlier ones from the chat list.
 @Service
 @RequiredArgsConstructor
 public class ChatHistoryService {
 
-    // Nothing is deleted automatically: every chat and every message is kept until the user deletes the chat
-    // (or the account is deleted), and a chat can hold any number of messages.
-    // Longer messages are cut, so one huge paste cannot fill the table
     static final int MAX_CHARS = 8000;
-    // Longest chat title
     static final int TITLE_CHARS = 60;
-    // Button names the widget understands
     private static final Set<String> ACTIONS = Set.of("contact");
 
     public record Saved(Long conversationId, Long messageId) {}
@@ -43,7 +36,6 @@ public class ChatHistoryService {
     private final ChatConversationRepository conversationRepo;
     private final ChatFeedbackRepository feedbackRepo;
 
-    // The chat list of an account: all its chats, latest first
     @Transactional(readOnly = true)
     public List<ChatConversationDto> list(Long accountId) {
         return conversationRepo.findByAccountIdOrderByUpdatedAtDescIdDesc(accountId).stream()
@@ -51,7 +43,6 @@ public class ChatHistoryService {
                 .toList();
     }
 
-    // One chat with its messages, oldest first. A chat of another account is reported as not found
     @Transactional(readOnly = true)
     public ChatConversationDetailDto get(Long accountId, Long conversationId) {
         ChatConversation c = conversationRepo.findByIdAndAccountId(conversationId, accountId)
@@ -69,9 +60,6 @@ public class ChatHistoryService {
         return new ChatConversationDetailDto(c.getId(), c.getTitle(), items);
     }
 
-    // Adds messages at the end of a chat (blank ones are skipped).
-    // With no conversationId, or one that does not exist any more for this account, a new chat is started.
-    // Returns the id of the chat the messages went into
     @Transactional
     public Long append(Long accountId, Long conversationId, List<ChatHistoryAppendRequest.Item> items) {
         return appendAll(accountId, conversationId, items).conversationId();
@@ -108,12 +96,6 @@ public class ChatHistoryService {
         return new Saved(chat.getId(), lastMessageId);
     }
 
-    // Saves one question and its answer; returns the id of the chat
-    @Transactional
-    public Long appendExchange(Long accountId, Long conversationId, String question, String reply) {
-        return appendExchange(accountId, conversationId, question, reply, null).conversationId();
-    }
-
     @Transactional
     public Saved appendExchange(Long accountId, Long conversationId, String question, String reply, String action) {
         return appendAll(accountId, conversationId, List.of(
@@ -121,7 +103,6 @@ public class ChatHistoryService {
                 new ChatHistoryAppendRequest.Item(ChatMessage.ASSISTANT, reply, action)));
     }
 
-    // Deletes one chat and its messages
     @Transactional
     public void delete(Long accountId, Long conversationId) {
         ChatConversation c = conversationRepo.findByIdAndAccountId(conversationId, accountId)
@@ -129,13 +110,11 @@ public class ChatHistoryService {
         conversationRepo.delete(c);
     }
 
-    // Deletes every chat of an account
     @Transactional
     public void clearAll(Long accountId) {
         conversationRepo.deleteByAccountId(accountId);
     }
 
-    // Title of a new chat: the first question, on one line and shortened
     private static String titleFor(List<ChatHistoryAppendRequest.Item> items) {
         for (ChatHistoryAppendRequest.Item item : items) {
             if (ChatMessage.USER.equalsIgnoreCase(item.role())) {

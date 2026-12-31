@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Builds the JSON schema description of a tool for the model
 final class ToolSpec {
 
     private final String name;
@@ -13,44 +12,36 @@ final class ToolSpec {
     private final Map<String, Object> properties = new LinkedHashMap<>();
     private final List<String> required = new ArrayList<>();
 
-    // Use of() to create one
     private ToolSpec(String name, String description) {
         this.name = name;
         this.description = description;
     }
 
-    // Start a tool with name and description
     static ToolSpec of(String name, String description) {
         return new ToolSpec(name, description);
     }
 
-    // String parameter
     ToolSpec text(String key, String description) {
         return add(key, "string", description);
     }
 
-    // Integer parameter
     ToolSpec number(String key, String description) {
         return add(key, "integer", description);
     }
 
-    // Boolean parameter
     ToolSpec flag(String key, String description) {
         return add(key, "boolean", description);
     }
 
-    // Date parameter, the format is added to the description
     ToolSpec date(String key, String description) {
         return add(key, "string", description + " Format YYYY-MM-DD.");
     }
 
-    // Mark a parameter as required
     ToolSpec require(String key) {
         required.add(key);
         return this;
     }
 
-    // Final schema map
     Map<String, Object> build() {
         Map<String, Object> schemaProps = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : properties.entrySet()) {
@@ -78,7 +69,6 @@ final class ToolSpec {
         return tool;
     }
 
-    // Adds a parameter of the given type
     private ToolSpec add(String key, String type, String description) {
         Map<String, Object> prop = new LinkedHashMap<>();
         prop.put("type", type);

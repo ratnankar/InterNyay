@@ -13,7 +13,6 @@ public interface CorporateSheetRepository extends JpaRepository<CorporateSheet, 
 
     void deleteByCorporateId(Long corporateId);
 
-    // File names without loading anything else
     @Query("SELECT s.id, s.fileName FROM CorporateSheet s WHERE s.id IN :ids")
     List<Object[]> namesOf(Collection<Long> ids);
 }

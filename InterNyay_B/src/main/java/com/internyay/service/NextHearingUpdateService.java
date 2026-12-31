@@ -22,6 +22,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static com.internyay.util.Texts.isBlank;
+
 @Service
 @Slf4j
 public class NextHearingUpdateService {
@@ -43,9 +45,6 @@ public class NextHearingUpdateService {
         public int toRetry() { return stillPending + unreadable + skipped; }
     }
 
-    // What the manual "Refresh" button gets back
-    // hearingsAdded / ordersFound: what the history sync brought in (past hearing dates the case was missing, and
-    // order PDFs downloaded for hearings that had none)
     public record RefreshResult(Long caseId,
                                 LocalDate nextHearing,
                                 String status,
@@ -58,12 +57,10 @@ public class NextHearingUpdateService {
             this(caseId, nextHearing, status, decisionDate, message, 0, 0, null);
         }
 
-        // The same answer, with the case's Nature of Disposal (Acquitted, Convicted...)
         RefreshResult withDisposalNature(String nature) {
             return new RefreshResult(caseId, nextHearing, status, decisionDate, message, hearingsAdded, ordersFound, nature);
         }
 
-        // The same answer, with what the history sync did added to the message
         RefreshResult withHistory(int added, int orders) {
             if (added == 0 && orders == 0) return this;
             StringBuilder extra = new StringBuilder();
@@ -79,7 +76,7 @@ public class NextHearingUpdateService {
     private final CaseRepository caseRepo;
     private final ScrapingService scraping;
     private final HearingService hearingService;
-    private final TransactionTemplate tx;   // atomic read-modify-write for the tiny status/date updates
+    private final TransactionTemplate tx;
 
     private final boolean enabled;
     private final long delayMs;
@@ -87,11 +84,9 @@ public class NextHearingUpdateService {
 
     private final AtomicBoolean running = new AtomicBoolean(false);
 
-    // Window for the CAPTCHA when the automatic reader cannot read it (null in unit tests: they get the old message)
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ManualCaptchaDesk captchaDesk;
 
-    // Misc. applications read from eCourts by their own CNR (null in unit tests that do not need them)
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private MiscApplicationRepository miscRepo;
 
@@ -177,15 +172,10 @@ public class NextHearingUpdateService {
 
             if (outlook.isEmpty()) {
                 unreadable++;
-
-            // disposed is checked first on purpose
-            // A disposed case has no next hearing to move to, even if the portal still shows a
-            // stale date. So it is marked Decided and the run forgets about it for the day.
             } else if (outlook.get().disposed()) {
                 settled.add(c.getId());
                 disposed++;
                 markDecidedInTx(c.getId(), date, outlook.get().history());
-
             } else if (outlook.get().nextHearing() != null && outlook.get().nextHearing().isAfter(date)) {
                 boolean moved;
                 try {
@@ -199,14 +189,12 @@ public class NextHearingUpdateService {
                 fillMiscDetails(c.getId(), outlook.get());
                 if (moved) {
                     updated++;
-                    // Notes which dates have an order on eCourts (nothing is downloaded: "Get order" does that)
                     try {
                         hearingService.syncEcourtsHistory(c.getId(), outlook.get().history(), c.getUserId());
                     } catch (RuntimeException e) {
                         log.warn("[next-hearing] case {}: order dates could not be noted: {}", c.getId(), e.getMessage());
                     }
                 }
-
             } else {
                 pending++;
             }
@@ -219,7 +207,6 @@ public class NextHearingUpdateService {
         return result;
     }
 
-    // single-case refresh used by the manual "Refresh" button: the automatic CAPTCHA reader only, always a RefreshResult
     public RefreshResult refreshSingleCase(Long caseId, Long userId) {
         Case c = ownedCase(caseId, userId);
 
@@ -234,8 +221,6 @@ public class NextHearingUpdateService {
         return outlookOpt.isEmpty() ? couldNotRead(c) : applyOutlook(caseId, userId, outlookOpt.get());
     }
 
-    // The same refresh for the app's button: answers with a RefreshResult, or with a ManualCaptchaDesk.Challenge when the
-    // CAPTCHA could not be read automatically and has to be typed (the typed CAPTCHA finishes this same refresh)
     public Object refreshOrAskCaptcha(Long caseId, Long userId) {
         if (captchaDesk == null) return refreshSingleCase(caseId, userId);
 
@@ -243,8 +228,6 @@ public class NextHearingUpdateService {
 
         if (c.getCnrNo() == null || c.getCnrNo().isBlank()) return noCnr(c);
 
-        // Order PDFs are never downloaded here: the dates that have an order on eCourts are only noted, and the
-        // advocate gets each order with its "Get order" button
         ScrapingService.Outcome<ScrapingService.CaseOutlook> outcome = scraping.outlookOrManual(c.getCnrNo());
 
         if (outcome.value() != null) return applyOutlook(caseId, userId, outcome.value());
@@ -279,13 +262,10 @@ public class NextHearingUpdateService {
                 "Could not read the case page on eCourts, please try again later");
     }
 
-    // Fills in what the case is missing from the eCourts page, then the next hearing date part of the Refresh button
     private RefreshResult applyOutlook(Long caseId, Long userId, ScrapingService.CaseOutlook outlook) {
         Case c = caseRepo.findById(caseId).orElseThrow(() -> new IllegalArgumentException("Case not found"));
         LocalDate today = LocalDate.now(IST);
 
-        // fill in what the case is missing: every past hearing date eCourts lists, and the order of each
-        // Done first and on its own, so a failure here never blocks the next hearing date logic below
         int added = 0, orders = 0;
         try {
             var synced = hearingService.syncEcourtsHistory(caseId, outlook.history(), userId);
@@ -294,18 +274,12 @@ public class NextHearingUpdateService {
             log.warn("[refresh] case {}: hearing history could not be synced: {}", caseId, e.getMessage());
         }
 
-        // The filing date and court room of a misc. application read by its CNR (also an independent step)
         fillMiscDetails(caseId, outlook);
 
         RefreshResult result = decideNextHearing(c, outlook, today).withHistory(added, orders);
         return result.withDisposalNature(caseRepo.findById(caseId).orElse(c).getDisposalNature());
     }
 
-    // A misc. application that has its own CNR is a case of its own that the advocate did not type in full: the filing date
-    // and the court room come from the eCourts page. The court room is what the cause list lookup needs to find the
-    // application, so without it no cause list number is ever read. Only what is still empty is filled in, and the filing
-    // date of the application itself is replaced only while it is empty or just the day the application was added here
-    // (the form's default), so a date the advocate changed is kept. Never throws: it must not block the hearing date logic
     private void fillMiscDetails(Long caseId, ScrapingService.CaseOutlook outlook) {
         if (outlook == null || (outlook.filingDate() == null && isBlank(outlook.courtNo()))) return;
 
@@ -346,24 +320,16 @@ public class NextHearingUpdateService {
         }
     }
 
-    private static boolean isBlank(String s) {
-        return s == null || s.isBlank();
-    }
-
-    // The next hearing date part of the Refresh button (unchanged rules, see the comments inside)
     private RefreshResult decideNextHearing(Case c, ScrapingService.CaseOutlook outlook, LocalDate today) {
         Long caseId = c.getId();
 
-        // a closed case (Decided, Withdrawn...) only gets its history filled in, never a new next hearing
         if (CaseStatuses.isClosed(c.getStatus()) && !outlook.disposed()) {
             return new RefreshResult(caseId, c.getNextHearing(), c.getStatus(), c.getDecisionDate(),
                     "The case is " + c.getStatus() + ", its next hearing date was left as it is");
         }
 
-        // disposed is checked first, same rule as execute()
         if (outlook.disposed()) {
             if (CaseStatuses.isClosed(c.getStatus())) {
-                // Closed earlier (by hand, or before the outcome was read): only what is still empty is filled in
                 fillDecisionInTx(caseId, outlook.history());
                 return new RefreshResult(caseId, c.getNextHearing(), c.getStatus(), c.getDecisionDate(),
                         "eCourts shows the case as disposed (already marked " + c.getStatus() + ")");
@@ -378,7 +344,6 @@ public class NextHearingUpdateService {
         LocalDate currentNext = c.getNextHearing();
         LocalDate ecourtsNext  = outlook.nextHearing();
 
-        // adopt a date when the case has none yet
         if (ecourtsNext != null && currentNext == null) {
             adoptNextHearingInTx(caseId, ecourtsNext);
             Case refreshed = caseRepo.findById(caseId).orElse(c);
@@ -387,8 +352,6 @@ public class NextHearingUpdateService {
                     "Next hearing set from eCourts: " + ecourtsNext);
         }
 
-        // The stored date is still upcoming, so that hearing has not been held: it must not be moved into the
-        // history as "heard". The advocate can change it with Update if the court really rescheduled it
         if (ecourtsNext != null && currentNext != null && currentNext.isAfter(today)
                 && !ecourtsNext.equals(currentNext)) {
             return new RefreshResult(caseId, currentNext, c.getStatus(), c.getDecisionDate(),
@@ -396,7 +359,6 @@ public class NextHearingUpdateService {
                             + " has not come yet; use Update if the date was changed");
         }
 
-        // A later date on eCourts is moved in, exactly like the scheduled run does
         if (ecourtsNext != null && currentNext != null && ecourtsNext.isAfter(currentNext)) {
             boolean moved = hearingService.applyEcourtsNextHearing(caseId, currentNext, ecourtsNext);
             Case refreshed = caseRepo.findById(caseId).orElse(c);
@@ -412,7 +374,6 @@ public class NextHearingUpdateService {
                     "eCourts shows the same next hearing date");
         }
 
-        // eCourts shows an earlier date than the stored one (a past date that was already heard)
         if (ecourtsNext != null) {
             return new RefreshResult(caseId, c.getNextHearing(), c.getStatus(), c.getDecisionDate(),
                     "eCourts shows " + ecourtsNext + ", which is not later than the stored date, so nothing was changed");
@@ -422,14 +383,11 @@ public class NextHearingUpdateService {
                 "No new hearing date on eCourts yet");
     }
 
-    // tiny transactional helpers so a concurrent change is never lost
-    // decision is what eCourts shows (may be null); today is used only when eCourts gives no decision date
     private void markDecidedInTx(Long caseId, LocalDate today, EcourtsCaseService.Snapshot decision) {
         tx.executeWithoutResult(status -> {
             Case fresh = caseRepo.findById(caseId).orElse(null);
             if (fresh == null) return;
             if (CaseStatuses.isClosed(fresh.getStatus())) return;
-            // The date the case was listed for stays in the hearing history, otherwise it drops off the calendar
             if (fresh.getNextHearing() != null && fresh.getUser() != null) {
                 hearingService.recordHeard(fresh, fresh.getNextHearing(), fresh.getUser().getId());
             }
@@ -451,9 +409,6 @@ public class NextHearingUpdateService {
         });
     }
 
-    // Copies the Nature of Disposal and Decision Date from eCourts into empty fields only, so what the advocate
-    // typed is kept. A Nature of Disposal that only says "disposed" gives way to one that says the result.
-    // True when something changed
     static boolean applyDecision(Case c, EcourtsCaseService.Snapshot decision) {
         if (decision == null || !decision.disposed()) return false;
 
@@ -476,7 +431,7 @@ public class NextHearingUpdateService {
         tx.executeWithoutResult(status -> {
             Case fresh = caseRepo.findById(caseId).orElse(null);
             if (fresh == null) return;
-            if (fresh.getNextHearing() != null) return;   // someone else set one meanwhile, keep theirs
+            if (fresh.getNextHearing() != null) return;
             fresh.setNextHearing(nextHearing);
             fresh.setCauseListNo(null);
             fresh.setListingDate(null);

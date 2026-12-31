@@ -11,38 +11,31 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-// Holds a portal session whose CAPTCHA the automatic reader could not read, until the signed-in user types it.
-// A button that would have given up ("try again later") instead answers with a Challenge; the page shows the CAPTCHA
-// window and sends the typed text to answer(), which finishes the very same work and returns what the button would have
-// returned. Used by the dashboard's cause list refresh, the next hearing Refresh and the Get order button.
+import static com.internyay.util.Texts.pngDataUrl;
+
 @Slf4j
 @Service
 public class ManualCaptchaDesk {
 
-    // Sends the typed CAPTCHA to the portal with whatever the original lookup was asking for
     @FunctionalInterface
     public interface Submit {
         SubmitResult submit(String captcha) throws IOException;
     }
 
-    // Turns the portal's answer into the result of the original button. May throw (the message reaches the user)
     @FunctionalInterface
     public interface Finish {
         Object finish(SubmitResult result);
     }
 
-    // Fetches a new CAPTCHA picture of the held session, from the eCourts portal or from a district court's website
     @FunctionalInterface
     public interface Image {
         byte[] fetch() throws IOException;
     }
 
-    // What the page gets when a CAPTCHA has to be typed: needsCaptcha is always true, captchaImage is a data URL
     public record Challenge(boolean needsCaptcha, String challengeId, String captchaImage, String message) {}
 
     private static final class Held {
@@ -70,12 +63,10 @@ public class ManualCaptchaDesk {
         this.ttl = Duration.ofMinutes(Math.max(2, ttlMinutes));
     }
 
-    // Keeps the session and gives the page the CAPTCHA to show (a session of the eCourts portal)
     public Challenge open(Long userId, PortalSession session, Submit submit, Finish finish, String message) {
         return open(userId, () -> portal.captcha(session), submit, finish, message);
     }
 
-    // Same for any session whose CAPTCHA picture `image` can fetch, e.g. a district court's website
     public Challenge open(Long userId, Image image, Submit submit, Finish finish, String message) {
         byte[] picture;
 
@@ -90,10 +81,9 @@ public class ManualCaptchaDesk {
         synchronized (open) {
             open.put(id, new Held(userId, image, submit, finish));
         }
-        return new Challenge(true, id, dataUrl(picture), message == null ? "" : message);
+        return new Challenge(true, id, pngDataUrl(picture), message == null ? "" : message);
     }
 
-    // The typed CAPTCHA: a wrong one answers with a new Challenge, the right one with the original button's result
     public Object answer(Long userId, String id, String captcha) {
         if (captcha == null || captcha.isBlank()) throw new IllegalArgumentException("Type the CAPTCHA shown");
 
@@ -111,21 +101,19 @@ public class ManualCaptchaDesk {
         }
 
         if (result.captchaRejected()) {
-            return new Challenge(true, id, dataUrl(freshImage(id, held)), "The CAPTCHA was wrong, type the new one");
+            return new Challenge(true, id, pngDataUrl(freshImage(id, held)), "The CAPTCHA was wrong, type the new one");
         }
 
         forget(id);
         return held.finish.finish(result);
     }
 
-    // A new picture, when the CAPTCHA cannot be read
     public Challenge refresh(Long userId, String id) {
         Held held = owned(userId, id);
         if (held == null) throw new IllegalArgumentException("This CAPTCHA has expired, press the button again");
-        return new Challenge(true, id, dataUrl(freshImage(id, held)), "");
+        return new Challenge(true, id, pngDataUrl(freshImage(id, held)), "");
     }
 
-    // The user closed the window
     public void cancel(Long userId, String id) {
         if (owned(userId, id) != null) forget(id);
     }
@@ -154,16 +142,11 @@ public class ManualCaptchaDesk {
         }
     }
 
-    // Windows nobody finished are dropped after the session time
     @Scheduled(fixedDelay = 300_000L, initialDelay = 300_000L)
     void purge() {
         Instant limit = Instant.now().minus(ttl);
         synchronized (open) {
             open.values().removeIf(h -> h.created.isBefore(limit));
         }
-    }
-
-    private static String dataUrl(byte[] image) {
-        return "data:image/png;base64," + Base64.getEncoder().encodeToString(image);
     }
 }

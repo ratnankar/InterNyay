@@ -11,10 +11,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-// Records every running write (POST / PUT / PATCH / DELETE, uploads included) of a signed-in account in the
-// InFlightRegistry for as long as the server is busy with it. The server keeps working on a request even when the
-// browser page that sent it was refreshed or closed, so this is the only reliable "still running" signal.
-// Chat answers are left out: the chat has its own typing/stop handling and the same question may be asked twice.
 @Component
 public class InFlightFilter extends OncePerRequestFilter {
 

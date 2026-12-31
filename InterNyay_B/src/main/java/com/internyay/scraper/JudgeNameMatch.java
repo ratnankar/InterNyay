@@ -5,9 +5,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-// Finds a judge in the portal's court list. The portal lists courts as "49-Sh. Sanjeev Kumar Aggarwal-Principal District
-// and Sessions Judge": the leading number is the portal's own id, not the court room number, so the judge's name is
-// the only thing that ties an option to one of our court rooms
 public final class JudgeNameMatch {
 
     private static final Set<String> TITLES = Set.of("sh", "shri", "smt", "shrimati", "ms", "mrs", "mr", "miss", "dr",
@@ -39,7 +36,6 @@ public final class JudgeNameMatch {
         return hits;
     }
 
-    // Options that share at least one longer word with the name, to show what the portal has when nothing matched
     public static <T> List<T> similar(List<T> items, java.util.function.Function<T, String> text, String judgeName, int limit) {
         List<String> wanted = tokens(judgeName).stream().filter(w -> w.length() >= 4).toList();
         List<T> out = new ArrayList<>();
@@ -58,8 +54,6 @@ public final class JudgeNameMatch {
         return out;
     }
 
-    // How well the judge's name words are found in the option text: an exact word or an initial counts 1, a word with one
-    // slip 0.9, a longer word with two slips 0.7 (Chayya / Chhaya), so an exact match always ranks above a near one
     static double score(List<String> wanted, List<String> offered) {
         double total = 0;
         int found = 0;
@@ -77,7 +71,6 @@ public final class JudgeNameMatch {
             }
         }
 
-        // One word alone is too weak to say who the judge is
         if (found < Math.min(2, wanted.size())) {
             return 0;
         }
@@ -153,7 +146,6 @@ public final class JudgeNameMatch {
         return previous[b.length()];
     }
 
-    // Every option tied for the best score (same text counted once)
     public static <T> List<T> topTied(List<T> items, java.util.function.Function<T, String> text, String judgeName) {
         List<Hit<T>> hits = ranked(items, text, judgeName);
         List<T> out = new ArrayList<>();

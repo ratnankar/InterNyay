@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// Plan endpoints for the landing page and the My Plan page
 @RestController
 @RequiredArgsConstructor
 public class PlanController {
@@ -18,13 +17,11 @@ public class PlanController {
     private final AuthHelper auth;
     private final com.internyay.repository.UserRepository userRepo;
 
-    // Public plans list for the landing page
     @GetMapping("/api/public/plans")
     public ResponseEntity<List<PlanDto>> landing() {
         return ResponseEntity.ok(plans.landingPlans());
     }
 
-    // Features included in the user's plan, the frontend hides the rest
     @GetMapping("/api/plans/features")
     public ResponseEntity<List<String>> features() {
         User owner = userRepo.findById(auth.currentUserId()).orElseThrow();
@@ -32,7 +29,6 @@ public class PlanController {
         return ResponseEntity.ok(plans.enabledFeatures(owner));
     }
 
-    // The user's current plan and its details
     @GetMapping("/api/plans/my")
     public ResponseEntity<MyPlanDto> mine() {
         User me = auth.currentAccount();

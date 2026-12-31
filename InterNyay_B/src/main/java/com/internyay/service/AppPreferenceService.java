@@ -11,8 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// Preferences of the Calendar app. Every call is scoped to one account. When two phones save, the newest change
-// (updatedAt) wins
 @Service
 @RequiredArgsConstructor
 public class AppPreferenceService {
@@ -28,8 +26,6 @@ public class AppPreferenceService {
         return repo.findByAccountId(accountId).map(this::toDto).orElse(NONE);
     }
 
-    // An older change than the stored one is ignored and the stored preferences are returned,
-    // so the app can see it lost and take the server's copy
     @Transactional
     public AppPreferenceDto save(Long accountId, AppPreferenceRequest req) {
         JsonNode data = req.data();

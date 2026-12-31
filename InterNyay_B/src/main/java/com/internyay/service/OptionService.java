@@ -11,16 +11,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
-// Dropdown choices that the admin manages from the Admin panel
+import static com.internyay.util.Texts.isBlank;
+
 @Service
 @RequiredArgsConstructor
 public class OptionService {
 
-    // Separates nature and relief in the parent of a case type
     public static final String SEP = "||";
 
-    // Lists the admin can edit. "keyed" lists have a fixed saved value (the code or the data depends on it), so only the label changes
-    // and no choices are added or deleted. "cascade" lists belong under a parent choice.
     public record ListInfo(String key, String title, boolean keyed, boolean cascade, boolean deletable) {}
 
     public static final List<ListInfo> LISTS = List.of(
@@ -42,7 +40,6 @@ public class OptionService {
 
     private final OptionItemRepository repo;
 
-    // Choices offered in the app: hidden ones left out, grouped by list
     @Transactional(readOnly = true)
     public Map<String, List<OptionItemDto>> publicOptions() {
         Map<String, List<OptionItemDto>> out = new LinkedHashMap<>();
@@ -54,16 +51,13 @@ public class OptionService {
         return out;
     }
 
-    // Everything for the admin screen, hidden choices included
     @Transactional(readOnly = true)
     public List<OptionItemDto> all() {
         return repo.findAllByOrderByListKeyAscParentAscSortOrderAscIdAsc().stream().map(this::toDto).toList();
     }
 
-    // Lists the admin screen can show
     public List<ListInfo> lists() { return LISTS; }
 
-    // Adds a choice at the end of its list
     @Transactional
     public OptionItemDto create(OptionItemRequest req) {
         ListInfo info = BY_KEY.get(req.listKey);
@@ -74,11 +68,10 @@ public class OptionService {
         String label = req.label.trim();
         String value;
         if (clientType) {
-            // The app only understands the built-in client types, so only a deleted one can be added back
             try { value = Client.ClientType.fromValue(label).getValue(); }
             catch (IllegalArgumentException e) { throw new IllegalArgumentException("Only the built-in client types can be added back"); }
         } else {
-            value = blank(req.value) ? label : req.value.trim();
+            value = isBlank(req.value) ? label : req.value.trim();
         }
         String parent = parentFor(info, req.parent);
 
@@ -93,7 +86,6 @@ public class OptionService {
                 .listKey(info.key()).parent(parent).value(value).label(label).sortOrder(next).build()));
     }
 
-    // Renames a choice and/or hides or shows it. Existing cases keep the text they were saved with.
     @Transactional
     public OptionItemDto update(Long id, OptionItemRequest req) {
         OptionItem item = find(id);
@@ -102,9 +94,8 @@ public class OptionService {
         String label = req.label.trim();
         item.setLabel(label);
 
-        // Lists with a fixed value only change the label; the others keep value and label together unless a value is sent
         if (!info.keyed()) {
-            String value = blank(req.value) ? label : req.value.trim();
+            String value = isBlank(req.value) ? label : req.value.trim();
             if (!value.equals(item.getValue())) rename(item, info, value);
         }
 
@@ -115,7 +106,6 @@ public class OptionService {
         return toDto(repo.save(item));
     }
 
-    // Deletes a choice (and, for a relief, the case types under it). Existing cases keep their saved text.
     @Transactional
     public void delete(Long id) {
         OptionItem item = find(id);
@@ -137,7 +127,6 @@ public class OptionService {
         repo.delete(item);
     }
 
-    // Moves a choice one place up or down within its list
     @Transactional
     public void move(Long id, boolean up) {
         OptionItem item = find(id);
@@ -154,7 +143,6 @@ public class OptionService {
         repo.saveAll(siblings);
     }
 
-    // Moves a choice straight to a place in its list (0 = first) in one step, for drag-and-drop reordering
     @Transactional
     public void moveTo(Long id, int position) {
         OptionItem item = find(id);
@@ -173,12 +161,10 @@ public class OptionService {
         repo.saveAll(siblings);
     }
 
-    // True when the value is a choice of the list that is still offered
     public boolean isOffered(String listKey, String value) {
         return value != null && repo.existsByListKeyAndValueIgnoreCaseAndEnabledTrue(listKey, value.trim());
     }
 
-    // Returns the choice in its saved spelling when it is on the list (hidden ones included), otherwise null
     public String canonical(String listKey, String value) {
         if (value == null || value.isBlank()) return null;
 
@@ -189,7 +175,6 @@ public class OptionService {
                 .findFirst().orElse(null);
     }
 
-    // Changes a choice's saved value; its case types follow when it is a relief
     private void rename(OptionItem item, ListInfo info, String value) {
         if (item.isLocked()) throw new IllegalArgumentException("\"" + item.getValue() + "\" is used by the app and its name cannot be changed");
         if (repo.existsByListKeyAndParentAndValueIgnoreCase(info.key(), item.getParent(), value)
@@ -207,10 +192,9 @@ public class OptionService {
         item.setValue(value);
     }
 
-    // Parent text for a new choice: relief needs a nature, case type needs "nature||relief"
     private String parentFor(ListInfo info, String parent) {
         if (!info.cascade()) return "";
-        if (blank(parent)) throw new IllegalArgumentException("Choose where this belongs");
+        if (isBlank(parent)) throw new IllegalArgumentException("Choose where this belongs");
 
         String p = parent.trim();
         if (info.key().equals("CASE_RELIEF") && !(p.equals("Civil") || p.equals("Criminal"))) {
@@ -228,8 +212,6 @@ public class OptionService {
     private OptionItem find(Long id) {
         return repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Choice not found"));
     }
-
-    private static boolean blank(String s) { return s == null || s.isBlank(); }
 
     private OptionItemDto toDto(OptionItem o) {
         return new OptionItemDto(o.getId(), o.getListKey(), o.getParent(), o.getValue(), o.getLabel(),

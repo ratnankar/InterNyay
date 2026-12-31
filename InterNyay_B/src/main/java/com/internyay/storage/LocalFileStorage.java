@@ -13,8 +13,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.NoSuchElementException;
 
-// Keeps files in a folder on the server's disk. Fine for development and for a single server
-// with a persistent disk. Use S3FileStorage when the server's disk is temporary or there are several servers
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "internyay.storage.type", havingValue = "local", matchIfMissing = true)
@@ -38,7 +36,6 @@ public class LocalFileStorage implements FileStorage {
         Path tmp = null;
         try {
             Files.createDirectories(target.getParent());
-            // Written to a temp file first so a half uploaded file is never visible under the real key
             tmp = Files.createTempFile(target.getParent(), ".upload-", ".tmp");
             Files.copy(data, tmp, StandardCopyOption.REPLACE_EXISTING);
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
@@ -74,7 +71,6 @@ public class LocalFileStorage implements FileStorage {
         }
     }
 
-    // Turns a key into a path and makes sure it stays inside the upload folder
     private Path resolve(String key) {
         if (key == null || key.isBlank()) {
             throw new IllegalArgumentException("Invalid storage key");

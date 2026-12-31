@@ -19,15 +19,12 @@ public final class DistrictCauseListParser {
     private DistrictCauseListParser() {
     }
 
-    // One row of a list as the court published it; cnr is empty when the row carries none
     public record Row(List<String> cells, String cnr) {}
 
-    // One table of a list (e.g. "Misc. cases") with its column headings
     public record Section(String title, List<String> headers, List<Row> rows) {}
 
     private static final Pattern CNR = Pattern.compile("^[A-Z0-9]{16}$");
 
-    // The whole list, table by table. The later pages of a long table come as tables of the same heading and are joined
     public static List<Section> sections(String html) {
         Map<String, Section> out = new LinkedHashMap<>();
         Document document = Jsoup.parse(html == null ? "" : html);
@@ -57,7 +54,6 @@ public final class DistrictCauseListParser {
 
             if (rows.isEmpty()) continue;
 
-            // A later page may come without its caption: it continues the table before it
             String key = title.isEmpty() && previousKey != null ? previousKey : title;
             previousKey = key;
             Section section = out.computeIfAbsent(key, k -> new Section(k, headers, new ArrayList<>()));

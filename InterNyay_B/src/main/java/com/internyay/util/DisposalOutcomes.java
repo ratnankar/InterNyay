@@ -5,14 +5,10 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// eCourts often gives only "Uncontested--DISPOSED" as the Nature of Disposal: the case is over, but not how.
-// The result is then read from the wording of the final order. It only answers on a clear operative statement:
-// an empty answer is better than a wrong one
 public final class DisposalOutcomes {
 
     private DisposalOutcomes() {}
 
-    // Words of a Nature of Disposal that say nothing about the result
     private static final Pattern FILLER = Pattern.compile("\\b(?:un)?contested\\b|\\bdisposed\\b|\\bdisposal\\b|\\botherwise\\b|\\bof\\b|\\boff\\b|\\bcase\\b|[^a-z]");
 
     public static boolean isGeneric(String nature) {
@@ -30,14 +26,12 @@ public final class DisposalOutcomes {
     private static final Pattern ALLOWED = verdict("\\b(?:suit|petition|appeal)\\b[^.]{0,80}?" + VERB + "allowed\\b");
     private static final Pattern DISMISSED = verdict("\\b(?:suit|petition|complaint|appeal)\\b[^.]{0,80}?" + VERB + "dismissed\\b");
 
-    // Text that speaks of somebody else's or an earlier result, or of bonds, not of this decision
     private static final Pattern NOT_THIS = Pattern.compile("co-?accused|vide\\s+(?:order|judge?ment)|\\bbonds?\\b|suret|\\bwhether\\b|\\bif\\b");
 
     private static Pattern verdict(String regex) {
         return Pattern.compile(regex);
     }
 
-    // The result the order states, empty when it states none or states opposite ones (partly convicted, partly acquitted)
     public static Optional<String> fromOrderText(String orderText) {
         if (orderText == null) return Optional.empty();
         String text = orderText.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
@@ -64,14 +58,12 @@ public final class DisposalOutcomes {
         Matcher m = pattern.matcher(text);
         while (m.find()) {
             String around = text.substring(Math.max(0, m.start() - 60), m.end());
-            // only the current sentence
             around = around.substring(around.lastIndexOf(". ") + 1);
             if (!NOT_THIS.matcher(around).find()) return true;
         }
         return false;
     }
 
-    // "Uncontested--DISPOSED" with the result "Acquitted" becomes "Uncontested--Acquitted"
     public static String combine(String generic, String outcome) {
         int dash = generic == null ? -1 : generic.indexOf("--");
         return dash > 0 ? generic.substring(0, dash).trim() + "--" + outcome : outcome;

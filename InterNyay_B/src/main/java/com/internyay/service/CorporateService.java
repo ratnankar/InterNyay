@@ -22,14 +22,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-// Corporate view: a corporate account on a corporate plan creates accounts for its hired advocates and allots cases to them in bulk by
-// uploading its MIS spreadsheets (.xlsx). The hired advocate works in a normal advocate account and sees the allotted cases in their own list
 @Service
 @RequiredArgsConstructor
 public class CorporateService {
 
     private static final long MAX_SHEET_BYTES = 30L * 1024 * 1024;
-    // How many example rows are listed for each kind of problem in the result
     private static final int SAMPLES = 5;
 
     private final UserRepository userRepo;
@@ -40,27 +37,20 @@ public class CorporateService {
     private final PasswordEncoder passwordEncoder;
     private final FileStorage storage;
 
-    // ----- Shapes sent to the screens -----
-
     public record AdvocateRow(Long id, String name, String email, String phone, String barNo, boolean active, long allotted) {}
 
     public record AllotmentRow(Long id, String cnrNo, String ccNo, String courtName, String accused, String nextDate,
                                String caseStatus, Long advocateId, String advocateName, Long sheetId, String sheetName,
                                String batchId, String allottedOn, boolean added) {}
 
-    // Rows that could not be allotted for one reason, with a few examples ("MIS row 12 (CC 4567/2024)")
     public record Skip(String reason, int count, List<String> examples) {}
 
-    // What happened to one uploaded spreadsheet. rows = case rows read; every row ends up in exactly one of the five counts
     public record FileResult(String fileName, List<String> sheets, int rows, int allotted, int moved, int unchanged,
                              int duplicates, int skipped, List<Skip> skips, List<String> movedExamples, String error) {}
 
     public record AllotResult(String batchId, String advocateName, int allotted, int moved, int unchanged, int duplicates,
                               int skipped, int failedFiles, List<FileResult> files) {}
 
-    // ----- Who may do what -----
-
-    // The corporate behind the signed-in account: an advocate account on a plan with the corporate feature, not a hired advocate
     public User requireCorporate(User me) {
         if (me == null || !me.isAdvocate() || me.getCorporate() != null || !planService.hasFeature(me, "corporate")) {
             throw new AccessDeniedException("The corporate view needs a corporate plan");
@@ -68,7 +58,6 @@ public class CorporateService {
         return me;
     }
 
-    // A hired advocate (an account a corporate account created)
     public User requireHired(User me) {
         if (me == null || !me.isAdvocate() || me.getCorporate() == null) {
             throw new AccessDeniedException("This account was not created by a corporate account");
@@ -83,8 +72,6 @@ public class CorporateService {
         }
         return a;
     }
-
-    // ----- Hired advocate accounts -----
 
     @Transactional(readOnly = true)
     public List<AdvocateRow> advocates(User corporate) {
@@ -141,11 +128,6 @@ public class CorporateService {
         userRepo.save(a);
     }
 
-    // ----- Bulk allotment from the MIS spreadsheets -----
-
-    // Reads the case rows of every spreadsheet and allots each CNR number to the advocate. A CNR the corporate account already allotted to
-    // someone else is moved to this advocate; one already with this advocate stays (its MIS details are refreshed). Rows without a
-    // usable CNR are reported, not guessed: the case is added later by its CNR number, so a CC number alone is not enough
     @Transactional
     public AllotResult allot(User corporate, Long advocateId, List<MultipartFile> files, boolean skipClosed) {
         User advocate = ownedAdvocate(corporate, advocateId);
@@ -153,7 +135,6 @@ public class CorporateService {
         if (files == null || files.isEmpty()) throw new IllegalArgumentException("Choose at least one spreadsheet");
 
         String batchId = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-        // One query for everything the corporate account already allotted, so a sheet of 17,000 rows does not mean 17,000 look-ups
         Map<String, CorporateAllotment> existing = new HashMap<>();
         for (CorporateAllotment a : allotRepo.findByCorporateId(corporate.getId())) existing.put(a.getCnrNo(), a);
 
@@ -206,7 +187,6 @@ public class CorporateService {
             throw e;
         }
 
-        // Skipped rows are grouped by reason so a sheet with 2,400 blank CNR cells is one line in the result
         Map<String, int[]> skipCounts = new LinkedHashMap<>();
         Map<String, List<String>> skipExamples = new HashMap<>();
         Set<String> seen = new HashSet<>();
@@ -276,7 +256,6 @@ public class CorporateService {
         return s == null ? null : s.length() <= max ? s : s.substring(0, max);
     }
 
-    // Copies the MIS details onto the allotment; true when something changed
     private static boolean fill(CorporateAllotment a, CorporateSheetReader.Row row) {
         String cc = cut(row.ccNo(), 60), court = cut(row.court(), 120), accused = cut(row.accused(), 255), status = cut(row.status(), 80);
         boolean changed = !Objects.equals(a.getCcNo(), cc) || !Objects.equals(a.getCourtName(), court)
@@ -286,9 +265,6 @@ public class CorporateService {
         return changed;
     }
 
-    // ----- Allotment lists -----
-
-    // The corporate account's allotments, newest first; filtered by advocate and by search text (CNR or CC number, accused, court, advocate, file)
     @Transactional(readOnly = true)
     public List<AllotmentRow> corporateAllotments(User corporate, Long advocateId, String search) {
         List<CorporateAllotment> all = advocateId == null
@@ -306,7 +282,6 @@ public class CorporateService {
         return value != null && value.toLowerCase(Locale.ROOT).contains(q);
     }
 
-    // Cases allotted to a hired advocate
     @Transactional(readOnly = true)
     public List<AllotmentRow> mine(User advocate) {
         return rowsOf(allotRepo.findByAdvocate_IdOrderByIdDesc(advocate.getId()));
@@ -321,7 +296,6 @@ public class CorporateService {
         }
         Map<Long, String> names = new HashMap<>();
         if (!sheetIds.isEmpty()) for (Object[] r : sheetRepo.namesOf(sheetIds)) names.put((Long) r[0], (String) r[1]);
-        // A case counts as added once the advocate has it in their own list (one query for all of them)
         Set<String> addedKeys = new HashSet<>();
         for (Object[] r : caseRepo.cnrNosOfUsers(advocateIds)) addedKeys.add(r[0] + "|" + r[1]);
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd-MM-yyyy");
@@ -336,7 +310,6 @@ public class CorporateService {
         return rows;
     }
 
-    // Moves an allotted case to another hired advocate of the corporate account
     @Transactional
     public void reassign(User corporate, Long allotmentId, Long advocateId) {
         CorporateAllotment a = corporateAllotment(corporate, allotmentId);
@@ -346,7 +319,6 @@ public class CorporateService {
         allotRepo.save(a);
     }
 
-    // Takes an allotment back (a case the advocate already added stays in their list)
     @Transactional
     public void remove(User corporate, Long allotmentId) {
         allotRepo.delete(corporateAllotment(corporate, allotmentId));
@@ -358,9 +330,6 @@ public class CorporateService {
         return a;
     }
 
-    // ----- Spreadsheets -----
-
-    // The bytes of a stored spreadsheet
     public byte[] bytesOf(CorporateSheet sheet) {
         try (java.io.InputStream in = storage.open(sheet.getStorageKey())) {
             return in.readAllBytes();
@@ -369,7 +338,6 @@ public class CorporateService {
         }
     }
 
-    // A stored spreadsheet, only for the corporate account that uploaded it
     @Transactional(readOnly = true)
     public CorporateSheet sheetFor(User corporate, Long sheetId) {
         CorporateSheet sheet = sheetRepo.findById(sheetId).orElseThrow(() -> new NoSuchElementException("Spreadsheet not found"));

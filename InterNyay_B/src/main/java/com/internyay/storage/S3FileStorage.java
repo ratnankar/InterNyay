@@ -22,8 +22,6 @@ import java.io.InputStream;
 import java.net.URI;
 import java.util.NoSuchElementException;
 
-// Keeps files in a private S3 compatible bucket (AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO ...).
-// Files are never public: the backend checks the user and streams the file itself
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "internyay.storage.type", havingValue = "s3")
@@ -48,12 +46,10 @@ public class S3FileStorage implements FileStorage {
                 .region(Region.of(region))
                 .forcePathStyle(pathStyle);
 
-        // Only for non-AWS providers (R2, Spaces, MinIO ...)
         if (endpoint != null && !endpoint.isBlank()) {
             builder.endpointOverride(URI.create(endpoint));
         }
 
-        // Without keys the AWS default chain is used (environment, instance role ...)
         if (accessKey != null && !accessKey.isBlank()) {
             builder.credentialsProvider(StaticCredentialsProvider.create(
                     AwsBasicCredentials.create(accessKey, secretKey)));

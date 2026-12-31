@@ -16,7 +16,8 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 
-// Hearing history of cases
+import static com.internyay.util.Texts.blankToNull;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -33,18 +34,14 @@ public class HearingService {
     private final TransactionTemplate tx;
     private final ManualCaptchaDesk captchaDesk;
 
-    // Hearings in a date range, oldest first. Read inside a transaction because each hearing's case is
-    // loaded lazily and open-in-view is off, so the DTO could not read the case title outside one
     @Transactional(readOnly = true)
     public Page<HearingDto> list(Long userId, Long caseId, LocalDate from, LocalDate to, int page, int size) {
         Pageable p = PageRequest.of(page, size, Sort.by("date").ascending());
-        // Open-ended range instead of null dates, so the query never has to compare against a null date parameter
         LocalDate start = from != null ? from : LocalDate.of(1900, 1, 1);
         LocalDate end   = to   != null ? to   : LocalDate.of(2999, 12, 31);
         return hearingRepo.findByFilters(userId, caseId, start, end, p).map(HearingDto::from);
     }
 
-    // History of one case, newest first (transaction needed for the lazily loaded case, see list above)
     @Transactional(readOnly = true)
     public List<HearingDto> listForCase(Long caseId, Long userId) {
         Case c = ownedCase(caseId, userId);
@@ -52,7 +49,6 @@ public class HearingService {
         List<HearingDto> rows = hearingRepo.findByLegalCase_IdAndUser_IdOrderByDateDesc(caseId, userId)
                 .stream().map(HearingDto::from).toList();
 
-        // Mahila courts and family disputes do not declare orders, the screen then offers no eCourts fetch
         OrdersPolicyService.Verdict orders = ordersPolicy.forCase(c);
         if (!orders.declared()) {
             rows.forEach(r -> {
@@ -64,7 +60,6 @@ public class HearingService {
         return rows;
     }
 
-    // Edit a hearing, a changed date must not be a closed day
     @Transactional
     public HearingDto update(Long id, HearingRequest req, Long userId) {
         Hearing h = findOwned(id, userId);
@@ -85,7 +80,6 @@ public class HearingService {
             h.setDate(req.getDate());
             dateChanged = true;
 
-            // What was learned about orders belonged to the old date (a Refresh learns it again for the new one)
             if (h.getOrderDocId() == null) {
                 h.setEcourtsOrderFile(null);
                 h.setNoOrderOnRecord(null);
@@ -97,14 +91,10 @@ public class HearingService {
         if (req.getOutcome() != null) h.setOutcome(blankToNull(req.getOutcome()));
 
         Hearing saved = hearingRepo.saveAndFlush(h);
-        // A moved date changes the order of the dates, so the order numbers follow it
         if (dateChanged) renumberOrders(saved.getLegalCase().getId(), userId);
         return HearingDto.from(saved);
     }
 
-    // Delete a hearing along with its attached order. When it was the case's next hearing date, or no hearing
-    // dates are left at all, the case's next hearing moves on to the earliest upcoming date still in the history,
-    // or goes blank. The answer carries the case's next hearing so the screen can show it straight away
     @Transactional
     public NextHearingResponse delete(Long id, Long userId) {
         Hearing h = findOwned(id, userId);
@@ -129,7 +119,6 @@ public class HearingService {
                     .orElse(null);
 
             c.setNextHearing(upcoming);
-            // The cause list number and listing date belonged to the old date
             c.setCauseListNo(null);
             c.setListingDate(null);
             caseRepo.save(c);
@@ -138,7 +127,6 @@ public class HearingService {
         return new NextHearingResponse(caseId, c.getNextHearing(), null);
     }
 
-    // Closes the current hearing (notes/outcome become a history entry) and moves the case to the new date
     @Transactional
     public NextHearingResponse moveNextHearing(Long caseId, NextHearingRequest req, Long userId) {
 
@@ -148,13 +136,10 @@ public class HearingService {
             hearingDays.assertAllowed(req.getNextHearing(), userId, caseId);
         }
 
-        // The hearing being closed is the one just heard, unless a closing date is given
         LocalDate closing = req.getClosingDate() != null ? req.getClosingDate() : c.getNextHearing();
 
         HearingDto recorded = null;
 
-        // The hearing date being closed is always stored in the history, even with no outcome or note,
-        // when notes were entered or the case is being moved to a new date
         boolean hasSomethingToRecord =
                 blankToNull(req.getNotes()) != null || blankToNull(req.getOutcome()) != null;
         boolean dateIsMoving =
@@ -168,7 +153,6 @@ public class HearingService {
         }
 
         if (req.getNextHearing() != null && !req.getNextHearing().equals(c.getNextHearing())) {
-            // A new date invalidates the old cause list number and listing date, the hearing keeps the old one
             keepCauseListNo(c, userId);
             c.setCauseListNo(null);
             c.setListingDate(null);
@@ -180,11 +164,6 @@ public class HearingService {
         return new NextHearingResponse(c.getId(), c.getNextHearing(), recorded);
     }
 
-    // The automatic next hearing date update (NextHearingUpdateService): eCourts shows a new date for a case that
-    // still has the hearing date just heard as its next hearing. Does what moveNextHearing does (the heard date goes
-    // into the history, the cause list number of the old date is kept on it, the new date becomes the next hearing),
-    // except that the daily limit and no-hearing days are not checked: the date is the court's and cannot be refused.
-    // Returns false and changes nothing when the case moved on meanwhile (the advocate set a date, closed the case)
     @Transactional
     public boolean applyEcourtsNextHearing(Long caseId, LocalDate heardDate, LocalDate newDate) {
         if (heardDate == null || newDate == null || !newDate.isAfter(heardDate)) return false;
@@ -194,7 +173,7 @@ public class HearingService {
 
         Long userId = c.getUser().getId();
 
-        Hearing heard = upsert(caseId, heardDate, null, null, null, userId);
+        upsert(caseId, heardDate, null, null, null, userId);
         hearingRepo.flush();
         renumberOrders(caseId, userId);
 
@@ -207,9 +186,6 @@ public class HearingService {
         return true;
     }
 
-    // The date a case was moved away from (e.g. from the Edit Case form) is kept in the hearing history,
-    // so changing the next hearing date again and again never loses the earlier dates. Nothing happens when
-    // the date already has an entry
     @Transactional
     public void recordHeard(Case legalCase, LocalDate date, Long userId) {
         if (date == null) return;
@@ -223,8 +199,6 @@ public class HearingService {
         renumberOrders(legalCase.getId(), userId);
     }
 
-    // The cause list number on a case row belongs to the date it was listed for and is cleared when the case moves on.
-    // Call this before clearing it: the number goes to the hearing of that date (created when missing), so it is kept
     @Transactional
     public void keepCauseListNo(Case legalCase, Long userId) {
         Integer no = legalCase.getCauseListNo();
@@ -240,7 +214,6 @@ public class HearingService {
         });
     }
 
-    // A case taken out of Withdrawn loses the Withdrawn mark on its hearing history, the dates stay
     @Transactional
     public void clearWithdrawn(Long caseId, Long userId) {
         for (Hearing h : hearingRepo.findByLegalCase_IdAndUser_IdOrderByDateDesc(caseId, userId)) {
@@ -252,9 +225,6 @@ public class HearingService {
         }
     }
 
-    // A withdrawn case set back to open goes back to the hearing date it was withdrawn on.
-    // The Withdrawn mark is removed from that date's entry and the date is the next hearing again.
-    // Returns the restored date, or null when there is none
     @Transactional
     public LocalDate reopenFromWithdrawn(Long caseId, Long userId) {
         for (Hearing h : hearingRepo.findByLegalCase_IdAndUser_IdOrderByDateDesc(caseId, userId)) {
@@ -269,7 +239,6 @@ public class HearingService {
         return null;
     }
 
-    // When a case is withdrawn, the day's hearing is marked as withdrawn
     @Transactional
     public void recordWithdrawn(Case legalCase, LocalDate date, Long userId) {
         if (date == null) return;
@@ -289,7 +258,6 @@ public class HearingService {
         renumberOrders(legalCase.getId(), userId);
     }
 
-    // Upload the court order for a hearing
     @Transactional
     public HearingDto attachOrder(Long hearingId, MultipartFile file, String name, Long userId)
             throws IOException {
@@ -311,8 +279,6 @@ public class HearingService {
         return saveAndNumber(h, userId);
     }
 
-    // Keeps an order downloaded from eCourts as the order of the hearing. When the hearing already has an
-    // order (another request was faster) nothing is stored again
     @Transactional
     public HearingDto attachFetchedOrder(Long hearingId, byte[] pdf, String fileName, Long userId) {
 
@@ -331,11 +297,6 @@ public class HearingService {
         return saveAndNumber(h, userId);
     }
 
-    // The "Get order" button: downloads the order eCourts lists for the hearing's date and keeps it as the hearing's
-    // order, so it can be opened, replaced and removed like one uploaded by hand. Not transactional on purpose: the
-    // portal download can take a while and must not hold a database connection
-    // Answers with the hearing, or with a ManualCaptchaDesk.Challenge when the CAPTCHA has to be typed (the typed CAPTCHA
-    // finishes this same download)
     public Object fetchOrder(Long hearingId, Long userId) {
         record Target(String cnr, java.time.LocalDate date, boolean declared) {}
 
@@ -379,13 +340,11 @@ public class HearingService {
                 "");
     }
 
-    // One hearing as the frontend sees it
     @Transactional(readOnly = true)
     public HearingDto toDto(Long hearingId, Long userId) {
         return HearingDto.from(findOwned(hearingId, userId));
     }
 
-    // Detach and delete the order
     @Transactional
     public HearingDto removeOrder(Long hearingId, Long userId) {
         Hearing h = findOwned(hearingId, userId);
@@ -393,7 +352,6 @@ public class HearingService {
         return saveAndNumber(h, userId);
     }
 
-    // One hearing per case and date, update it or create it
     private Hearing upsert(Long caseId, LocalDate date, String notes, String outcome,
                            String time, Long userId) {
 
@@ -413,7 +371,6 @@ public class HearingService {
         return hearingRepo.save(h);
     }
 
-    // Delete the stored order file, failures are ignored
     private void detachOrder(Hearing h, Long userId) {
         if (h.getOrderDocId() == null) return;
 
@@ -429,24 +386,17 @@ public class HearingService {
         h.setOrderSeq(null);
     }
 
-    // Saves the hearing, then numbers the orders of its case again
     private HearingDto saveAndNumber(Hearing h, Long userId) {
         Hearing saved = hearingRepo.saveAndFlush(h);
         renumberOrders(saved.getLegalCase().getId(), userId);
         return HearingDto.from(saved);
     }
 
-    // Orders are numbered one after another, oldest hearing date first, counting only the dates that have an order.
-    // A date with no order does not take a number: if the 1st and 3rd dates have orders they are Order 1 and Order 2.
-    // An order added, removed or moved to another date renumbers the ones after it
     @Transactional
     public void renumberOrders(Long caseId, Long userId) {
         int number = 0;
         for (Hearing h : hearingRepo.findWithOrdersInDateOrder(caseId, userId)) {
 
-            // The link points to a document that no longer exists (an order of the older order system, or a file
-            // removed by hand): the link is dropped, so the hearing is free again to get its order from eCourts.
-            // Without this, one such hearing made every later upload / remove / delete on the case fail
             DocumentMeta meta;
             try {
                 meta = documentService.getMeta(h.getOrderDocId());
@@ -461,7 +411,6 @@ public class HearingService {
 
             number++;
 
-            // The order date follows the hearing date, so a moved date updates the order title too
             boolean numberChanged = !java.util.Objects.equals(h.getOrderSeq(), number);
             boolean dateChanged = !h.getDate().equals(meta.getOrderDate());
 
@@ -473,8 +422,6 @@ public class HearingService {
         }
     }
 
-    // The Refresh button: brings in every past hearing date eCourts lists that the case is missing, and the order file
-    // of every date that has one. Existing entries are only completed, notes and attached orders are never touched
     public OldCaseImportService.Result syncEcourtsHistory(Long caseId, EcourtsCaseService.Snapshot snap, Long userId) {
         if (snap == null || snap.hearings().isEmpty()) return new OldCaseImportService.Result(0);
         OldCaseImportService.Result r = tx.execute(status -> {
@@ -488,22 +435,15 @@ public class HearingService {
         return r == null ? new OldCaseImportService.Result(0) : r;
     }
 
-    // Case must belong to the user
     private Case ownedCase(Long caseId, Long userId) {
         Case c = caseRepo.findById(caseId).orElseThrow(() -> new RuntimeException("Case not found"));
         if (!c.getUser().getId().equals(userId)) throw new RuntimeException("Forbidden");
         return c;
     }
 
-    // Hearing must belong to the user
     private Hearing findOwned(Long id, Long userId) {
         Hearing h = hearingRepo.findById(id).orElseThrow(() -> new RuntimeException("Hearing not found"));
         if (!h.getUser().getId().equals(userId)) throw new RuntimeException("Forbidden");
         return h;
-    }
-
-    // Empty becomes null
-    private static String blankToNull(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
     }
 }

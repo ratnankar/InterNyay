@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// Admin reply as sent to the frontend
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class ContactReplyDto {
 
@@ -19,7 +18,6 @@ public class ContactReplyDto {
 
     public LocalDateTime createdAt;
 
-    // Builds the DTO from the entity
     public static ContactReplyDto from(ContactReply r) {
         return ContactReplyDto.builder()
                 .id(r.getId())

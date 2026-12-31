@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
-// Debts Recovery Tribunals and the police stations each one covers, edited by admin
 @Service
 @RequiredArgsConstructor
 public class DrtJurisdictionService {
@@ -27,7 +26,6 @@ public class DrtJurisdictionService {
     private final DrtStationRepository stations;
     private final PoliceStationRepository policeStations;
 
-    // All tribunals with their linked police stations
     @Transactional(readOnly = true)
     public JurisdictionDto.Drt directory() {
 
@@ -56,7 +54,6 @@ public class DrtJurisdictionService {
         return JurisdictionDto.Drt.builder().tribunals(out).build();
     }
 
-    // Add a tribunal, high value and appellate kinds can exist only once
     @Transactional
     public JurisdictionDto.Drt create(JurisdictionRequests.TribunalRequest req) {
 
@@ -73,7 +70,6 @@ public class DrtJurisdictionService {
         return directory();
     }
 
-    // Edit a tribunal and replace its station list
     @Transactional
     public JurisdictionDto.Drt update(Long id, JurisdictionRequests.TribunalRequest req) {
 
@@ -91,7 +87,6 @@ public class DrtJurisdictionService {
         return directory();
     }
 
-    // Remove a tribunal and its station links
     @Transactional
     public JurisdictionDto.Drt delete(Long id) {
 
@@ -104,7 +99,6 @@ public class DrtJurisdictionService {
         return directory();
     }
 
-    // BENCH is the default, otherwise BENCH, HIGH_VALUE or APPELLATE
     private String resolveKind(String raw) {
         String kind = raw == null || raw.isBlank() ? DrtTribunal.BENCH : raw.trim().toUpperCase();
         if (!KINDS.contains(kind)) {
@@ -113,7 +107,6 @@ public class DrtJurisdictionService {
         return kind;
     }
 
-    // High value and appellate tribunals are unique, benches are not
     private void assertSingleton(String kind, Long selfId) {
         if (DrtTribunal.BENCH.equals(kind)) return;
         boolean taken = selfId == null ? tribunals.existsByKind(kind) : tribunals.existsByKindAndIdNot(kind, selfId);
@@ -122,7 +115,6 @@ public class DrtJurisdictionService {
         }
     }
 
-    // Copy the request fields onto the tribunal
     private void apply(DrtTribunal t, JurisdictionRequests.TribunalRequest req) {
         t.setName(req.getName().trim());
         t.setLocation(clean(req.getLocation()));
@@ -133,7 +125,6 @@ public class DrtJurisdictionService {
         t.setNote(clean(req.getNote()));
     }
 
-    // Replace the linked stations with the given ids
     private void replaceStations(DrtTribunal t, List<Long> ids) {
 
         if (ids == null) return;
@@ -167,19 +158,16 @@ public class DrtJurisdictionService {
         }
     }
 
-    // Trim, empty becomes null
     private static String clean(String s) {
         if (s == null) return null;
         String t = s.trim();
         return t.isEmpty() ? null : t;
     }
 
-    // Drop nulls and duplicates
     private static List<Long> distinctIds(List<Long> raw) {
         return raw.stream().filter(Objects::nonNull).distinct().toList();
     }
 
-    // Next free sort position
     private static int nextOrder(java.util.stream.Stream<Integer> orders) {
         return orders.max(Integer::compare).orElse(-1) + 1;
     }

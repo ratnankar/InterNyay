@@ -8,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 
-// Stores the yearly court calendar PDF: details in MySQL, the file in file storage
 @Service
 @RequiredArgsConstructor
 public class CourtCalendarService {
@@ -43,17 +42,14 @@ public class CourtCalendarService {
         try {
             saved = repository.save(calendar);
         } catch (RuntimeException e) {
-            // The row was not saved, so the new file would be left behind
             files.delete(newKey);
             throw e;
         }
 
-        // The old PDF is removed only after the new one is saved
         files.delete(oldKey);
         return saved;
     }
 
-    // Calendar for a year or an error if none was uploaded
     public CourtCalendar getCalendar(Integer year) {
 
         return repository.findByYear(year)
@@ -64,17 +60,14 @@ public class CourtCalendarService {
                 );
     }
 
-    // The PDF of a calendar as a stream
     public java.io.InputStream openPdf(CourtCalendar calendar) {
         return files.open(calendar.getStorageKey());
     }
 
-    // All years, newest first
     public java.util.List<CourtCalendar> listAll() {
         return repository.findAllByOrderByYearDesc();
     }
 
-    // Remove a year's calendar and its file
     public void deleteCalendar(Integer year) {
         CourtCalendar calendar = getCalendar(year);
         repository.delete(calendar);

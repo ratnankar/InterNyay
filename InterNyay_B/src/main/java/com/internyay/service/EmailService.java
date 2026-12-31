@@ -8,7 +8,6 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-// Sends all outgoing mail through Gmail SMTP
 @Service
 @Slf4j
 public class EmailService {
@@ -30,17 +29,14 @@ public class EmailService {
         this.dryRun = dryRun;
     }
 
-    // True when a sender address is set
     public boolean isConfigured() {
         return !fromAddress.isEmpty();
     }
 
-    // In dry run mode mails are only logged, not sent
     public boolean isDryRun() {
         return dryRun;
     }
 
-    // Registration verification code
     public void sendOtp(String toEmail, String recipientName, String code, int expiryMinutes) {
 
         if (dryRun) {
@@ -70,7 +66,6 @@ public class EmailService {
             helper.setSubject("Your InterNyay verification code is " + code);
             helper.setText(body, false);
             mailSender.send(message);
-
         } catch (MailException ex) {
             log.warn("OTP email to {} failed: {}", toEmail, ex.getMessage());
             throw new IllegalStateException("Could not send the verification email (" + ex.getMessage() + ")");
@@ -80,7 +75,6 @@ public class EmailService {
         }
     }
 
-    // Forgot password code
     public void sendPasswordResetOtp(String toEmail, String recipientName, String code, int expiryMinutes) {
 
         if (dryRun) {
@@ -110,7 +104,6 @@ public class EmailService {
             helper.setSubject("Your InterNyay password reset code is " + code);
             helper.setText(body, false);
             mailSender.send(message);
-
         } catch (MailException ex) {
             log.warn("Password reset email to {} failed: {}", toEmail, ex.getMessage());
             throw new IllegalStateException("Could not send the password reset email (" + ex.getMessage() + ")");
@@ -120,7 +113,6 @@ public class EmailService {
         }
     }
 
-    // Temporary password after an admin reset
     public void sendTemporaryPassword(String toEmail, String recipientName, String tempPassword) {
 
         if (dryRun) {
@@ -151,7 +143,6 @@ public class EmailService {
             helper.setSubject("Your InterNyay temporary password");
             helper.setText(body, false);
             mailSender.send(message);
-
         } catch (MailException ex) {
             log.warn("Temporary password email to {} failed: {}", toEmail, ex.getMessage());
             throw new IllegalStateException("Could not send the temporary password email (" + ex.getMessage() + ")");
@@ -161,7 +152,6 @@ public class EmailService {
         }
     }
 
-    // Code for confirming a new email address
     public void sendEmailChangeOtp(String toEmail, String recipientName, String code, int expiryMinutes) {
 
         if (dryRun) {
@@ -192,7 +182,6 @@ public class EmailService {
             helper.setSubject("Your InterNyay email change code is " + code);
             helper.setText(body, false);
             mailSender.send(message);
-
         } catch (MailException ex) {
             log.warn("Email change email to {} failed: {}", toEmail, ex.getMessage());
             throw new IllegalStateException("Could not send the verification email (" + ex.getMessage() + ")");
@@ -202,7 +191,6 @@ public class EmailService {
         }
     }
 
-    // Tells the sender that admin replied to their message
     public void sendContactReplyNotification(String toEmail, String recipientName, String subject,
                                              String reply, boolean alsoInAccount, boolean visitor) {
 
@@ -237,7 +225,6 @@ public class EmailService {
             helper.setSubject("Re: " + subject);
             helper.setText(body, false);
             mailSender.send(mime);
-
         } catch (MailException ex) {
             log.warn("Contact reply email to {} failed: {}", toEmail, ex.getMessage());
             throw new IllegalStateException("Could not send the reply notification (" + ex.getMessage() + ")");

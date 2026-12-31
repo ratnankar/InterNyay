@@ -9,7 +9,6 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Rate limit for the public landing page contact form
 @Service
 public class LeadService {
 
@@ -20,7 +19,6 @@ public class LeadService {
 
     private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
 
-    // Sliding window per IP address
     public void checkRate(String ip) {
         long now = Instant.now().toEpochMilli();
         Deque<Long> q = hits.computeIfAbsent(ip == null ? "unknown" : ip, k -> new ArrayDeque<>());

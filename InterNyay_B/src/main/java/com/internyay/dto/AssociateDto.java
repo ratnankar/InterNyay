@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// Associate of an advocate as shown in the team list
 @Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class AssociateDto {
 
@@ -16,10 +15,8 @@ public class AssociateDto {
     public Boolean active;
     public LocalDateTime createdAt;
     public String upiId;
-    // Payment QR code image of the associate
     public String qrImage;
 
-    // Builds the DTO from the user, the QR image is fetched separately
     public static AssociateDto from(User u, String qrImage) {
         return AssociateDto.builder()
                 .id(u.getId())

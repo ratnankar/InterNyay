@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-// Admin edits the dropdown choices of the app
 @RestController
 @RequestMapping("/api/admin/options")
 @RequiredArgsConstructor
@@ -20,7 +19,6 @@ public class AdminOptionController {
 
     private final OptionService options;
 
-    // Every choice, hidden ones included, and the lists they belong to
     @GetMapping
     public ResponseEntity<Map<String, Object>> list() {
         return ResponseEntity.ok(Map.of("lists", options.lists(), "items", options.all()));
@@ -42,14 +40,12 @@ public class AdminOptionController {
         return ResponseEntity.noContent().build();
     }
 
-    // Move a choice up or down
     @PostMapping("/{id}/move")
     public ResponseEntity<Void> move(@PathVariable Long id, @RequestParam String dir) {
         options.move(id, "up".equalsIgnoreCase(dir));
         return ResponseEntity.noContent().build();
     }
 
-    // Move a choice straight to a place in its list (0 = first)
     @PostMapping("/{id}/move-to")
     public ResponseEntity<Void> moveTo(@PathVariable Long id, @RequestParam int position) {
         options.moveTo(id, position);

@@ -16,7 +16,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-// Scrapes the district court websites for judges on leave
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -24,7 +23,6 @@ public class JudgeLeaveScraperService {
 
     private final JudgeOnLeaveRepository repository;
 
-    // Outcome for one district: how many entries were found or the error
     public record ScrapeResult(
             String court,
             String district,
@@ -34,7 +32,6 @@ public class JudgeLeaveScraperService {
             String firstSkipped,
             String error
     ) {
-        // Result for a district that could not be scraped, with the error and zero counts
         public static ScrapeResult failed(String court, String district, String error) {
             return new ScrapeResult(court, district, 0, 0, 0, null, error);
         }
@@ -159,7 +156,6 @@ public class JudgeLeaveScraperService {
         return new ScrapeResult(court, district, rows.size(), saved, skipped, firstSkipped, null);
     }
 
-    // Court pages use different date formats, each one is tried
     private LocalDate parseDate(String value) {
 
         List<DateTimeFormatter> formats = List.of(
@@ -177,9 +173,7 @@ public class JudgeLeaveScraperService {
 
             try {
                 return LocalDate.parse(value, formatter);
-
             } catch (Exception ignored) {
-                // not this date format: try the next one
             }
         }
 

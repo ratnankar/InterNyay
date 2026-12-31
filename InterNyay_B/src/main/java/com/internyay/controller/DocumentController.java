@@ -23,7 +23,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-// Document list, download and delete across cases, clients and advocate files
 @RestController
 @RequestMapping("/api/documents")
 @RequiredArgsConstructor
@@ -34,7 +33,6 @@ public class DocumentController {
     private final HearingRepository hearingRepo;
     private final AuthHelper auth;
 
-    // Case and client documents, filterable
     @GetMapping
     public ResponseEntity<List<DocumentDto>> list(
             @RequestParam(required = false) Long caseId,
@@ -46,13 +44,11 @@ public class DocumentController {
         return ResponseEntity.ok(documentService.listForUser(auth.currentUserId()));
     }
 
-    // Documents that belong to the advocate rather than a case or client
     @GetMapping("/advocate")
     public ResponseEntity<List<DocumentDto>> listAdvocateDocs() {
         return ResponseEntity.ok(documentService.listForAdvocate(auth.currentUserId()));
     }
 
-    // Upload an advocate level document
     @PostMapping(value = "/advocate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<DocumentDto> uploadAdvocateDoc(
             @RequestParam("file") MultipartFile file,
@@ -104,28 +100,23 @@ public class DocumentController {
         return ResponseEntity.ok(documentService.updateText(id, body.text(), auth.currentUserId()));
     }
 
-    // Download as an attachment
     @GetMapping("/{id}/download")
     public ResponseEntity<InputStreamResource> download(@PathVariable String id) throws IOException {
         return stream(id, "attachment");
     }
 
-    // Same file served inline for the preview window
     @GetMapping("/{id}/preview")
     public ResponseEntity<InputStreamResource> preview(@PathVariable String id) throws IOException {
         return stream(id, "inline");
     }
 
-    // Body of a rename request
     public record RenameRequest(String name) {}
 
-    // Change the name shown for a document (case, client, advocate or evidence file)
     @PutMapping("/{id}/name")
     public ResponseEntity<DocumentDto> rename(@PathVariable String id, @RequestBody RenameRequest req) {
         return ResponseEntity.ok(documentService.rename(id, req.name(), auth.currentUserId()));
     }
 
-    // Delete the document and its stored file
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable String id) {
         documentService.delete(id, auth.currentUserId());
@@ -133,8 +124,6 @@ public class DocumentController {
         return ResponseEntity.noContent().build();
     }
 
-    // File name offered on download: the name the document now has, with the extension of the uploaded file added when
-    // the name has none, so a renamed file still opens in the right program
     private static String downloadName(DocumentMeta meta) {
         String original = meta.getFileName();
         String name = meta.getName() == null ? "" : meta.getName().trim().replaceAll("[\\\\/:*?\"<>|]", "_");
@@ -145,7 +134,6 @@ public class DocumentController {
         return !ext.isEmpty() && !name.toLowerCase().endsWith(ext.toLowerCase()) ? name + ext : name;
     }
 
-    // Shared by download and preview, only the Content-Disposition differs
     private ResponseEntity<InputStreamResource> stream(String id, String disposition) throws IOException {
 
         DocumentMeta meta = documentService.getMeta(id);

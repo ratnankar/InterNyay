@@ -3,15 +3,12 @@ package com.internyay.util;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// An advocate can have several specializations, stored in one text field separated by ';'.
-// This tidies the value (trims, drops blanks and duplicates) and enforces the length limit.
 public final class Specializations {
 
     public static final int MAX_LENGTH = 1000;
 
     private Specializations() {}
 
-    // Returns null for null input so "field not sent" stays distinguishable from "cleared" (empty string)
     public static String clean(String raw) {
         if (raw == null) return null;
         Map<String, String> unique = new LinkedHashMap<>();

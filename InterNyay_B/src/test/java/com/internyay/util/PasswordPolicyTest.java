@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// The same cases as passwordPolicy.test.js in the website, so both sides keep giving the same answer
 class PasswordPolicyTest {
 
     @Test

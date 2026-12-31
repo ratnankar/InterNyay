@@ -7,7 +7,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Automatic WhatsApp reminders need a client number, and start by themselves once one is added
 class CaseReminderTest {
 
     private static Client client(String phone) {
