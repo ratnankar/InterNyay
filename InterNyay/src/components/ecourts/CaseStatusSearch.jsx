@@ -11,7 +11,8 @@ import CaptchaBox from './CaptchaBox'
 import CaseResults from './CaseResults'
 import { isFresh, restartIfExpired } from './freshness'
 import { useApp } from '../../context/AppContext'
-import { savedResult, saveResult, dropResult } from '../../utils/ecourtSaved'
+import { savedResult, saveResult, dropResult, recentSaved } from '../../utils/ecourtSaved'
+import { Picks, SearchGuide } from './Shortcuts'
 import { Fetching, FieldLabel, SavedNote } from './Fetching'
 
 const EMPTY_FIELDS = {
@@ -49,6 +50,7 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
   const latest = useRef(0)
   const restart = useRef(null)
   const savedAs = useRef('')
+  const asked = useRef(null)
   const { currentUser } = useApp()
 
   const { state, district, complex, establishment } = place
@@ -115,7 +117,7 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
         setCaptcha(null)
         if (answer.status === 'DONE') {
           setResult({ ...answer, mode, at: Date.now() })
-          if (answer.sections.length > 0) saveResult(currentUser?.id, savedAs.current, { sections: answer.sections })
+          if (answer.sections.length > 0) saveResult(currentUser?.id, savedAs.current, { sections: answer.sections, ...asked.current })
           else dropResult(currentUser?.id, savedAs.current)
         }
         else setProblem(answer.message || 'This session expired, search again')
@@ -138,14 +140,48 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
       return
     }
     reset()
-    const query = { type: mode, ...location, fields }
+    const named = (list, value) => list.rows.find(o => o.value === value)?.text || ''
+    start({ type: mode, ...location, fields }, [named(complexes, complex), named(districts, district)].filter(Boolean))
+  }
+
+  function start(query, labels) {
+    asked.current = { query, labels }
     restart.current = () => api.caseSearch.search(query)
-    const dated = mode === 'advocate' && fields.mode === '3'
-    savedAs.current = `case.${JSON.stringify({ ...query, fields: { ...fields, date: dated ? fields.date : '' } })}`
+    const dated = query.type === 'advocate' && query.fields.mode === '3'
+    savedAs.current = `case.${JSON.stringify({ ...query, fields: { ...query.fields, date: dated ? query.fields.date : '' } })}`
     const before = savedResult(currentUser?.id, savedAs.current)
-    if (before) setResult({ ...before, mode, stale: true, at: Date.now() })
+    if (before) setResult({ ...before, mode: query.type, stale: true, at: Date.now() })
     run(restart.current)
   }
+
+  function again({ query, labels }) {
+    const { type, fields: values, ...where } = query
+    reset()
+    setPlace(where)
+    setFields(values)
+    start(query, labels)
+  }
+
+  const searched = ({ type, fields: f }) => {
+    const parts = {
+      party: [f.name, f.year],
+      caseNumber: [`Case ${f.number}`, f.year],
+      filingNumber: [`Filing ${f.number}`, f.year],
+      advocate: [f.mode === '1' ? f.name : `${f.barState}/${f.barCode}/${f.barYear}`, f.mode === '3' ? f.date : ''],
+      fir: [f.number ? `FIR ${f.number}` : 'FIR search', f.year],
+      act: [f.section ? `Section ${f.section}` : 'Act search'],
+      caseType: ['Case type search', f.year],
+    }[type] || []
+    return parts.filter(Boolean).join(' • ')
+  }
+
+  const idle = !captcha && !busy && !(result && result.mode === mode)
+  const recent = idle && active
+    ? recentSaved(currentUser?.id, 'case.', 40).filter(item => item.query.type === mode).slice(0, 5).map(item => ({
+        key: JSON.stringify(item.query), icon: 'search', title: searched(item.query),
+        note: (item.labels || []).join(' • '), onPick: () => { again(item); window.scrollTo?.({ top: 0 }) },
+      }))
+    : []
 
   const input = (name, label, props = {}) => (
     <Field label={label}>
@@ -282,6 +318,13 @@ export default function CaseStatusSearch({ mode, onViewCase }) {
       {result && result.mode === mode && (result.sections.length > 0
         ? <CaseResults sections={result.sections} onViewCase={onViewCase} />
         : <div className="card ecs-card"><p className="ecs-empty">{result.message || 'No case matches this search'}</p></div>)}
+
+      {idle && active && (
+        <>
+          <Picks title="Recent searches" items={recent} />
+          <SearchGuide mode={mode} />
+        </>
+      )}
     </>
   )
 }

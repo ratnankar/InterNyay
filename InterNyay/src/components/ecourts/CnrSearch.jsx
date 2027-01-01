@@ -8,13 +8,15 @@ import usePdfViewer from '../../hooks/usePdfViewer'
 import Icon from '../common/Icon'
 import CopyButton from '../common/CopyButton'
 import PdfViewerModal from '../common/PdfViewerModal'
-import Chevron from '../common/Chevron'
 import CaptchaBox from './CaptchaBox'
 import { isFresh, restartIfExpired } from './freshness'
 import { recentCases, savedResult, saveResult } from '../../utils/ecourtSaved'
 import { Fetching, SavedNote } from './Fetching'
 import { cleanCnr } from '../../utils/text'
 import { isMiscCaseNo } from '../misc/miscUtils'
+import { Picks, SearchGuide } from './Shortcuts'
+import { isClosedCase } from '../../constants/data'
+import { formatDate } from '../../utils/dateUtils'
 import AddMiscApplicationModal from '../modals/AddMiscApplicationModal'
 
 const LOOKUP_LIFE_MS = 25 * 60 * 1000
@@ -109,6 +111,21 @@ export default function CnrSearch({ picked, onBack }) {
 
   const misc = isMiscCaseNo(detail?.caseNo)
   const recent = useMemo(() => (detail ? [] : recentCases(currentUser?.id)), [detail, currentUser?.id])
+
+  const pick = value => { setOrigin(null); setCnr(value); search(value); window.scrollTo?.({ top: 0 }) }
+
+  const today = formatDate(new Date())
+  const upcoming = c => (c.nextHearing && c.nextHearing >= today ? c.nextHearing : '9999')
+  const searched = new Set(recent.map(item => cleanCnr(item.cnr)))
+  const yourCases = (cases || [])
+    .filter(c => c.cnrNo && !isClosedCase(c) && !searched.has(cleanCnr(c.cnrNo)))
+    .sort((a, b) => upcoming(a).localeCompare(upcoming(b)))
+    .slice(0, 8)
+    .map(c => ({
+      key: c.id, icon: 'folder', title: c.title || c.caseNo || c.cnrNo,
+      note: `${c.cnrNo}${c.nextHearing ? ` • ${c.nextHearing >= today ? 'Next hearing' : 'Last date'} ${day(c.nextHearing)}` : ''}`,
+      onPick: () => pick(c.cnrNo),
+    }))
 
   function add(asApplication) {
     if (Date.now() - result.at > LOOKUP_LIFE_MS) {
@@ -214,21 +231,16 @@ export default function CnrSearch({ picked, onBack }) {
         )}
       </div>
 
-      {recent.length > 0 && !busy && !captcha && (
-        <section className="ecs-recent">
-          <h2 className="ecs-recent__title">Recent searches</h2>
-          <ul className="ecs-recent__list">
-            {recent.map(item => (
-              <li key={item.cnr}>
-                <button type="button" className="ecs-recent__item" onClick={() => { setOrigin(null); setCnr(item.cnr); search(item.cnr) }}>
-                  <Icon name="folder" />
-                  <span className="ecs-recent__text"><strong>{caseName(item)}</strong><span>{item.cnr}{item.nextHearing ? ` • Next hearing ${day(item.nextHearing)}` : ''}</span></span>
-                  <Chevron dir="right" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {!detail && !busy && !captcha && (
+        <>
+          <Picks title="Your cases" items={yourCases} />
+          <Picks title="Recent searches" items={recent.map(item => ({
+            key: item.cnr, icon: 'folder', title: caseName(item),
+            note: `${item.cnr}${item.nextHearing ? ` • Next hearing ${day(item.nextHearing)}` : ''}`,
+            onPick: () => pick(item.cnr),
+          }))} />
+          <SearchGuide mode="cnr" />
+        </>
       )}
 
       {detail && (

@@ -51,6 +51,19 @@ export function recentCases(user, limit = 6) {
   } catch { return [] }
 }
 
+export function recentSaved(user, prefix, limit = 5) {
+  try {
+    const start = resultKey(user, prefix)
+    return resultKeys()
+      .filter(k => k.startsWith(start))
+      .map(k => read(k, RESULT_LIFE))
+      .filter(hit => hit?.data?.query)
+      .sort((a, b) => b.at - a.at)
+      .slice(0, limit)
+      .map(hit => hit.data)
+  } catch { return [] }
+}
+
 export function dropResult(user, name) {
   try { localStorage.removeItem(resultKey(user, name)) } catch {}
 }
