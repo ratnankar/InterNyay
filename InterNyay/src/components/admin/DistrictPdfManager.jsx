@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
-import { useCourts, isOwnDistrict } from '../../constants/courts'
+import { useCourts, isOwnDistrict, stateOf } from '../../constants/courts'
 import { PDF_SECTIONS } from '../../constants/pdfSections'
 import usePdfViewer from '../../hooks/usePdfViewer'
 import PdfViewerModal from '../common/PdfViewerModal'
@@ -76,6 +76,15 @@ export default function DistrictPdfManager({ section }) {
   }
 
   const uploaded = Object.keys(pdfs).length
+  const groups = new Map()
+  courtNames.forEach(court => {
+    const state = stateOf(court)
+    if (!groups.has(state)) groups.set(state, new Map())
+    hierarchy[court].forEach(district => {
+      if (!groups.get(state).has(district)) groups.get(state).set(district, [])
+      groups.get(state).get(district).push(court)
+    })
+  })
 
   return (
     <details className="district-pdfs">
@@ -89,17 +98,17 @@ export default function DistrictPdfManager({ section }) {
       </p>
 
       <div className="district-pdfs__rows">
-        {courtNames.map(court => (
-          <div key={court}>
-            <div className="district-pdfs__court">{court}</div>
+        {[...groups].map(([state, districts]) => (
+          <div key={state || 'districts'}>
+            <div className="district-pdfs__court">{state || 'Districts'}</div>
 
-            {hierarchy[court].map(district => {
+            {[...districts].map(([district, courts]) => {
               const p = pdfs[district]
               const disabled = busy === district
               return (
                 <div className="district-pdfs__row" key={district}>
                   <span className="district-pdfs__name">
-                    {isOwnDistrict(court, district) ? 'No district' : district}
+                    {courts.length === 1 && !isOwnDistrict(courts[0], district) ? `${district} (${courts[0]})` : district}
                   </span>
                   <span className="district-pdfs__file">
                     {p

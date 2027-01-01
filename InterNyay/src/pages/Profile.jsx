@@ -7,6 +7,7 @@ import CopyButton from '../components/common/CopyButton'
 import PasswordInput from '../components/common/PasswordInput'
 import AccountActionModal from '../components/modals/AccountActionModal'
 import TransactionPinCard from '../components/common/TransactionPinCard'
+import MobileAppsCard from '../components/common/MobileAppsCard'
 import CourtPreferenceCard from '../components/common/CourtPreferenceCard'
 import { formatDisplayDate } from '../utils/dateUtils'
 
@@ -20,6 +21,7 @@ import { enterKey } from '../utils/enterKey'
 import { confirmDialog } from '../utils/confirmDialog'
 import { PASSWORD_HINT } from '../utils/passwordPolicy'
 import UserLoginLogsModal from '../components/admin/UserLoginLogsModal'
+import { AssociateRows, Loading } from '../components/common/Skeletons'
 const PROFILE_FIELDS = [
   ['Full Name *',       'name',           'text',  'Advocate Full Name'],
   ['Bar Council No.',   'barNo',          'text',  'D/XXXX/2024'],
@@ -85,7 +87,7 @@ function AssociatesCard() {
     <div className="card profile-card">
       <h3 className="section-title">Your Associates</h3>
 
-      {list === null && <p className="profile-note">Loading…</p>}
+      {list === null && <Loading label="Loading associates"><AssociateRows /></Loading>}
 
       {list !== null && list.length === 0 && (
         <p className="profile-note">
@@ -575,6 +577,8 @@ export default function Profile() {
       </div>
 
       {!isAdmin && !isAssociate && <TransactionPinCard />}
+
+      {!isAdmin && !currentUser?.corporateAccount && <MobileAppsCard />}
 
       {!isAdmin && <AccountCard isAssociate={isAssociate} onAction={setAccountAction} />}
 

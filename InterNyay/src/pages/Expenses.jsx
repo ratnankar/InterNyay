@@ -18,6 +18,7 @@ import ModalPortal from '../components/common/ModalPortal'
 import ClearableDateInput from '../components/common/ClearableDateInput'
 import Linkify from '../components/common/Linkify'
 import Chevron from '../components/common/Chevron'
+import { Loading, TableRows } from '../components/common/Skeletons'
 const STATUS_FILTERS = ['All', 'Paid', 'Due']
 const EMPTY_FORM = { description: '', amount: '' }
 
@@ -565,7 +566,7 @@ export default function Expenses({ embedded = false }) {
 
       <div className="card txn-table-wrap">
         {loading ? (
-          <p className="profile-note">Loading…</p>
+          <Loading label="Loading expenses"><TableRows /></Loading>
         ) : error ? (
           <p className="account-modal__error">{error}</p>
         ) : filtered.length === 0 ? (

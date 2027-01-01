@@ -1,20 +1,29 @@
-import { useCourts, getDistricts, hasNamedDistricts } from '../../constants/courts'
+import { useCourts, getDistricts, hasNamedDistricts, stateOf, courtsInState, firstCourtIn } from '../../constants/courts'
 import Dropdown from '../common/Dropdown'
+import StateSelect from '../common/StateSelect'
 
 export const firstDistrict = court => getDistricts(court)[0] || ''
 
 export default function CourtFields({ court, district, onChange, allowNoDistrict = false }) {
-  const { courtNames } = useCourts()
+  const { courtNames, states } = useCourts()
+  const state = stateOf(court)
+  const pickCourt = next => onChange({ court: next, district: firstDistrict(next) })
   return (
     <>
+      {states.length > 1 && (
+        <div className="form-group">
+          <label className="form-label">State</label>
+          <StateSelect value={state} states={states} onChange={s => pickCourt(firstCourtIn(s))} />
+        </div>
+      )}
       <div className="form-group">
         <label className="form-label">Court</label>
         <Dropdown aria-label="Court"
           className="form-input"
           value={court}
-          onChange={e => onChange({ court: e.target.value, district: firstDistrict(e.target.value) })}
+          onChange={e => pickCourt(e.target.value)}
         >
-          {courtNames.map(c => <option key={c} value={c}>{c}</option>)}
+          {courtsInState(courtNames, state).map(c => <option key={c} value={c}>{c}</option>)}
         </Dropdown>
       </div>
 

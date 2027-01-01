@@ -45,6 +45,8 @@ import ClearableDateInput from '../components/common/ClearableDateInput'
 import SearchInput from '../components/common/SearchInput'
 import Chevron from '../components/common/Chevron'
 import { pad2 } from '../utils/text'
+import { CaseCards } from '../components/common/Skeletons'
+import renderCourtOptions from '../components/common/courtOptions'
 const STATUSES = ['All', 'Pending', 'On Hold', 'Decided', 'Withdrawn']
 
 const statusKeyFor = userId => `internyay_case_status_${userId}`
@@ -186,6 +188,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
     caseWindowRequest,
     setCaseWindowRequest,
     setCases,
+    dataLoaded,
   } = useApp()
   const [scannerOpen, setScannerOpen] = useState(false)
   const [noFileOpen, setNoFileOpen] = useState(false)
@@ -1314,9 +1317,7 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
                               }}
                             >
                               <option value="All">All Courts</option>
-                              {courtOptions.map(n => (
-                                <option key={n} value={n}>{n}</option>
-                              ))}
+                              {renderCourtOptions(courtOptions)}
                             </Dropdown>
                           )}
 
@@ -1567,7 +1568,9 @@ export default function Cases({ windowOnly = false, onWindowClose }) {
 
         <SeeMore remaining={casesRemaining} onClick={showMoreCases} />
 
-        {searchedCases.length === 0 && (
+        {!dataLoaded && cases.length === 0 && <CaseCards view={view} />}
+
+        {searchedCases.length === 0 && (dataLoaded || cases.length > 0) && (
           <div className="empty-state">
             <div className="empty-state__icon">
               <Icon name="folder" duotone />

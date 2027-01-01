@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useCourts } from '../../constants/courts'
+import { useCourts, groupCourtsByState } from '../../constants/courts'
 
 export default function CourtPreferencePicker({ value = [], onChange, disabled = false }) {
   const { rows, loaded } = useCourts()
@@ -43,12 +43,14 @@ export default function CourtPreferencePicker({ value = [], onChange, disabled =
 
   return (
     <div className="court-pref">
-      {courts.length > 0 && (
-        <div className="court-pref__group">
-          <p className="court-pref__court">District Courts</p>
-          <div className="court-pref__chips">{courts.map(c => chip(c, c[0]))}</div>
+      {groupCourtsByState(courts.map(c => c[0])).map(([state, names]) => (
+        <div key={state || 'district'} className="court-pref__group">
+          <p className="court-pref__court">{state ? `${state} District Courts` : 'District Courts'}</p>
+          <div className="court-pref__chips">
+            {names.map(name => chip(courts.find(c => c[0] === name), name))}
+          </div>
         </div>
-      )}
+      ))}
       {highCourts.length > 0 && (
         <div className="court-pref__group">
           <p className="court-pref__court">High Courts</p>

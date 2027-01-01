@@ -14,6 +14,7 @@ import useSessionState from '../../hooks/useSessionState'
 import SearchInput from '../common/SearchInput'
 import usePersistedState from '../../hooks/usePersistedState'
 import { plural, orEmpty } from '../../utils/text'
+import renderCourtOptions from '../common/courtOptions'
 
 const VIEWS = [
   { id: 'stations',  label: 'Police stations' },
@@ -455,7 +456,7 @@ function DistrictsView({ directory }) {
             <label className="form-label">Court</label>
             <Dropdown aria-label="Court" className="form-input" value={editing.court} onChange={e => set('court', e.target.value)}>
               <option value="">No court</option>
-              {courtNames.map(c => <option key={c} value={c}>{c}</option>)}
+              {renderCourtOptions(courtNames)}
               {editing.court && !courtNames.includes(editing.court) && <option value={editing.court}>{editing.court} (not in court table)</option>}
             </Dropdown>
           </div>

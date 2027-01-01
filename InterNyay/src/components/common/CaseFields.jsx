@@ -1,4 +1,4 @@
-import { useCourts, caseCourtParts, roomLabel } from '../../constants/courts'
+import { useCourts, caseCourtParts, roomLabel, stateOf } from '../../constants/courts'
 import { caseClientLabels } from '../../utils/caseClients'
 import { nonClientsOf, opponentsOf, partyText } from '../../utils/caseParties'
 import { caseNatureOf } from '../../utils/caseClassification'
@@ -67,6 +67,7 @@ export default function CaseFields({ caseItem: c, clients = [], hearing = null, 
     ...(isHearing ? [row('Status', c.status)] : []),
     row('Case Stage',    c.caseStage),
     row('Acts & Sections', c.actsSections || c.firSection),
+    row('State',         stateOf(c.court)),
     row('District',      district),
     row('Court',         court),
     ...(isHearing ? [] : [

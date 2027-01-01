@@ -15,6 +15,7 @@ import usePersistedState from '../hooks/usePersistedState'
 import ClearableDateInput from '../components/common/ClearableDateInput'
 import SearchInput from '../components/common/SearchInput'
 import Linkify from '../components/common/Linkify'
+import { Loading, TableRows } from '../components/common/Skeletons'
 const STATUS_FILTERS = ['All', 'Paid', 'Due']
 const SUB_TABS = [
   { key: 'transactions', label: 'Fees' },
@@ -24,7 +25,7 @@ const SUB_TABS = [
 export default function TransactionHistory({ embedded = false }) {
   const {
     transactions, setInvoiceCaseId, toggleFeePaid,
-    sendPaymentReminder, whatsappBusy,
+    sendPaymentReminder, whatsappBusy, dataLoaded,
   } = useApp()
   const [statusFilter, setStatusFilter] = usePersistedState('txn_status', 'All', STATUS_FILTERS)
 
@@ -252,7 +253,9 @@ export default function TransactionHistory({ embedded = false }) {
       )}
 
           <div className="card txn-table-wrap">
-            {filtered.length === 0 ? (
+            {!dataLoaded && transactions.length === 0 ? (
+              <Loading label="Loading transactions"><TableRows /></Loading>
+            ) : filtered.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-state__icon"><Icon name="receipt" duotone /></div>
                 <p className="empty-state__title">No transactions found</p>

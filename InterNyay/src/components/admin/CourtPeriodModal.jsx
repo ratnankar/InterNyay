@@ -10,6 +10,7 @@ import JudgeSearchSelect from './JudgeSearchSelect'
 import ModalPortal from '../../components/common/ModalPortal'
 import ClearableDateInput from '../common/ClearableDateInput'
 import { withCurrent } from '../../utils/text'
+import renderCourtOptions from '../common/courtOptions'
 
 export default function CourtPeriodModal({ period, defaults = {}, onSaved, onClose }) {
   const { addToast } = useApp()
@@ -90,7 +91,7 @@ export default function CourtPeriodModal({ period, defaults = {}, onSaved, onClo
               <label className="form-label">Court</label>
               <Dropdown className="form-input" aria-label="Court" value={draft.court} onChange={e => pickCourt(e.target.value)}>
                 <option value="">Court</option>
-                {withCurrent(getCourtNames(), draft.court).map(c => <option key={c} value={c}>{c}</option>)}
+                {renderCourtOptions(withCurrent(getCourtNames(), draft.court))}
               </Dropdown>
             </div>
 

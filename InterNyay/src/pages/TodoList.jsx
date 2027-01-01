@@ -12,6 +12,7 @@ import ClearableDateInput from '../components/common/ClearableDateInput'
 import SearchInput from '../components/common/SearchInput'
 import Linkify from '../components/common/Linkify'
 import { formatDay } from '../utils/dateUtils'
+import { Loading, TodoItems } from '../components/common/Skeletons'
 const STATUSES = ['Pending', 'Completed']
 
 const UNCATEGORIZED = 'General'
@@ -22,7 +23,7 @@ export default function TodoList() {
   const {
     todos, addTodo, updateTodo, deleteTodo,
     taskCategories, addTaskCategory, deleteTaskCategory,
-    cases, openCaseWindow,
+    cases, openCaseWindow, dataLoaded,
   } = useApp()
   const [showAdd, setShowAdd] = useState(false)
   const [filterStatus, setFilterStatus] = usePersistedState('todos_status', 'All')
@@ -473,7 +474,9 @@ export default function TodoList() {
             </div>
           )}
 
-          {filtered.length === 0 ? (
+          {!dataLoaded && todos.length === 0 ? (
+            <Loading label="Loading tasks"><TodoItems /></Loading>
+          ) : filtered.length === 0 ? (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="check" duotone /></div>
               <p className="empty-state__title">{todos.length === 0 ? 'No tasks yet' : 'No matching tasks'}</p>

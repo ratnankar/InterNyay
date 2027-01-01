@@ -1388,13 +1388,7 @@ pre, code {
   }
 
   .imp-notif {
-    padding: 0;
-  }
-
-  .imp-notif__card {
-    max-width: none;
-    height: 100%;
-    border-radius: 0;
+    padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 
   .imp-notif__body {

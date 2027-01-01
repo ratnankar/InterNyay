@@ -33,7 +33,7 @@ export function BrandName({ size = 'md', className = '' }) {
 const LOCKUP_SIZES = { sm: 26, md: 34, side: 40, lg: 50 }
 
 export function BrandLogo({ size = 'md', tagline = true, className = '' }) {
-  const alt = tagline ? 'InterNyay Practice Management' : 'InterNyay'
+  const alt = tagline ? 'InterNyay. Your chamber, in your pocket' : 'InterNyay'
   return (
     <span className={`brand-lockup ${className}`.trim()} style={{ height: LOCKUP_SIZES[size] || LOCKUP_SIZES.md }}>
       <img className="brand-on-light" src={tagline ? lockupTag : lockup} alt={alt} />

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
+import { BOTTOM_LEFT, BOTTOM_RIGHT } from '../../constants/bottomNav'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
 
@@ -43,15 +44,6 @@ const NAV_ITEMS = [
   { id: 'quickaccess',  icon: 'bolt',  label: 'Quick Access', group: 'Tools' },
 ]
 
-const BOTTOM_LEFT = [
-  { id: 'dashboard', icon: 'bank', label: 'Dashboard' },
-  { id: 'cases', icon: 'folder', label: 'Cases' },
-  { id: 'todos', icon: 'checklist', label: 'To-Do List' },
-]
-const BOTTOM_RIGHT = [
-  { id: 'ecourts', icon: 'search', label: 'eCourts Search' },
-  { id: 'quickaccess', icon: 'bolt', label: 'Quick Access' },
-]
 const BOTTOM_ITEMS = [...BOTTOM_LEFT, ...BOTTOM_RIGHT]
 
 const ADMIN_NAV_ITEMS = [
@@ -376,6 +368,17 @@ export default function Sidebar() {
                 >
                   <span className="nav-item__icon"><Icon name="card" /></span>
                   <span className="sidebar__user-menu-text">My Plan</span>
+                </Link>
+              )}
+              {!isCorporate && (
+                <Link
+                  to={`${pathFor('profile')}#apps`}
+                  role="menuitem"
+                  className="sidebar__user-menu-item"
+                  onClick={closeMenus}
+                >
+                  <span className="nav-item__icon"><Icon name="download" /></span>
+                  <span className="sidebar__user-menu-text">Get the apps</span>
                 </Link>
               )}
               <Link

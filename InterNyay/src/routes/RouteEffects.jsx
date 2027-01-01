@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { useLocation, useMatches } from 'react-router-dom'
 
-const DEFAULT_TITLE = 'InterNyay — Practice Management Software for Delhi Advocates'
+const DEFAULT_TITLE = 'InterNyay — Your chamber, in your pocket'
 
 export function RouteTitle() {
   const matches = useMatches()

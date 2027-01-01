@@ -78,6 +78,13 @@ export function caseCreatedDate(c) {
   return ''
 }
 
+const indiaDay = date => date.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })
+
+export function isTodayInIndia(iso) {
+  const date = new Date(iso || NaN)
+  return !Number.isNaN(date.getTime()) && indiaDay(date) === indiaDay(new Date())
+}
+
 export function formatTimestamp(iso) {
   if (!iso) return ''
   const d = new Date(iso)

@@ -23,6 +23,7 @@ import ShareButton from '../components/common/ShareButton'
 import { caseShareFields } from '../utils/shareText'
 import { greetingName } from '../utils/nameUtils'
 import Chevron from '../components/common/Chevron'
+import { HearingCards, Loading } from '../components/common/Skeletons'
 function getGreeting() {
   const hour = new Date().getHours()
   if (hour < 12) return 'Good Morning'
@@ -142,9 +143,7 @@ export default function Dashboard() {
           </div>
 
           {!dataLoaded && hearingTotal === 0 ? (
-            <div className="empty-state" role="status">
-              <p className="empty-state__desc">Loading hearings…</p>
-            </div>
+            <Loading label="Loading hearings"><HearingCards /></Loading>
           ) : hearingTotal === 0 ? (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="scale" duotone /></div>

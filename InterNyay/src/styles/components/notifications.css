@@ -24,24 +24,6 @@
   cursor: pointer;
 }
 
-.notifications-panel__loading {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-.notif-skeleton-row {
-  height: 3.25rem;
-  border-radius: var(--border-radius-md);
-  background: linear-gradient(90deg, var(--color-bg) 25%, var(--color-surface-alt) 50%, var(--color-bg) 75%);
-  background-size: 200% 100%;
-  animation: notif-skeleton-shimmer 1.4s ease-in-out infinite;
-}
-
-@keyframes notif-skeleton-shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
 .notifications-panel__error {
   display: flex;
   align-items: center;

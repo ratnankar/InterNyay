@@ -15,6 +15,7 @@ import { dateKey, formatDayLabel } from '../utils/archiveUtils'
 import Icon from '../components/common/Icon'
 import Linkify from '../components/common/Linkify'
 import SearchInput from '../components/common/SearchInput'
+import { Loading, NotificationArchive } from '../components/common/Skeletons'
 
 const notificationDate = n => n.date
 
@@ -76,9 +77,7 @@ export default function NotificationsPage() {
       </div>
 
       {loading ? (
-        <div className="notifications-panel__loading">
-          {[1, 2, 3, 4, 5].map(i => <div key={i} className="notif-skeleton-row" />)}
-        </div>
+        <Loading label="Loading notifications"><NotificationArchive /></Loading>
       ) : errorMessage ? (
         <div className="notifications-panel__error">
           <span><Icon name="warning" /> {errorMessage}</span>

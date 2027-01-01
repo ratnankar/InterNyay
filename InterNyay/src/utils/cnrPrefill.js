@@ -4,7 +4,9 @@ import { getCourtNames, getCourtNosByBuilding, getDistricts, isHighCourt, isOwnD
 
 const GENERIC = new Set(['court', 'courts', 'complex', 'district', 'of', 'the', 'and'])
 
-const words = text => String(text || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !GENERIC.has(w))
+const SPELLINGS = { budh: 'buddha', budha: 'buddha' }
+
+const words = text => String(text || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !GENERIC.has(w)).map(w => SPELLINGS[w] || w)
 
 function matchCourtPlace(detail) {
   const said = new Set(words(`${detail.courtName} ${detail.district}`))

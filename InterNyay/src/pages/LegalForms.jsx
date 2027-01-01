@@ -1,3 +1,4 @@
+import PageSkeleton from '../components/common/PageSkeleton'
 import { useEffect, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { legalForms as legalFormsApi } from '../services/api'
@@ -89,12 +90,7 @@ export default function LegalForms() {
   const overlayHandlers = useOverlayClose(closeFill, { backdrop: false })
 
   if (loading) {
-    return (
-      <div>
-        <div className="page-header"><h1 className="page-title">Legal Forms</h1></div>
-        <p className="u-muted u-pad-32" role="status">Loading forms…</p>
-      </div>
-    )
+    return <PageSkeleton />
   }
 
   return (

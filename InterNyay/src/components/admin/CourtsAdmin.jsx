@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
-import { useCourts, loadCourts, floorRank } from '../../constants/courts'
+import { useCourts, loadCourts, floorRank, STATE_ORDER } from '../../constants/courts'
 import Dropdown from '../common/Dropdown'
 import CourtNoAdder from './CourtNoAdder'
 import CourtNoMover from './CourtNoMover'
@@ -11,6 +11,8 @@ import { getErrorMessage } from '../../utils/errorMessages'
 import { confirmDialog } from '../../utils/confirmDialog'
 import useSessionState from '../../hooks/useSessionState'
 import usePersistedState from '../../hooks/usePersistedState'
+import StateSelect from '../common/StateSelect'
+import renderCourtOptions from '../common/courtOptions'
 
 const LEVELS = [
   { id: 'court',    label: 'Court' },
@@ -23,7 +25,7 @@ const LEVELS = [
 const NEW_BUILDING = '__new__'
 const NEW_FLOOR = '__new_floor__'
 
-const blank = { court: '', district: '', building: '', newBuilding: '', floor: '', newFloor: '', courtNo: '', highCourt: false }
+const blank = { state: STATE_ORDER[0], court: '', district: '', building: '', newBuilding: '', floor: '', newFloor: '', courtNo: '', highCourt: false }
 
 export default function CourtsAdmin() {
   const { addToast } = useApp()
@@ -71,7 +73,7 @@ export default function CourtsAdmin() {
     setBusy(true)
     try {
       const body = { court: form.court, district: '', building: '', floor: '', courtNo: '', highCourt: false }
-      if (level === 'court') body.highCourt = form.highCourt
+      if (level === 'court') { body.highCourt = form.highCourt; body.state = form.state || STATE_ORDER[0] }
       if (level !== 'court') body.district = form.district
       if (level === 'building') body.building = form.building
       if (level === 'floor') { body.building = form.building; body.floor = form.floor }
@@ -107,7 +109,7 @@ export default function CourtsAdmin() {
   const tree = useMemo(() => {
     const courts = new Map()
     rows.forEach(r => {
-      if (!courts.has(r.court)) courts.set(r.court, { court: r.court, high: false, jjb: false, rowId: r.id, districts: new Map() })
+      if (!courts.has(r.court)) courts.set(r.court, { court: r.court, state: r.state || '', high: false, jjb: false, rowId: r.id, districts: new Map() })
       const c = courts.get(r.court)
       if (r.highCourt) c.high = true
       if (r.juvenileJusticeBoard) c.jjb = true
@@ -225,17 +227,20 @@ export default function CourtsAdmin() {
       {renaming && <CourtRenameModal target={renaming} onClose={() => setRenaming(null)} onRenamed={keepOpenAfterRename(renaming)} />}
       <div className="courts-add">
       <div className="admin__toolbar">
-        {LEVELS.map(l => (
-          <button aria-pressed={!!(level === l.id)} key={l.id} type="button"
-                  className={`qa-filter-btn${level === l.id ? ' active' : ''}`}
-                  onClick={() => pickLevel(l.id)}>Add {l.label.toLowerCase()}</button>
-        ))}
+        <div className="qa-filter-row">
+          {LEVELS.map(l => (
+            <button aria-pressed={!!(level === l.id)} key={l.id} type="button"
+                    className={`qa-filter-btn${level === l.id ? ' active' : ''}`}
+                    onClick={() => pickLevel(l.id)}>Add {l.label.toLowerCase()}</button>
+          ))}
+        </div>
         <span className="admin__count">{loaded ? `${rows.length} rows · ${existingCourts.length} courts` : 'Loading…'}</span>
       </div>
 
       <div className="admin__toolbar">
         {level === 'court' ? (
           <>
+            <StateSelect value={form.state || STATE_ORDER[0]} states={STATE_ORDER} onChange={state => set({ state })} />
             <input aria-label="Court name" className="form-input" placeholder="Court name" value={form.court}
                    onChange={e => set({ court: e.target.value })} />
             <label className="courts-check">
@@ -246,7 +251,7 @@ export default function CourtsAdmin() {
         ) : (
           <Dropdown className="form-input" value={form.court} onChange={e => set({ court: e.target.value, district: '', building: '', newBuilding: '', floor: '', newFloor: '' })}>
             <option value="">Select court</option>
-            {(level === 'district' ? courtNames : existingCourts).map(c => <option key={c} value={c}>{c}</option>)}
+            {renderCourtOptions(level === 'district' ? courtNames : existingCourts)}
           </Dropdown>
         )}
 
@@ -313,7 +318,7 @@ export default function CourtsAdmin() {
           return (
             <section key={cKey} className="archive__year">
               <div className="courts-row courts-row--year">
-                <ArchiveHead level="year" open={!!open[cKey]} label={c.high ? `${c.court} · High court` : c.jjb ? `${c.court} · Juvenile Justice Board` : c.court}
+                <ArchiveHead level="year" open={!!open[cKey]} label={[c.court, c.state, c.high ? 'High court' : c.jjb ? 'Juvenile Justice Board' : ''].filter(Boolean).join(' · ')}
                       count={c.count} onToggle={() => toggle(cKey)} />
                 {!c.high && (
                   <button type="button" className="courts-btn courts-btn--gold courts-row__action"

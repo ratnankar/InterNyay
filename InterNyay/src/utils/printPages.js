@@ -56,6 +56,7 @@ async function run(url) {
     page.className = 'print-sheet__page'
     image.className = 'print-sheet__image'
     image.alt = ''
+    image.style.setProperty('--sheet-ratio', image.naturalWidth / image.naturalHeight)
     page.appendChild(image)
     sheet.appendChild(page)
   })

@@ -1,10 +1,9 @@
 import Icon from './Icon'
+import { JudgeRows, Loading } from './Skeletons'
 
 export function LoadingRows() {
   return (
-    <div className="qa-skeleton-wrap">
-      {[1,2,3].map(i => <div key={i} className="qa-skeleton-row" />)}
-    </div>
+    <Loading><JudgeRows n={4} /></Loading>
   )
 }
 

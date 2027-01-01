@@ -18,6 +18,7 @@ import ClearableDateInput from '../common/ClearableDateInput'
 import { nameSearchMatches } from '../../utils/judgeMatch'
 import usePersistedState from '../../hooks/usePersistedState'
 import { orEmpty } from '../../utils/text'
+import renderCourtOptions from '../common/courtOptions'
 
 const leaveStartDate = r => r.leaveFrom
 
@@ -243,7 +244,7 @@ export default function JudgeLeaveAdmin() {
         <Dropdown className="form-input" wrapperClassName="u-maxw-180" value={court}
                 onChange={e => setCourt(e.target.value)} aria-label="Filter by court">
           <option value="">All courts</option>
-          {courtNames.map(c => <option key={c} value={c}>{c}</option>)}
+          {renderCourtOptions(courtNames)}
         </Dropdown>
 
         <button type="button" className="btn-gold" onClick={() => startEdit(null)}>+ Add leave</button>

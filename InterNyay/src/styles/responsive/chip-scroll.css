@@ -3,7 +3,8 @@
 
 :is(
   .case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes,
-  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters
+  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters,
+  .court-pref__chips, .corp-tabs, .options-admin__lists, .case-filter-menu__presets, .sched-days, .change-judge__tabs, .qa-chips, .picker__chips, .spec-chips, .no-hearing-reason__chips, .misc-view-tabs
 ) {
   display: flex;
   flex-wrap: nowrap !important;
@@ -21,13 +22,15 @@
 }
 :is(
   .case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes,
-  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters
+  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters,
+  .court-pref__chips, .corp-tabs, .options-admin__lists, .case-filter-menu__presets, .sched-days, .change-judge__tabs, .qa-chips, .picker__chips, .spec-chips, .no-hearing-reason__chips, .misc-view-tabs
 )::-webkit-scrollbar { display: none; }
 :is(
   .case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes,
-  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters
+  .import-chips, .import-filters, .txn-period__chips, .misc-subfilters,
+  .court-pref__chips, .corp-tabs, .options-admin__lists, .case-filter-menu__presets, .sched-days, .change-judge__tabs, .qa-chips, .picker__chips, .spec-chips, .no-hearing-reason__chips, .misc-view-tabs
 ) > * { flex: 0 0 auto !important; white-space: nowrap; }
-:is(.case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters) {
+:is(.case-filters, .status-tiles, .qa-filter-row, .leave-filters__row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters, .court-pref__chips, .corp-tabs, .options-admin__lists, .case-filter-menu__presets, .sched-days, .change-judge__tabs, .qa-chips, .picker__chips, .spec-chips, .no-hearing-reason__chips, .misc-view-tabs) {
   padding-block: 0.125rem;
 }
 @media (max-width: 860px) {
@@ -54,3 +57,11 @@
   .leave-filterbar { gap: 0; }
   .leave-filterbar .qa-court-filter { min-width: 0; width: 100%; }
 }
+
+[data-edge] { --edge-size: 2.25rem; }
+:is(*, .app-main *)[data-edge][data-edge] {
+  -webkit-mask-image: linear-gradient(to right, var(--edge-from, #000), #000 var(--edge-size), #000 calc(100% - var(--edge-size)), var(--edge-to, #000));
+  mask-image: linear-gradient(to right, var(--edge-from, #000), #000 var(--edge-size), #000 calc(100% - var(--edge-size)), var(--edge-to, #000));
+}
+[data-edge="start"], [data-edge="both"] { --edge-from: transparent; }
+[data-edge="end"], [data-edge="both"] { --edge-to: transparent; }

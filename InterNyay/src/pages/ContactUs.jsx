@@ -19,6 +19,7 @@ import {
 import { getErrorMessage } from '../utils/errorMessages'
 import useSessionState from '../hooks/useSessionState'
 import Linkify from '../components/common/Linkify'
+import { Loading, MessageRows } from '../components/common/Skeletons'
 
 export default function ContactUs() {
   const { addToast } = useApp()
@@ -194,7 +195,7 @@ export default function ContactUs() {
         <aside className="card contact-card">
           <h3 className="section-title">Your messages</h3>
 
-          {historyLoading && <p className="contact-muted">Loading…</p>}
+          {historyLoading && <Loading label="Loading messages"><MessageRows /></Loading>}
 
           {!historyLoading && historyError && (
             <div className="qa-error-state">

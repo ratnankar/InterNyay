@@ -1,4 +1,4 @@
-import { caseCourtParts, roomLabel } from '../constants/courts'
+import { caseCourtParts, roomLabel, stateOf } from '../constants/courts'
 import { caseClientNames } from './caseClients'
 import { formatDisplayDate } from './dateUtils'
 
@@ -14,6 +14,7 @@ export function caseShareFields(c) {
     field('CNR No', c.cnrNo),
     field('Next Hearing', date(c.nextHearing)),
     field('Court', court),
+    field('State', stateOf(c.court)),
     field('District', district),
     field('Court No', c.courtNo),
     field('Building', roomLabel(c)),
@@ -42,6 +43,7 @@ export function miscShareFields(a) {
     field('CNR No', a.cnrNo),
     field('Next Hearing', date(a.hearingDate)),
     field('Court', a.court),
+    field('State', stateOf(a.court)),
     field('District', a.district),
     field('Court No', a.courtNo),
     field('Filing Date', date(a.filingDate)),

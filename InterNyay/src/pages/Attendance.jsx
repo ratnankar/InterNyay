@@ -10,6 +10,7 @@ import {
   ATTENDANCE_STATUSES, addDays, buildCsv, daysOfMonth, indexByAssociate, initials, leadingBlanks, monthKeyOf, monthLabel,
   shiftMonth, statusInfo, summarize, weekdayOf,
 } from '../utils/attendance'
+import { Loading, PersonRows } from '../components/common/Skeletons'
 
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -384,7 +385,7 @@ function AdvocateView() {
             </div>
 
             {associates === null ? (
-              <p className="profile-note">Loading…</p>
+              <Loading label="Loading associates"><PersonRows /></Loading>
             ) : visibleTeam.length === 0 ? (
               <p className="profile-note">No associate matches “{query}”.</p>
             ) : (

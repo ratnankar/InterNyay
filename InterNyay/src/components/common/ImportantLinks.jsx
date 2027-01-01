@@ -1,5 +1,6 @@
 import Icon from './Icon'
 import useQuickLinks from '../../hooks/useQuickLinks'
+import { JudgeRows, Loading } from './Skeletons'
 
 const hostOf = url => {
   try { return new URL(url).hostname } catch { return '' }
@@ -10,11 +11,7 @@ export default function ImportantLinks() {
   const groups = directory?.groups || []
 
   if (loading && !directory) {
-    return (
-      <div className="qa-skeleton-wrap">
-        {[1, 2, 3].map(i => <div key={i} className="qa-skeleton-row" />)}
-      </div>
-    )
+    return <Loading label="Loading links"><JudgeRows /></Loading>
   }
 
   if (error && !directory) {

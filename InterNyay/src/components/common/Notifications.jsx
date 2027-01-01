@@ -10,6 +10,7 @@ import NotificationDetailModal from './NotificationDetailModal'
 import Dropdown from './Dropdown'
 
 import Icon from './Icon'
+import { Loading, NotificationRows } from './Skeletons'
 const PREVIEW_LIMIT = 5
 
 export default function Notifications() {
@@ -54,9 +55,7 @@ export default function Notifications() {
       </div>
 
       {loading ? (
-        <div className="notifications-panel__loading">
-          {[1, 2, 3].map(i => <div key={i} className="notif-skeleton-row" />)}
-        </div>
+        <Loading label="Loading notifications"><NotificationRows /></Loading>
       ) : errorMessage ? (
         <div className="notifications-panel__error">
           <span><Icon name="warning" /> {errorMessage}</span>

@@ -17,6 +17,7 @@ import useSessionState from '../hooks/useSessionState'
 import SearchInput from '../components/common/SearchInput'
 import Chevron from '../components/common/Chevron'
 import { formatDay } from '../utils/dateUtils'
+import { DocGroups, Loading } from '../components/common/Skeletons'
 const DOC_ICONS = {
   pdf: 'pdf',
   docx: 'word',
@@ -421,6 +422,7 @@ export default function Documents() {
     handleDeleteAdvocateDoc,
     handleDownloadDocument,
     handleViewDocument,
+    dataLoaded,
   } = useApp()
 
   const [source, setSource] = usePersistedState('documents_source', 'Case Documents', SOURCES)
@@ -969,7 +971,8 @@ export default function Documents() {
             </div>
           </div>
 
-          {caseGroups.length === 0 && (
+          {caseGroups.length === 0 && !dataLoaded && <Loading label="Loading documents"><div className="doc-groups"><DocGroups /></div></Loading>}
+          {caseGroups.length === 0 && dataLoaded && (
             <div className="empty-state">
               <div className="empty-state__icon">
                 <Icon name="inbox" duotone />
@@ -1064,7 +1067,8 @@ export default function Documents() {
             </div>
           </div>
 
-          {clientGroups.length === 0 && (
+          {clientGroups.length === 0 && !dataLoaded && <Loading label="Loading documents"><div className="doc-groups"><DocGroups /></div></Loading>}
+          {clientGroups.length === 0 && dataLoaded && (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="inbox" duotone /></div>
               <p className="empty-state__title">
@@ -1116,7 +1120,8 @@ export default function Documents() {
             <SearchInput placeholder="Search by file name or type…" value={advocateSearch} onChange={setAdvocateSearch} />
           </div>
 
-          {filteredAdvocateDocs.length === 0 && (
+          {filteredAdvocateDocs.length === 0 && !dataLoaded && <Loading label="Loading documents"><div className="doc-groups"><DocGroups /></div></Loading>}
+          {filteredAdvocateDocs.length === 0 && dataLoaded && (
             <div className="empty-state">
               <div className="empty-state__icon"><Icon name="inbox" duotone /></div>
               <p className="empty-state__title">

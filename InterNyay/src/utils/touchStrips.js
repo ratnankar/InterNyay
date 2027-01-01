@@ -1,9 +1,37 @@
-const STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs, .admin__subtabs, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters'
+const EXTRA = '.court-pref__chips, .corp-tabs, .options-admin__lists, .case-filter-menu__presets, .sched-days, .change-judge__tabs, .qa-chips, .picker__chips, .spec-chips, .no-hearing-reason__chips, .misc-view-tabs'
+const STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, .admin__tabs, .admin__subtabs, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters, ' + EXTRA
 const SLOP = 6
+
+function fadeEdges() {
+  const watched = new WeakSet()
+  const mark = el => {
+    const start = el.scrollLeft > 2
+    const end = el.scrollWidth - el.clientWidth - el.scrollLeft > 2
+    const found = start && end ? 'both' : start ? 'start' : end ? 'end' : ''
+    const edge = found && getComputedStyle(el).flexDirection !== 'column' ? found : ''
+    if (!edge) delete el.dataset.edge
+    else if (el.dataset.edge !== edge) el.dataset.edge = edge
+  }
+  const resize = new ResizeObserver(entries => entries.forEach(entry => mark(entry.target)))
+  let frame = 0
+  const scan = () => {
+    frame = 0
+    document.querySelectorAll(STRIPS).forEach(el => {
+      if (!watched.has(el)) { watched.add(el); resize.observe(el) }
+      mark(el)
+    })
+  }
+  const queue = () => { frame ||= requestAnimationFrame(scan) }
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, characterData: true })
+  document.addEventListener('scroll', e => { if (e.target instanceof Element && e.target.matches(STRIPS)) mark(e.target) }, { capture: true, passive: true })
+  document.fonts?.ready.then(queue)
+  queue()
+}
 
 export function touchStrips() {
   if (typeof window === 'undefined') return
   const root = document.documentElement
+  fadeEdges()
 
   let s = null
   let raf = 0
@@ -56,7 +84,7 @@ export function touchStrips() {
   document.addEventListener('touchend', end, { passive: true })
   document.addEventListener('touchcancel', end, { passive: true })
 
-  const MOUSE_STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters'
+  const MOUSE_STRIPS = '.case-filters, .status-tiles, .todo-sidebar__nav, [data-hscroll], .qa-filter-row, .contact-filters, .ecs-modes, .import-chips, .import-filters, .txn-period__chips, .misc-subfilters, ' + EXTRA
   let m = null
   let suppressClick = false
   document.addEventListener('mousedown', e => {

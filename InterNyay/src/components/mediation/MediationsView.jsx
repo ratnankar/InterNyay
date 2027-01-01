@@ -1,3 +1,4 @@
+import { CaseCards } from '../common/Skeletons'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
@@ -200,10 +201,11 @@ export default function MediationsView({ showAdd, setShowAdd }) {
       )}
 
       <div className="case-list">
+        {loading && items.length === 0 && <CaseCards n={6} view="" facts={7} />}
         {items.map(m => <MediationCard key={m.id} mediation={m} onOpen={setOpened} />)}
       </div>
 
-      {loading && <p className="doc-group__meta misc-loading">Loading…</p>}
+      {loading && items.length > 0 && <p className="doc-group__meta misc-loading">Loading…</p>}
 
       <AutoLoad onLoad={() => load(page + 1, false)} active={hasMore && !loading} depKey={page} />
 

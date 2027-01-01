@@ -24,6 +24,7 @@ import usePersistedState from '../hooks/usePersistedState'
 import MiscViewTabs, { MISC_VIEWS } from '../components/misc/MiscViewTabs'
 import MediationsView from '../components/mediation/MediationsView'
 import useSessionState from '../hooks/useSessionState'
+import { CaseCards } from '../components/common/Skeletons'
 
 const FILTERS = [['', 'All'], [MISC_PENDING, 'Pending'], [MISC_DISPOSED, 'Disposed Off']]
 const OUTCOME_FILTERS = [['', 'All'], [MISC_ALLOWED, 'Allowed'], [MISC_DISALLOWED, 'Disallowed'], [MISC_WITHDRAWN, 'Withdrawn']]
@@ -175,6 +176,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
       )}
 
       <div className="case-list">
+        {loading && items.length === 0 && <CaseCards n={6} view="" facts={7} />}
         {items.map(a => {
           const disposed = a.status === MISC_DISPOSED
           return (
@@ -213,7 +215,7 @@ function ApplicationsView({ showAdd, setShowAdd }) {
         })}
       </div>
 
-      {loading && <p className="doc-group__meta misc-loading">Loading…</p>}
+      {loading && items.length > 0 && <p className="doc-group__meta misc-loading">Loading…</p>}
 
       <AutoLoad onLoad={() => load(page + 1, false)} active={hasMore && !loading} depKey={page} />
 

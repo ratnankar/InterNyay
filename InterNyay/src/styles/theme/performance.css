@@ -22,13 +22,10 @@
   .topbar::before,
   .bottom-nav::before,
   .topbar::after,
-  .bottom-nav::after,
-  .sidebar__user-menu {
+  .bottom-nav::after {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-
-  .sidebar__user-menu { background: #0e2246; }
 
   .auth-page::before,
   .auth-page::after { display: none; }

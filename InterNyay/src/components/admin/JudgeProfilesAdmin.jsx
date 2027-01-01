@@ -15,6 +15,7 @@ import SearchInput from '../common/SearchInput'
 import PlaceGroupedGrid, { sortByPlace } from './PlaceGroupedGrid'
 import { nameSearchMatches } from '../../utils/judgeMatch'
 import usePersistedState from '../../hooks/usePersistedState'
+import renderCourtOptions from '../common/courtOptions'
 
 export default function JudgeProfilesAdmin() {
   const { addToast } = useApp()
@@ -144,7 +145,7 @@ export default function JudgeProfilesAdmin() {
         <SearchInput placeholder="Search judges…" value={search} onChange={setSearch} />
         <Dropdown className="form-input" wrapperClassName="u-maxw-200" value={courtFilter} onChange={e => setCourtFilter(e.target.value)}>
           <option value="">All courts</option>
-          {courtOptions.map(c => <option key={c} value={c}>{c}</option>)}
+          {renderCourtOptions(courtOptions)}
         </Dropdown>
         <Dropdown className="form-input" wrapperClassName="u-maxw-240" value={view} onChange={e => setView(e.target.value)}>
           <option value="all">All judges</option>

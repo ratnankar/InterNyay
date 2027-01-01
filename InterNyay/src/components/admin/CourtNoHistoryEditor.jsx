@@ -8,6 +8,7 @@ import { confirmDialog } from '../../utils/confirmDialog'
 import ClearableDateInput from '../common/ClearableDateInput'
 import { withCurrent } from '../../utils/text'
 import { formatDay } from '../../utils/dateUtils'
+import renderCourtOptions from '../common/courtOptions'
 
 const EMPTY_DRAFT = { id: null, court: '', district: '', courtRoomNo: '', building: '', floor: '', fromDate: '', tillDate: '' }
 
@@ -138,7 +139,7 @@ export default function CourtNoHistoryEditor({ judgeId, court, district, records
                 <label className="form-label">Court</label>
                 <Dropdown className="form-input" aria-label="Court" value={draft.court} onChange={e => pickCourt(e.target.value)}>
                   <option value="">Court</option>
-                  {withCurrent(getCourtNames(), draft.court).map(c => <option key={c} value={c}>{c}</option>)}
+                  {renderCourtOptions(withCurrent(getCourtNames(), draft.court))}
                 </Dropdown>
               </div>
 

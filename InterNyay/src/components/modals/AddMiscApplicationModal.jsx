@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import api from '../../services/api'
 import { MISC_TYPE_MANUAL } from '../../constants/data'
-import { useCourts, useDefaultCourt, getDistricts, getCourtNosByBuilding, buildingWithFloor, hasNamedDistricts, isHighCourt } from '../../constants/courts'
+import { useCourts, useDefaultCourt, getDistricts, getCourtNosByBuilding, buildingWithFloor, hasNamedDistricts, isHighCourt, stateOf, courtsInState, highCourtsIn, firstCourtIn } from '../../constants/courts'
 import { judgesForRoom } from '../../utils/courtMatch'
 import { getErrorMessage } from '../../utils/errorMessages'
 import { formatDate } from '../../utils/dateUtils'
@@ -20,6 +20,7 @@ import ClearableDateInput from '../common/ClearableDateInput'
 import { cleanCnr } from '../../utils/text'
 import { hasCorporatePanelClient } from '../../utils/caseClients'
 import { KEY_SEP, roomKey } from '../../utils/roomKey'
+import StateSelect from '../common/StateSelect'
 
 const emptyForm = () => ({
   mode: 'EXISTING',
@@ -88,7 +89,7 @@ function openingForm(initial) {
 
 export default function AddMiscApplicationModal({ initial, onClose, onCreated }) {
   const { cases, clients, setCases, bumpHearings, addToast, setShowAddClient } = useApp()
-  const { courtNames, highCourts } = useCourts()
+  const { courtNames, states } = useCourts()
   const preferred = useDefaultCourt()
 
   const [form, setForm] = useState(() => openingForm(initial))
@@ -314,6 +315,15 @@ export default function AddMiscApplicationModal({ initial, onClose, onCreated })
 
   const districts = getDistricts(form.court)
 
+  function changeCourt(court) {
+    set({ court, district: preferred.districtOf(court) || getDistricts(court)[0] || '', courtNo: '', building: '', floor: '' })
+  }
+
+  function changeState(state) {
+    const court = firstCourtIn(state, preferred.courts)
+    if (court) changeCourt(court)
+  }
+
   return (
     <>
       <ModalPortal>
@@ -423,22 +433,25 @@ export default function AddMiscApplicationModal({ initial, onClose, onCreated })
                     />
                   </div>
 
+                  {states.length > 1 && (
+                    <div>
+                      <label className="form-label">State</label>
+                      <StateSelect value={stateOf(form.court)} states={states} onChange={changeState} />
+                    </div>
+                  )}
                   <div>
                     <label className="form-label">Court<Req /></label>
                     <Dropdown className="form-input" value={form.court}
-                      onChange={e => {
-                        const court = e.target.value
-                        set({ court, district: preferred.districtOf(court) || getDistricts(court)[0] || '', courtNo: '', building: '', floor: '' })
-                      }}>
+                      onChange={e => changeCourt(e.target.value)}>
                       <option value="">Select Court</option>
-                      {courtNames.length > 0 && (
+                      {courtsInState(courtNames, stateOf(form.court)).length > 0 && (
                         <optgroup label="District Courts">
-                          {courtNames.map(c => <option key={c} value={c}>{c}</option>)}
+                          {courtsInState(courtNames, stateOf(form.court)).map(c => <option key={c} value={c}>{c}</option>)}
                         </optgroup>
                       )}
-                      {highCourts.length > 0 && (
+                      {highCourtsIn(stateOf(form.court)).length > 0 && (
                         <optgroup label="High Courts">
-                          {highCourts.map(c => <option key={c} value={c}>{c}</option>)}
+                          {highCourtsIn(stateOf(form.court)).map(c => <option key={c} value={c}>{c}</option>)}
                         </optgroup>
                       )}
                     </Dropdown>

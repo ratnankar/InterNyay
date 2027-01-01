@@ -286,15 +286,6 @@
   border-color: var(--color-gold);
   color: var(--color-navy);
 }
-.qa-skeleton-wrap { display: flex; flex-direction: column; gap: 0.5rem; }
-.qa-skeleton-row {
-  height: 3.75rem;
-  border-radius: var(--border-radius-md);
-  background: linear-gradient(90deg, var(--color-surface-alt) 25%, var(--color-surface-2) 50%, var(--color-surface-alt) 75%);
-  background-size: 200% 100%;
-  animation: qa-shimmer 1.4s infinite;
-}
-@keyframes qa-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
 
 .qa-error-state {
   display: flex;

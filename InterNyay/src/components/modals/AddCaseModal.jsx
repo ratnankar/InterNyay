@@ -19,7 +19,7 @@ import { hasCorporatePanelClient } from '../../utils/caseClients'
 import { partySubText, toFormParty } from '../../utils/caseParties'
 import { cnrCaseTitle, cnrDetailToForm } from '../../utils/cnrPrefill'
 import { isMiscCaseNo } from '../misc/miscUtils'
-import { useCourts, useDefaultCourt, getDistricts, getCourtNosByBuilding, caseRoom, buildingWithFloor, hasNamedDistricts, isHighCourt, isJuvenileBoard } from '../../constants/courts'
+import { useCourts, useDefaultCourt, getDistricts, getCourtNosByBuilding, caseRoom, buildingWithFloor, hasNamedDistricts, isHighCourt, isJuvenileBoard, stateOf, courtsInState, highCourtsIn, firstCourtIn } from '../../constants/courts'
 import { CHEQUE_BOUNCE_REASONS, WITHDRAWN_STATUS, DISPOSAL_OUTCOMES } from '../../constants/data'
 import CaseFeeSection from './CaseFeeSection'
 import FileNumbersModal from './FileNumbersModal'
@@ -39,6 +39,7 @@ import ModalPortal from '../../components/common/ModalPortal'
 import ClearableDateInput from '../common/ClearableDateInput'
 import { cleanCnr } from '../../utils/text'
 import { KEY_SEP, roomKey } from '../../utils/roomKey'
+import StateSelect from '../common/StateSelect'
 
 function ChallanDetails({ form, setForm }) {
   return (
@@ -618,7 +619,7 @@ function FileNumberField({ form, setForm }) {
 }
 
 export default function AddCaseModal() {
-  const { courtNames, highCourts, rows: courtRows } = useCourts()
+  const { courtNames, states, rows: courtRows } = useCourts()
   const {
     showAddCase, setShowAddCase, scanCnr, setScanCnr,
     fetchedCnr, setFetchedCnr,
@@ -784,6 +785,15 @@ export default function AddCaseModal() {
     setNewCaseForm(f => ({ ...f, court, district: preferred.districtOf(court) || getDistricts(court)[0] || '', courtNo: '', building: '', floor: '' }))
   }
 
+  const formState = stateOf(newCaseForm.court)
+  const stateCourts = courtsInState(courtNames, formState)
+  const stateHighCourts = highCourtsIn(formState)
+
+  function changeState(state) {
+    const court = firstCourtIn(state, preferred.courts)
+    if (court) changeCourt(court)
+  }
+
   function closeModal() {
     setShowAddCase(false)
     resetCaseModal()
@@ -899,18 +909,24 @@ export default function AddCaseModal() {
             {isNiAct138Complaint(newCaseForm.caseType) && (
               <ChequeDetails form={newCaseForm} setForm={setNewCaseForm} />
             )}
+            {states.length > 1 && (
+              <div>
+                <label className="form-label">State</label>
+                <StateSelect value={formState} states={states} onChange={changeState} />
+              </div>
+            )}
             <div>
               <label className="form-label">Court<Req /></label>
               <Dropdown className="form-input" value={newCaseForm.court} onChange={e => changeCourt(e.target.value)}>
                 <option value="">Select Court</option>
-                {courtNames.length > 0 && (
+                {stateCourts.length > 0 && (
                   <optgroup label="District Courts">
-                    {courtNames.map(c => <option key={c} value={c}>{c}</option>)}
+                    {stateCourts.map(c => <option key={c} value={c}>{c}</option>)}
                   </optgroup>
                 )}
-                {highCourts.length > 0 && (
+                {stateHighCourts.length > 0 && (
                   <optgroup label="High Courts">
-                    {highCourts.map(c => <option key={c} value={c}>{c}</option>)}
+                    {stateHighCourts.map(c => <option key={c} value={c}>{c}</option>)}
                   </optgroup>
                 )}
               </Dropdown>

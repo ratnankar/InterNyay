@@ -185,6 +185,64 @@
   color: var(--color-text-muted);
   margin-top: 0.125rem;
 }
+.mobile-apps { scroll-margin-top: 5rem; }
+
+.mobile-apps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mobile-apps__item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--color-bg);
+}
+
+.mobile-apps__logo {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+}
+
+.mobile-apps__info {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.mobile-apps__name {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--color-navy);
+}
+
+.mobile-apps__text,
+.mobile-apps__soon {
+  margin-top: 0.125rem;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-base);
+  color: var(--color-text-muted);
+}
+
+.mobile-apps__soon { font-weight: 600; }
+
+.mobile-apps__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mobile-apps__links a { text-decoration: none; text-align: center; }
+
+@media (max-width: 640px) {
+  .mobile-apps__links,
+  .mobile-apps__links a { width: 100%; }
+}
+
 .account-danger {
   border-color: #d9a3a3;
 }

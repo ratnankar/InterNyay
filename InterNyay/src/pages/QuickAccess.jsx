@@ -14,16 +14,7 @@ import SeeMore from '../components/common/SeeMore'
 import SeeMoreList from '../components/common/SeeMoreList'
 import useSeeMore from '../hooks/useSeeMore'
 import useGroupedSeeMore from '../hooks/useGroupedSeeMore'
-import {
-  useCourts,
-  useCourtSelection,
-  hasNamedDistricts,
-  getCourtNames,
-  getDistricts,
-  isOwnDistrict,
-  isHighCourt,
-  floorRank,
-} from '../constants/courts'
+import { useCourts, useCourtSelection, hasNamedDistricts, getCourtNames, getDistricts, isOwnDistrict, isHighCourt, floorRank, courtTitle, stateOf, courtsInState, firstCourtIn } from '../constants/courts'
 import usePoliceDirectory from '../hooks/usePoliceDirectory'
 import {
   buildStationIndex,
@@ -55,13 +46,20 @@ import ImportantLinks from '../components/common/ImportantLinks'
 import Chevron from '../components/common/Chevron'
 import { natural } from '../utils/text'
 import { ErrorState, LoadingRows } from '../components/common/ListState'
+import StateChips from '../components/common/StateChips'
 
 const rosterIssuedDate = row => row.issuedOn
 
 function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }) {
-  const { courtNames, hierarchy } = useCourts()
+  const { courtNames, hierarchy, states } = useCourts()
+  const state = court === 'All' ? '' : stateOf(court)
+  const pickCourt = c => {
+    setCourt(c)
+    setDistrict(hierarchy[c][0])
+  }
   return (
     <div className="qa-court-filter">
+      <StateChips states={states} value={state} onPick={s => { const c = firstCourtIn(s); if (c) pickCourt(c) }} />
       <div className="qa-filter-row">
         {withAll && (
           <button aria-pressed={!!(court === 'All')}
@@ -72,19 +70,16 @@ function CourtFilter({ court, setCourt, district, setDistrict, withAll = false }
             }}
           >All</button>
         )}
-        {courtNames.map(c => (
+        {courtsInState(courtNames, state).map(c => (
           <button
             key={c}
             className={`qa-filter-btn${court === c ? ' active' : ''}`}
-            onClick={() => {
-              setCourt(c)
-              setDistrict(hierarchy[c][0])
-            }}
+            onClick={() => pickCourt(c)}
           >{c}</button>
         ))}
       </div>
 
-      {court !== 'All' && hasNamedDistricts(court) && (
+      {court !== 'All' && hasNamedDistricts(court) && hierarchy[court].length > 1 && (
         <div className="qa-filter-row qa-filter-row--sub">
           {hierarchy[court].map(d => (
             <button aria-pressed={!!(district === d)}
@@ -264,7 +259,7 @@ function JudgesList({ initialQuery, jumpName }) {
                     <section className="place-group" key={c.key || ci}>
                       {showCourtLevel && (
                         <GroupHeader level="court" open={courtOpen} count={counts.get(c.key)} onToggle={() => toggleGroup(c.key)}>
-                          {!c.name ? 'Court not stated' : isHighCourt(c.name) ? c.name : `${c.name} Court`}
+                          {!c.name ? 'Court not stated' : isHighCourt(c.name) ? c.name : courtTitle(c.name)}
                         </GroupHeader>
                       )}
                       {courtOpen && c.districts.map(d => {
@@ -1280,7 +1275,7 @@ export default function QuickAccess() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Quick Access</h1>
-          <p className="page-subtitle">Delhi District Courts — rosters &amp; duty schedules</p>
+          <p className="page-subtitle">District Courts — rosters &amp; duty schedules</p>
         </div>
       </div>
 

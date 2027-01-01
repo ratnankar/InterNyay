@@ -11,6 +11,8 @@ import { isFresh, restartIfExpired } from './freshness'
 import { useApp } from '../../context/AppContext'
 import { savedList, saveList, savedResult, saveResult, dropResult } from '../../utils/ecourtSaved'
 import { Fetching, FieldLabel, SavedNote } from './Fetching'
+import StateSelect from '../common/StateSelect'
+import { isNamedAfter } from '../../constants/courts'
 
 const KIND_LABEL = { civ: 'Civil', cri: 'Criminal' }
 const KINDS = ['civ', 'cri']
@@ -26,7 +28,7 @@ const listKey = (q, kind) => `list.${q.district}|${q.complex}|${q.court}|${q.dat
 const FETCHED_KEY = 'internyay_causelist_fetched'
 const hasFetched = () => { try { return localStorage.getItem(FETCHED_KEY) === '1' } catch { return false } }
 const markFetched = () => { try { localStorage.setItem(FETCHED_KEY, '1') } catch {} }
-const EMPTY = { district: '', complex: '', court: '', complexName: '', courtName: '' }
+const EMPTY = { state: '', district: '', complex: '', court: '', complexName: '', courtName: '' }
 const CRIMINAL_COURT = /magistrate|sessions|\bmm\b|\bacmm\b|jmfc|pocso|ndps|special judge|cbi|\bpc act\b/i
 
 export default function CauseListSearch({ onViewCase }) {
@@ -237,6 +239,11 @@ export default function CauseListSearch({ onViewCase }) {
 
   const retry = () => { setProblem(''); setListFailed(false); setAttempt(a => a + 1) }
 
+  const stateList = [...new Set(districts.map(d => d.state).filter(Boolean))]
+  const state = districts.find(d => d.district === pick.district)?.state || pick.state || ''
+  const stateDistricts = districts.filter(d => !state || d.state === state)
+  const districtLabel = d => (isNamedAfter(d.court, d.district) ? d.district : `${d.district} (${d.court}${d.district === 'New Delhi' ? ', Rouse Avenue' : ''})`)
+
   const q = filter.trim().toLowerCase()
   const matching = rows => (q ? rows.filter(r => r.cells.join(' ').toLowerCase().includes(q)) : rows)
   const courtName = courts.find(c => c.value === pick.court)?.text || pick.courtName
@@ -247,11 +254,17 @@ export default function CauseListSearch({ onViewCase }) {
   return (
     <>
       <form className="card ecs-card ecs-filters" onSubmit={search}>
-        <div className="ecs-grid ecs-grid--filters">
+        <div className={`ecs-grid ecs-grid--filters${stateList.length > 1 ? ' ecs-grid--states' : ''}`}>
+          {stateList.length > 1 && (
+            <label className="ecs-field"><span className="form-label">State</span>
+              <StateSelect value={state} states={stateList}
+                onChange={next => choose({ state: next, district: '', complex: '', court: '', complexName: '', courtName: '' })} />
+            </label>
+          )}
           <label className="ecs-field"><FieldLabel text="District" busy={loadingDistricts} saved={districts.length > 0} />
             <Dropdown className="form-input" value={pick.district} onChange={e => choose({ district: e.target.value, complex: '', court: '' })}>
               <option value="">{loadingDistricts && !districts.length ? 'Loading…' : 'Select district'}</option>
-              {districts.map(d => <option key={d.district} value={d.district}>{`${d.district} (${d.court}${d.district === 'New Delhi' ? ', Rouse Avenue' : ''})`}</option>)}
+              {stateDistricts.map(d => <option key={d.district} value={d.district}>{districtLabel(d)}</option>)}
             </Dropdown>
           </label>
           <label className="ecs-field"><FieldLabel text="Court complex" busy={loadingComplexes} saved={complexes.length > 0} />

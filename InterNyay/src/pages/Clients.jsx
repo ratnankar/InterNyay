@@ -16,6 +16,7 @@ import SeeMore from '../components/common/SeeMore'
 import SearchInput from '../components/common/SearchInput'
 import { Cases } from '../routes/lazy'
 import { telLink } from '../utils/jurisdiction'
+import { ClientCards } from '../components/common/Skeletons'
 const SORT_OPTIONS = [
   ['name',   'Name A–Z'],
   ['cases',  'Most Cases'],
@@ -24,7 +25,7 @@ const SORT_OPTIONS = [
 ]
 
 export default function Clients() {
-  const { clients, cases, setShowAddClient, setSelectedClient, caseWindowRequest } = useApp()
+  const { clients, cases, setShowAddClient, setSelectedClient, caseWindowRequest, dataLoaded } = useApp()
 
   const [caseOverlay, setCaseOverlay] = useState(false)
   useEffect(() => {
@@ -202,7 +203,9 @@ export default function Clients() {
 
         <SeeMore remaining={clientsRemaining} onClick={showMoreClients} />
 
-        {displayedClients.length === 0 && (
+        {!dataLoaded && clients.length === 0 && <ClientCards />}
+
+        {displayedClients.length === 0 && (dataLoaded || clients.length > 0) && (
           <div className="empty-state empty-state--full">
             <div className="empty-state__icon"><Icon name="user" duotone /></div>
             <p className="empty-state__title">

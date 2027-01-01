@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "InterNyay — Practice Management for Delhi Advocates",
+  "name": "InterNyay — Your chamber, in your pocket",
   "short_name": "InterNyay",
-  "description": "Cases, hearings, clients, fees, documents and court updates for advocates at the Delhi District Courts, Delhi High Court and Supreme Court.",
+  "description": "Cases, hearings, clients, fees, documents and court updates for advocates at the District Courts of Delhi, Gurugram, Faridabad and Gautam Buddha Nagar, the Delhi High Court and Supreme Court.",
   "lang": "en-IN",
   "start_url": "/dashboard",
   "scope": "/",

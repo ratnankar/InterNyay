@@ -3,7 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import api from '../services/api'
 import { onLiveRefresh } from '../utils/liveRefresh'
 
-const EMPTY = { rows: [], loaded: false, courtNames: [], districtNames: [], hierarchy: {}, highCourts: [] }
+export const STATE_ORDER = ['Delhi', 'Haryana', 'Uttar Pradesh']
+
+const stateRank = state => {
+  const i = STATE_ORDER.indexOf(state)
+  return i < 0 ? STATE_ORDER.length : i
+}
+
+const EMPTY = { rows: [], loaded: false, courtNames: [], districtNames: [], hierarchy: {}, highCourts: [], states: [], stateOfCourt: {} }
 
 let snapshot = EMPTY
 let inFlight = null
@@ -12,21 +19,28 @@ const listeners = new Set()
 function build(rows) {
   const hierarchy = {}
   const highCourts = []
+  const stateOfCourt = {}
 
   rows.forEach(r => {
+    if (r.state) stateOfCourt[r.court] = r.state
     if (!hierarchy[r.court]) hierarchy[r.court] = []
     if (r.district && !hierarchy[r.court].includes(r.district)) hierarchy[r.court].push(r.district)
     if (r.highCourt && !highCourts.includes(r.court)) highCourts.push(r.court)
   })
 
-  const courtNames = Object.keys(hierarchy).filter(c => !highCourts.includes(c))
+  const courtNames = Object.keys(hierarchy)
+    .filter(c => !highCourts.includes(c))
+    .sort((a, b) => stateRank(stateOfCourt[a]) - stateRank(stateOfCourt[b]))
+  const states = [...new Set(courtNames.map(c => stateOfCourt[c]).filter(Boolean))]
   return {
     rows,
     loaded: true,
     courtNames,
-    districtNames: courtNames.flatMap(c => hierarchy[c]),
+    districtNames: [...new Set(courtNames.flatMap(c => hierarchy[c]))],
     hierarchy,
     highCourts,
+    states,
+    stateOfCourt,
   }
 }
 
@@ -208,6 +222,35 @@ export function useCourtSelection(scope = 'default', { untilReload = false } = {
 
 export const isOwnDistrict = (court, district) => !!court && court === district
 
+export const isNamedAfter = (court, district) => isOwnDistrict(court, district) || court === `${district} District Court`
+
+export const getStates = () => snapshot.states
+
+export const stateOf = court => snapshot.stateOfCourt[court] || ''
+
+export const courtsInState = (courts, state) => (state ? courts.filter(c => stateOf(c) === state) : courts)
+
+export const highCourtsIn = state => snapshot.highCourts.filter(c => !state || !stateOf(c) || stateOf(c) === state)
+
+export const firstCourtIn = (state, favoured = []) => {
+  const inState = courtsInState(snapshot.courtNames, state)
+  return favoured.find(c => inState.includes(c)) || inState[0] || ''
+}
+
+export const groupCourtsByState = courts => {
+  const groups = new Map()
+  ;[...courts]
+    .sort((a, b) => stateRank(stateOf(a)) - stateRank(stateOf(b)))
+    .forEach(c => {
+      const state = stateOf(c)
+      if (!groups.has(state)) groups.set(state, [])
+      groups.get(state).push(c)
+    })
+  return [...groups]
+}
+
+export const courtTitle = court => (!court || /court|tribunal/i.test(court) ? court || '' : `${court} Court`)
+
 export const getCourtNames = () => snapshot.courtNames
 
 export const getDistricts = court => snapshot.hierarchy[court] || []
@@ -306,8 +349,8 @@ export function caseCourtLabel(c) {
   const { court, district } = splitCaseCourt(c)
   if (!court) return ''
   if (isHighCourt(court)) return court
-  if (!district || isOwnDistrict(court, district)) return `${court} Court`
-  return `${district} District · ${court} Court`
+  if (!district || isNamedAfter(court, district)) return courtTitle(court)
+  return `${district} District · ${courtTitle(court)}`
 }
 
 export function caseCourtParts(c) {
@@ -316,13 +359,13 @@ export function caseCourtParts(c) {
   if (isHighCourt(court)) return { district: '', court }
   return {
     district: district && !isOwnDistrict(court, district) ? `${district} District` : '',
-    court: `${court} Court`,
+    court: courtTitle(court),
   }
 }
 
 export function courtDistrictLabel(court, district) {
   if (!court) return district || ''
   if (isHighCourt(court)) return court
-  if (!district || isOwnDistrict(court, district)) return `${court} Court`
+  if (!district || isNamedAfter(court, district)) return courtTitle(court)
   return `${district} District Court · ${court}`
 }

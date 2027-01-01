@@ -9,7 +9,11 @@
   body.is-printing-sheet > .print-sheet { display: block; page: print-sheet; }
   body.is-printing-sheet > .print-sheet,
   body.is-printing-sheet > .print-sheet * { visibility: visible; }
-  .print-sheet__page { display: block; margin: 0; padding: 0; line-height: 0; text-align: center; break-inside: avoid; }
+  .print-sheet__page { display: block; margin: 0; padding: 0; line-height: 0; text-align: center; overflow: hidden; break-inside: avoid; }
   .print-sheet__page + .print-sheet__page { break-before: page; }
-  .print-sheet__image { display: inline-block; width: auto; height: auto; max-width: 100%; max-height: 99vh; }
+  .print-sheet__image { display: inline-block; width: min(100%, calc(var(--sheet-ratio, 0.7) * 128%)); height: auto; }
+}
+
+@media print and (orientation: landscape) {
+  .print-sheet__image { width: min(100%, calc(var(--sheet-ratio, 0.7) * 64%)); }
 }

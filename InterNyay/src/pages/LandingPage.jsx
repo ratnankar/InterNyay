@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import api, { publicApi } from '../services/api'
 import PricingCards from '../components/common/PricingCards'
-import BrandMark, { BrandLogo } from '../components/common/BrandMark'
+import { BrandLogo } from '../components/common/BrandMark'
 import Icon from '../components/common/Icon'
 import ScrollToTopButton from '../components/common/ScrollToTopButton'
-import { MOBILE_APPS } from '../constants/appLinks'
-import calendarLogo from '../assets/apps/calendar.png'
-import scanLogo from '../assets/apps/scan.png'
+import { MOBILE_APPS, appDownloads } from '../constants/appLinks'
 import { getErrorMessage } from '../utils/errorMessages'
 
 const HERO_CHECKS = [
-  'Built for Delhi District Courts, Delhi High Court and Supreme Court',
+  'Built for District Courts in Delhi, Haryana and Uttar Pradesh, Delhi High Court and Supreme Court',
   'Associates covered by your plan',
   'Sign up with email or Google',
 ]
@@ -50,9 +48,9 @@ const TRUST = [
 
 const FAQS = [
   { q: 'Who is InterNyay for?',
-    a: 'Advocates practising in the Delhi District Courts, the Delhi High Court and the Supreme Court, and the associates who work with them, from a solo practice to a chamber with several juniors. It is built around how these courts work: CNR numbers, cause lists, court numbers, court holidays and the Court Fees Act.' },
+    a: 'Advocates practising in the Delhi District Courts, the District Courts of Gurugram, Faridabad and Gautam Buddha Nagar, the Delhi High Court and the Supreme Court, and the associates who work with them, from a solo practice to a chamber with several juniors. It is built around how these courts work: CNR numbers, cause lists, court numbers, court holidays and the Court Fees Act.' },
   { q: 'Which courts does InterNyay cover?',
-    a: 'For now: the Delhi District Courts (Saket, Patiala House, Rouse Avenue, Tis Hazari, Rohini, Karkardooma and Dwarka), the Delhi High Court and the Supreme Court of India. Cases, hearings, clients, fees and documents are available for all three, and eCourts updates use the case\'s CNR number. Judges on leave, the bail and duty magistrate rosters, the police directory and the DRT and consumer commission jurisdiction lookup cover the Delhi District Courts and Delhi. Judges on leave also covers Gurugram. Other courts are not covered yet.' },
+    a: 'For now: the Delhi District Courts (Saket, Patiala House, Rouse Avenue, Tis Hazari, Rohini, Karkardooma and Dwarka), the Gurugram and Faridabad District Courts in Haryana, the Gautam Buddha Nagar District Courts in Uttar Pradesh, the Delhi High Court and the Supreme Court of India. Cases, hearings, clients, fees and documents are available for all of them, and eCourts updates use the case\'s CNR number. Judges on leave, the bail and duty magistrate rosters, the police directory and the DRT and consumer commission jurisdiction lookup cover the Delhi District Courts and Delhi. Judges on leave also covers Gurugram and Gautam Buddha Nagar. Other courts are not covered yet.' },
   { q: 'Where do hearing dates and orders come from?',
     a: 'InterNyay reads a case\'s status, next date, past hearing dates and order files from eCourts. You can still enter or correct dates yourself, and orders you upload by hand are kept with the hearing.' },
   { q: 'How do cause list numbers work?',
@@ -64,7 +62,7 @@ const FAQS = [
   { q: 'Can the AI assistant change my cases?',
     a: 'No. It only reads. It answers questions about your own cases, hearings, fees, documents and tasks, plus directory data such as police stations and jurisdiction. It is part of the plans that include it.' },
   { q: 'Does it work on my phone?',
-    a: 'Yes. InterNyay runs in your phone’s browser and adapts to the screen. There are also two companion apps, InterNyay Calendar and InterNyay Scan: see Mobile apps on this page.' },
+    a: 'Yes. InterNyay runs in your phone’s browser and adapts to the screen. There is also the InterNyay app, with InterNyay Calendar and InterNyay Doc alongside it: see Mobile apps on this page.' },
   { q: 'How do I change my plan?',
     a: 'Open My Plan inside the app to see what your plan includes. Free plans switch instantly; for any other plan you send a request, or use the contact form on this page.' },
 ]
@@ -137,19 +135,11 @@ function Points({ items }) {
   )
 }
 
-const APP_LOGOS = { calendar: calendarLogo, scan: scanLogo }
-
 function AppCard({ app }) {
-  const { playStore, appStore, apk } = app.links
-  const links = [
-    playStore && { href: playStore, label: 'Get it on Google Play' },
-    !playStore && apk && { href: apk, label: 'Download for Android (APK)' },
-    appStore && { href: appStore, label: 'Download on the App Store' },
-  ].filter(Boolean)
-  const waiting = [!playStore && !apk && 'Android', !appStore && 'iPhone'].filter(Boolean)
+  const { links, waiting } = appDownloads(app)
   return (
     <article className="lx-app">
-      <img className="lx-app__logo" src={APP_LOGOS[app.id]} alt={`${app.name} logo`} width="64" height="64" loading="lazy" />
+      <img className="lx-app__logo" src={app.logo} alt={`${app.name} logo`} width="64" height="64" loading="lazy" />
       <h3>{app.name}</h3>
       <p>{app.text}</p>
       <Points items={app.points} />
@@ -330,7 +320,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
         <i className="lx-orb lx-orb--b" aria-hidden="true" />
         <div className="lx-wrap lx-hero__grid">
           <div className="lx-hero__copy">
-            <p className="lx-pill"><Icon name="gavel" />Legal practice management for Delhi advocates</p>
+            <p className="lx-pill"><Icon name="gavel" />Your chamber, in your pocket</p>
             <h1>Manage your entire legal practice, <span className="lx-shine">digitally.</span></h1>
             <p className="lx-hero__sub">
               Cases, hearings, clients, fees, documents and court updates, organised for the way
@@ -449,7 +439,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
         <div className="lx-wrap">
           <div className="lx-head">
             <h2>Run your entire practice in one place</h2>
-            <p>Every tool a chamber needs for the daily work, built around the Delhi District Courts, the Delhi High Court and the Supreme Court, and working together.</p>
+            <p>Every tool a chamber needs for the daily work, built around the District Courts of Delhi, Haryana and Uttar Pradesh, the Delhi High Court and the Supreme Court, and working together.</p>
           </div>
 
           <article className="lx-row">
@@ -508,7 +498,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
             </div>
             <div className="lx-row__mock lx-live" aria-hidden="true">
               <div className="lx-phone">
-                <div className="lx-phone__bar"><span className="lx-phone__avatar"><BrandMark size="sm" /></span><div><strong>InterNyay</strong><span>WhatsApp</span></div></div>
+                <div className="lx-phone__bar"><img className="lx-phone__avatar" src={MOBILE_APPS[0].logo} alt="" width="34" height="34" loading="lazy" /><div><strong>InterNyay</strong><span>WhatsApp</span></div></div>
                 <div className="lx-phone__chat">
                   <div className="lx-msg lx-msg--1">
                     <p className="lx-typing"><i /><i /><i /></p>
@@ -609,7 +599,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
         <div className="lx-wrap">
           <div className="lx-head">
             <h2>Take InterNyay to court with you</h2>
-            <p>Two companion apps that use your InterNyay account.</p>
+            <p>The InterNyay app and two companion apps, all on the same account.</p>
           </div>
           <div className="lx-apps__grid">
             {MOBILE_APPS.map(app => <AppCard key={app.id} app={app} />)}
@@ -747,7 +737,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
         <div className="lx-wrap lx-footer__grid">
           <div className="lx-footer__brand">
             <span className="lx-footer__logo"><BrandLogo tagline={false} /></span>
-            <p>Practice management for advocates at the Delhi District Courts, Delhi High Court and Supreme Court. Cases, hearings, clients, fees and documents in one place.</p>
+            <p>Practice management for advocates at the District Courts of Delhi, Gurugram, Faridabad and Gautam Buddha Nagar, the Delhi High Court and the Supreme Court. Cases, hearings, clients, fees and documents in one place.</p>
           </div>
           <nav className="lx-footer__col" aria-label="Product">
             <h4>Product</h4>

@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import SeeMore from '../common/SeeMore'
 import useSessionState from '../../hooks/useSessionState'
 import useGroupedSeeMore from '../../hooks/useGroupedSeeMore'
-import { isHighCourt, buildingWithFloor, floorRank } from '../../constants/courts'
+import { isHighCourt, buildingWithFloor, floorRank, courtTitle } from '../../constants/courts'
 import Chevron from '../common/Chevron'
 import { natural } from '../../utils/text'
 
@@ -59,7 +59,7 @@ export default function PlaceGroupedGrid({ entries: allEntries, byCourt = true, 
       g = {
         key: courtKey,
         id: `c:${courtKey}`,
-        title: !byCourt ? '' : e.court ? (isHighCourt(e.court) ? e.court : `${e.court} Court`) : emptyLabel,
+        title: !byCourt ? '' : e.court ? (isHighCourt(e.court) ? e.court : courtTitle(e.court)) : emptyLabel,
         districts: [],
         count: totals[`c:${courtKey}`] || 0,
       }

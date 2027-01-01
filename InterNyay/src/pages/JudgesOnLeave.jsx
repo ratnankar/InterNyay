@@ -2,12 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useApp } from '../context/AppContext'
 import api from '../services/api'
 import { onLiveRefresh } from '../utils/liveRefresh'
-import {
-  useCourts,
-  useCourtSelection,
-  courtDistrictLabel,
-  hasNamedDistricts,
-} from '../constants/courts'
+import { useCourts, useCourtSelection, courtDistrictLabel, hasNamedDistricts, stateOf, courtsInState, firstCourtIn } from '../constants/courts'
 
 import Icon from '../components/common/Icon'
 import SearchInput from '../components/common/SearchInput'
@@ -26,6 +21,7 @@ import { nameSearchMatches } from '../utils/judgeMatch'
 import Chevron from '../components/common/Chevron'
 import { WEEKDAYS, pad2 } from '../utils/text'
 import { ErrorState, LoadingRows } from '../components/common/ListState'
+import StateChips from '../components/common/StateChips'
 
 const archiveEntryDate = e => e.monthStart
 
@@ -62,7 +58,7 @@ function expandByMonth(j, status) {
 }
 
 function CourtFilter({ court, setCourt, district, setDistrict }) {
-  const { courtNames, hierarchy, loaded } = useCourts()
+  const { courtNames, hierarchy, states, loaded } = useCourts()
   const rootRef = useRef(null)
 
   useEffect(() => {
@@ -77,28 +73,36 @@ function CourtFilter({ court, setCourt, district, setDistrict }) {
   }, [court, district, courtNames.length])
 
   const showDistricts = court !== 'All' && hasNamedDistricts(court)
+  const state = court === 'All' ? '' : stateOf(court)
+  const pickCourt = c => {
+    setCourt(c)
+    setDistrict(hierarchy[c][0])
+  }
 
   return (
     <div className="qa-court-filter leave-filters" ref={rootRef}>
+      {states.length > 1 && (
+        <div className="leave-filters__group">
+          <StateChips className="qa-filter-row leave-filters__row" states={states} value={state}
+            onPick={s => { const c = firstCourtIn(s); if (c) pickCourt(c) }} />
+        </div>
+      )}
       <div className="leave-filters__group">
         <div className="qa-filter-row leave-filters__row" data-hscroll role="group" aria-label="Court">
           {!loaded && courtNames.length === 0
             ? [0, 1, 2, 3].map(i => <span key={i} className="leave-filters__skeleton" aria-hidden="true" />)
-            : courtNames.map(c => (
+            : courtsInState(courtNames, state).map(c => (
               <button aria-pressed={!!(court === c)}
                 key={c}
                 type="button"
                 className={`qa-filter-btn${court === c ? ' active' : ''}`}
-                onClick={() => {
-                  setCourt(c)
-                  setDistrict(hierarchy[c][0])
-                }}
+                onClick={() => pickCourt(c)}
               >{c}</button>
             ))}
         </div>
       </div>
 
-      {showDistricts && (
+      {showDistricts && hierarchy[court].length > 1 && (
         <div className="leave-filters__group">
           <div className="qa-filter-row leave-filters__row" data-hscroll role="group" aria-label="District">
             {hierarchy[court].map(d => (
@@ -612,7 +616,7 @@ export default function JudgesOnLeavePage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Judges on Leave</h1>
-          <p className="page-subtitle">Current, upcoming &amp; past judicial leave — Delhi District Courts</p>
+          <p className="page-subtitle">Current, upcoming &amp; past judicial leave — District Courts</p>
         </div>
       </div>
 

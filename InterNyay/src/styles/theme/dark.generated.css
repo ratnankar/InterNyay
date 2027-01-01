@@ -214,6 +214,7 @@ html[data-theme="dark"] .file-numbers__clash { color: #eef2f9; }
 /* styles/pages/profile.css */
 html[data-theme="dark"] .advocate-code__value { color: #eef2f9; }
 html[data-theme="dark"] .associate-list__name { color: #eef2f9; }
+html[data-theme="dark"] .mobile-apps__name { color: #eef2f9; }
 html[data-theme="dark"] .account-danger { border-color: #361a1a; }
 html[data-theme="dark"] .account-action__title { color: #eef2f9; }
 
@@ -698,8 +699,16 @@ html[data-theme="dark"] .legal__card a { color: #ebca70; }
 
 /* styles/refine/base.css */
 html[data-theme="dark"] :is(.exp-card__arrow, .doc-group__arrow, .qa-card__arrow, .place-group__arrow) .chevron { color: #e2c06f; }
+html[data-theme="dark"] .skeleton { --sk-fill: #131a25; }
 
 /* styles/refine/contrast.css */
 html[data-theme="dark"] body .case-card__status { color: color-mix(in srgb, var(--case-accent) 76%, #bed2ef); }
 html[data-theme="dark"] body .misc-status { color: color-mix(in srgb, var(--status-color) 76%, #bed2ef); }
 html[data-theme="dark"] body .stat-card__value.stat--pending { color: #e8ab5b; }
+
+/* styles/refine/screens.css */
+html[data-theme="dark"] body .app-main .stat-card .stat-card__value.stat--info { color: #57a0e7; }
+
+/* styles/refine/case-open.css */
+html[data-theme="dark"] body .case-sheet.case-sheet .case-detail__note { background: #282012; }
+html[data-theme="dark"] body .case-sheet.case-sheet .case-detail__note .icon { color: #e5a349; }

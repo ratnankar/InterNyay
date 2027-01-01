@@ -13,6 +13,7 @@ import ModalPortal from './ModalPortal'
 import useSessionState from '../../hooks/useSessionState'
 import ArchiveHead from './ArchiveHead'
 import { formatDay } from '../../utils/dateUtils'
+import renderCourtOptions from './courtOptions'
 
 const byNumber = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true })
 
@@ -257,7 +258,7 @@ export default function SuccessorCourts({ admin = false }) {
             <Dropdown aria-label="Court" className="form-input" value={pick.court}
                       onChange={e => setPick({ court: e.target.value, district: '', building: '', floor: '', courtNo: '' })}>
               <option value="">All courts</option>
-              {options.courts.map(c => <option key={c} value={c}>{c}</option>)}
+              {renderCourtOptions(options.courts)}
             </Dropdown>
           </div>
 

@@ -8,7 +8,7 @@ import { formatDate, formatDay, formatDisplayDate } from '../../utils/dateUtils'
 import {
   APPLICATION_CHOICES, docIcon, isDisposed, isValidCnr, resolveApplicationType, splitApplicationType, statusSlug,
 } from '../misc/miscUtils'
-import { useCourts, getDistricts, getCourtNosByBuilding, buildingWithFloor, hasNamedDistricts, isHighCourt } from '../../constants/courts'
+import { useCourts, getDistricts, getCourtNosByBuilding, buildingWithFloor, hasNamedDistricts, isHighCourt, stateOf, courtsInState, highCourtsIn, firstCourtIn } from '../../constants/courts'
 import { judgesForRoom } from '../../utils/courtMatch'
 import useOverlayClose from '../../hooks/useOverlayClose'
 import Dropdown from '../common/Dropdown'
@@ -23,6 +23,7 @@ import SearchPick from '../misc/SearchPick'
 import Chevron from '../common/Chevron'
 import { cleanCnr } from '../../utils/text'
 import { KEY_SEP, roomKey } from '../../utils/roomKey'
+import StateSelect from '../common/StateSelect'
 
 function DocRow({ doc, onView, onDownload, onDelete }) {
   return (
@@ -75,7 +76,7 @@ function DocBlock({ title, hint, empty, uploadLabel, onPick, multiple = false, b
 
 export default function MiscApplicationDetailModal({ app, onChange, onDeleted, onClose }) {
   const { addToast, bumpHearings, handleViewDocument, handleDownloadDocument, cases, clients, setCases } = useApp()
-  const { courtNames, highCourts } = useCourts()
+  const { courtNames, states } = useCourts()
   const overlayHandlers = useOverlayClose(onClose)
 
   const [editing, setEditing] = useState(false)
@@ -312,6 +313,15 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
     </DocBlock>
   )
 
+  function changeCourt(court) {
+    setDraft(d => ({ ...d, court, district: getDistricts(court)[0] || '', courtNo: '', building: '', floor: '' }))
+  }
+
+  function changeState(state) {
+    const court = firstCourtIn(state)
+    if (court) changeCourt(court)
+  }
+
   return (
     <ModalPortal>
       <div className="overlay" {...overlayHandlers}>
@@ -482,22 +492,25 @@ export default function MiscApplicationDetailModal({ app, onChange, onDeleted, o
                     <input aria-label="16-character CNR" className="form-input" maxLength={24} placeholder="16-character CNR" value={draft.cnrNo}
                       onChange={e => setDraft(d => ({ ...d, cnrNo: e.target.value }))} />
                   </div>
+                  {states.length > 1 && (
+                    <div>
+                      <label className="form-label">State</label>
+                      <StateSelect value={stateOf(draft.court)} states={states} onChange={changeState} />
+                    </div>
+                  )}
                   <div>
                     <label className="form-label">Court<Req /></label>
                     <Dropdown className="form-input" value={draft.court}
-                      onChange={e => {
-                        const court = e.target.value
-                        setDraft(d => ({ ...d, court, district: getDistricts(court)[0] || '', courtNo: '', building: '', floor: '' }))
-                      }}>
+                      onChange={e => changeCourt(e.target.value)}>
                       <option value="">Select Court</option>
-                      {courtNames.length > 0 && (
+                      {courtsInState(courtNames, stateOf(draft.court)).length > 0 && (
                         <optgroup label="District Courts">
-                          {courtNames.map(c => <option key={c} value={c}>{c}</option>)}
+                          {courtsInState(courtNames, stateOf(draft.court)).map(c => <option key={c} value={c}>{c}</option>)}
                         </optgroup>
                       )}
-                      {highCourts.length > 0 && (
+                      {highCourtsIn(stateOf(draft.court)).length > 0 && (
                         <optgroup label="High Courts">
-                          {highCourts.map(c => <option key={c} value={c}>{c}</option>)}
+                          {highCourtsIn(stateOf(draft.court)).map(c => <option key={c} value={c}>{c}</option>)}
                         </optgroup>
                       )}
                     </Dropdown>
