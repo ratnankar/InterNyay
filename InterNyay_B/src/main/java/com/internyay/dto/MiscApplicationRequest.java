@@ -14,7 +14,9 @@ public class MiscApplicationRequest {
     public Long clientId;
     @Size(max = 500) public String caseTitle;
     @Size(max = 255) public String caseNo;
+    @Size(max = 255) public String fileNo;
     public String cnrNo;
+    public String lookupToken;
     public String court;
     public String district;
 

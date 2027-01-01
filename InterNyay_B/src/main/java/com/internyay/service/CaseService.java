@@ -130,7 +130,7 @@ public class CaseService {
             hearingDays.assertAllowed(nextHearing, userId);
         }
 
-        boolean portalApplication = byCnr && MiscTag.in(caseNo);
+        boolean portalApplication = byCnr && !req.isMiscOnly() && MiscTag.in(caseNo);
 
         Case c = Case.builder()
                 .title(CaseText.normalizeTitle(req.getTitle()))
@@ -153,7 +153,7 @@ public class CaseService {
         applyNonClients(c, req.getNonClients());
         applyClientSubTypes(c, req.getClientSubTypes());
         applyClientCaseNames(c, req.getClientCaseNames());
-        if (!c.isMiscPortal()) numberNewCase(c, req, userId);
+        if (!c.isMiscPortal() || blankToNull(req.getFileNo()) != null) numberNewCase(c, req, userId);
 
         FeeMapper.applyFeeFields(c, req);
         clearStageWhenClosed(c);

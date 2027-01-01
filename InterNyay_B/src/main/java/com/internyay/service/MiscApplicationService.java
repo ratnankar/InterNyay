@@ -205,7 +205,9 @@ public class MiscApplicationService {
 
         Case legalCase = req.isNewCase() ? createCase(req, userId) : linkableCase(req.getCaseId(), userId);
 
-        if (hearing != null) hearingDays.assertAllowed(hearing, userId, legalCase.getId());
+        boolean fetched = isFetched(req) && legalCase.getCnrNo() != null;
+        if (fetched) hearing = legalCase.getNextHearing();
+        else if (hearing != null) hearingDays.assertAllowed(hearing, userId, legalCase.getId());
 
         MiscApplication saved = repo.save(MiscApplication.builder()
                 .legalCase(legalCase)
@@ -213,12 +215,12 @@ public class MiscApplicationService {
                 .applicationType(type)
                 .filingDate(filing)
                 .hearingDate(hearing)
-                .status(MiscApplication.PENDING)
+                .status(CaseStatuses.isClosed(legalCase.getStatus()) && fetched ? MiscApplication.DISPOSED_OFF : MiscApplication.PENDING)
                 .caseCreatedHere(req.isNewCase())
                 .linkedCaseId(linkTarget == null ? null : linkTarget.getId())
                 .build());
 
-        recordHearing(saved);
+        if (!fetched) recordHearing(saved);
         if (req.isNewCase()) {
             adoptCnr(saved, userId);
             saved = repo.save(saved);
@@ -258,6 +260,7 @@ public class MiscApplicationService {
             portal.setCourtNo(req.getCourtNo());
             portal.setBuilding(req.getBuilding());
             portal.setFloor(req.getFloor());
+            applyFileNo(portal, req.getFileNo());
             caseService.update(a.getLegalCase().getId(), portal, userId);
             return toDto(repo.save(a));
         }
@@ -470,10 +473,27 @@ public class MiscApplicationService {
         cr.setFloor(blankToNull(req.getFloor()));
         cr.setClientId(req.getClientId());
         cr.setStatus("Pending");
+        cr.setFileNo(blankToNull(req.getFileNo()));
         cr.setAddMode("MANUAL");
+        if (isFetched(req)) {
+            cr.setAddMode("CNR");
+            cr.setLookupToken(req.getLookupToken().trim());
+            cr.setFilingDate(blankToNull(req.getFilingDate()));
+            cr.setNextHearing(blankToNull(req.getHearingDate()));
+        }
 
         CaseDto created = caseService.create(cr, userId);
         return ownedCase(created.getId(), userId);
+    }
+
+    private static boolean isFetched(MiscApplicationRequest req) {
+        return req.isNewCase() && blankToNull(req.getLookupToken()) != null && blankToNull(req.getCnrNo()) != null;
+    }
+
+    private static void applyFileNo(CaseRequest cr, String fileNo) {
+        if (fileNo == null) return;
+        cr.setFileNo(fileNo.trim());
+        cr.setNoFileNumber(fileNo.isBlank());
     }
 
     private void moveToCase(MiscApplication a, Long caseId, Long userId) {
@@ -497,6 +517,7 @@ public class MiscApplicationService {
         cr.setCourtNo(req.getCourtNo());
         cr.setBuilding(req.getBuilding());
         cr.setFloor(req.getFloor());
+        applyFileNo(cr, req.getFileNo());
         cr.setIdsOptional(true);
         caseService.update(a.getLegalCase().getId(), cr, userId);
     }

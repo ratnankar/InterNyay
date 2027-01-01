@@ -3,6 +3,7 @@ package com.internyay.scraper;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class DistrictSiteUrls {
 
@@ -10,7 +11,13 @@ public final class DistrictSiteUrls {
 
     private static final Map<String, String> ALIASES = Map.of("rouseavenue", "newdelhi");
 
+    private static final Set<String> TYPED_CAPTCHA = Set.of("gautambuddhanagar", "faridabad");
+
     private DistrictSiteUrls() {
+    }
+
+    public static boolean captchaByHand(String district) {
+        return TYPED_CAPTCHA.contains(squash(district));
     }
 
     public static Optional<String> baseUrlFor(String district) {

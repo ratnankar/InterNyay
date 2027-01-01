@@ -96,7 +96,7 @@ public class CourtPreferenceService {
 
     private static CourtPreferenceDto.Place place(Court c, Map<String, Long> counts) {
         return CourtPreferenceDto.Place.builder()
-                .id(c.getId()).court(c.getCourt()).district(c.getDistrict())
+                .id(c.getId()).court(c.getCourt()).district(c.getDistrict()).state(c.getState())
                 .cases(counts.getOrDefault(key(c.getCourt(), c.getDistrict()), 0L))
                 .build();
     }

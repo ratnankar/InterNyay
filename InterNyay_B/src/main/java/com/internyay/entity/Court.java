@@ -30,6 +30,10 @@ public class Court {
     @Column(name = "court_no", nullable = false, length = 50)
     private String courtNo;
 
+    @Builder.Default
+    @Column(name = "state", nullable = false, length = 50)
+    private String state = "";
+
     @Column(name = "high_court", nullable = false)
     private boolean highCourt;
 

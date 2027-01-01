@@ -39,7 +39,7 @@ import java.util.function.Supplier;
 @Service
 public class CauseListBrowseService {
 
-    public record District(String district, String court) {}
+    public record District(String district, String court, String state) {}
 
     public record Choice(String value, String text) {}
 
@@ -107,7 +107,8 @@ public class CauseListBrowseService {
     }
 
     public List<District> districts() {
-        return DistrictLeaveUrls.URLS.stream().map(d -> new District(d.district(), d.court())).toList();
+        return DistrictLeaveUrls.URLS.stream()
+                .map(d -> new District(d.district(), DistrictLeaveUrls.courtLabel(d), d.state())).toList();
     }
 
     public List<Choice> complexes(String district) {
@@ -189,7 +190,7 @@ public class CauseListBrowseService {
         synchronized (held) {
             byte[] image = first != null ? first : captcha(id, held);
 
-            int tries = Math.min(autoAttempts, solver.maxAttempts());
+            int tries = DistrictSiteUrls.captchaByHand(district) ? 0 : Math.min(autoAttempts, solver.maxAttempts());
             for (int attempt = 1; solver.available() && attempt <= tries
                     && System.currentTimeMillis() - ready < AUTO_BUDGET_MS; attempt++) {
                 Optional<String> text = solver.solve(image, captchaLength);

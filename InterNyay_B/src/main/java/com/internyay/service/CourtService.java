@@ -5,6 +5,7 @@ import com.internyay.dto.CourtRequest;
 import com.internyay.entity.Court;
 import com.internyay.repository.CaseRepository;
 import com.internyay.repository.CourtRepository;
+import com.internyay.util.CourtStates;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,16 @@ public class CourtService {
         return repo.findAllByOrderByIdAsc().stream()
                 .filter(c -> c.getDistrict().equalsIgnoreCase(wanted))
                 .map(Court::getCourt).findFirst();
+    }
+
+    public String courtFor(String preferred, String district) {
+        String wanted = trimToEmpty(preferred);
+        List<Court> all = repo.findAllByOrderByIdAsc();
+        return all.stream()
+                .filter(c -> c.getDistrict().equalsIgnoreCase(district) && c.getCourt().equalsIgnoreCase(wanted))
+                .map(Court::getCourt).findFirst()
+                .or(() -> courtOf(district))
+                .orElse(wanted);
     }
 
     public Optional<String> highCourt(String court) {
@@ -122,7 +133,8 @@ public class CourtService {
                 .filter(r -> r.getDistrict().isEmpty() && r.getBuilding().isEmpty() && r.getFloor().isEmpty() && r.getCourtNo().isEmpty())
                 .findFirst()
                 .orElseGet(() -> repo.save(Court.builder().court(ofCourt.get(0).getCourt())
-                        .district("").building("").floor("").courtNo("").highCourt(false).build()));
+                        .district("").building("").floor("").courtNo("").highCourt(false)
+                        .state(ofCourt.get(0).getState()).build()));
     }
 
     public String requireCourtNo(Court place, String courtNo) {
@@ -189,12 +201,12 @@ public class CourtService {
                         + " in the court table. Add it under Admin > Courts first"));
     }
 
-    private void insert(String court, String district, String building, String floor, String courtNo, boolean highCourt) {
+    private void insert(String court, String district, String building, String floor, String courtNo, boolean highCourt, String state) {
         String c = trimToEmpty(court);
         if (c.isEmpty()) return;
         String d = trimToEmpty(district), b = trimToEmpty(building), f = trimToEmpty(floor), n = trimToEmpty(courtNo);
         if (!repo.existsByCourtAndDistrictAndBuildingAndFloorAndCourtNo(c, d, b, f, n)) {
-            repo.save(Court.builder().court(c).district(d).building(b).floor(f).courtNo(n).highCourt(highCourt).build());
+            repo.save(Court.builder().court(c).district(d).building(b).floor(f).courtNo(n).highCourt(highCourt).state(state).build());
         }
     }
 
@@ -249,6 +261,7 @@ public class CourtService {
         boolean exists = !rows.isEmpty();
         boolean isHigh = exists ? rows.stream().anyMatch(Court::isHighCourt) : req.isHighCourt();
         String stored = exists ? rows.get(0).getCourt() : court;
+        String state = exists ? rows.get(0).getState() : CourtStates.canonical(req.getState());
 
         if (isHigh && !district.isEmpty()) {
             throw new IllegalArgumentException(stored + " is a high court and cannot have districts");
@@ -280,13 +293,13 @@ public class CourtService {
         }
 
         if (!exists && district.isEmpty() && building.isEmpty() && floor.isEmpty() && courtNo.isEmpty()) {
-            insert(stored, "", "", "", "", isHigh);
+            insert(stored, "", "", "", "", isHigh, state);
         } else {
-            if (!exists) insert(stored, "", "", "", "", isHigh);
-            if (!storedDistrict.isEmpty()) insert(stored, storedDistrict, "", "", "", false);
-            if (!building.isEmpty()) insert(stored, storedDistrict, storedBuilding, "", "", isHigh);
-            if (!floor.isEmpty()) insert(stored, storedDistrict, storedBuilding, storedFloor, "", isHigh);
-            if (!courtNo.isEmpty()) insert(stored, storedDistrict, storedBuilding, storedFloor, courtNo, isHigh);
+            if (!exists) insert(stored, "", "", "", "", isHigh, state);
+            if (!storedDistrict.isEmpty()) insert(stored, storedDistrict, "", "", "", false, state);
+            if (!building.isEmpty()) insert(stored, storedDistrict, storedBuilding, "", "", isHigh, state);
+            if (!floor.isEmpty()) insert(stored, storedDistrict, storedBuilding, storedFloor, "", isHigh, state);
+            if (!courtNo.isEmpty()) insert(stored, storedDistrict, storedBuilding, storedFloor, courtNo, isHigh, state);
         }
         return list();
     }

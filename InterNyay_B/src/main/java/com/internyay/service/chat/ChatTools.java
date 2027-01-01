@@ -1207,6 +1207,7 @@ public class ChatTools {
                 .put("applicationType", a.applicationType)
                 .put("caseTitle", a.caseTitle)
                 .put("caseNo", a.caseNo)
+                .put("fileNo", a.fileNo)
                 .put("cnrNo", a.cnrNo)
                 .put("court", a.court)
                 .put("district", a.district)

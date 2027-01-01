@@ -1,5 +1,6 @@
 package com.internyay.service;
 
+import com.internyay.util.CourtStates;
 import com.internyay.dto.WhatsAppSendResultDto;
 import com.internyay.dto.WhatsAppStatusDto;
 import com.internyay.entity.*;
@@ -235,7 +236,7 @@ public class WhatsAppReminderService {
     private String courtName(Case c) {
         String court = c.getCourt() == null ? "" : c.getCourt().trim();
         if (court.isEmpty()) return "-";
-        return courtService.highCourt(court).isPresent() ? court : court + " Court";
+        return courtService.highCourt(court).isPresent() ? court : CourtStates.courtTitle(court);
     }
 
     private static String courtNoText(Case c) {

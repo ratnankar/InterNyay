@@ -23,6 +23,7 @@ public class MiscApplicationDto {
     public Long caseId;
     public String caseTitle;
     public String caseNo;
+    public String fileNo;
     public String court;
     public String district;
     public String courtNo;
@@ -75,6 +76,7 @@ public class MiscApplicationDto {
                 .caseId(c.getId())
                 .caseTitle(c.getTitle())
                 .caseNo(c.getCaseNo())
+                .fileNo(c.getFileNo())
                 .court(c.getCourt())
                 .district(c.getDistrict())
                 .courtNo(c.getCourtNo())

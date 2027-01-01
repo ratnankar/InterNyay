@@ -15,4 +15,5 @@ public class CourtRequest {
     private String courtNo;
 
     private boolean highCourt;
+    private String state;
 }

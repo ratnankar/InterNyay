@@ -28,6 +28,7 @@ public interface MiscApplicationRepository extends JpaRepository<MiscApplication
              OR LOWER(c.title) LIKE LOWER(CONCAT('%', :search, '%'))
              OR LOWER(c.caseNo) LIKE LOWER(CONCAT('%', :search, '%'))
              OR LOWER(c.cnrNo) LIKE LOWER(CONCAT('%', :search, '%'))
+             OR LOWER(c.fileNo) LIKE LOWER(CONCAT('%', :search, '%'))
              OR LOWER(cl.name) LIKE LOWER(CONCAT('%', :search, '%')))
         """,
         countQuery = """
@@ -44,6 +45,7 @@ public interface MiscApplicationRepository extends JpaRepository<MiscApplication
              OR LOWER(c.title) LIKE LOWER(CONCAT('%', :search, '%'))
              OR LOWER(c.caseNo) LIKE LOWER(CONCAT('%', :search, '%'))
              OR LOWER(c.cnrNo) LIKE LOWER(CONCAT('%', :search, '%'))
+             OR LOWER(c.fileNo) LIKE LOWER(CONCAT('%', :search, '%'))
              OR LOWER(cl.name) LIKE LOWER(CONCAT('%', :search, '%')))
         """)
     Page<MiscApplication> findByFilters(Long userId, String status, String outcome, Long caseId, String search, Pageable pageable);

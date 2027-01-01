@@ -157,7 +157,7 @@ public class DistrictCauseListRelayService {
             @Value("${causelist.district-site.enabled:true}") boolean siteEnabled,
             @Value("${causelist.district.auto-budget-seconds:20}") int autoBudgetSeconds,
             @Value("${causelist.district.state-code:26}") String stateCode,
-            @Value("${causelist.district.state-codes:Gurugram=14}") String stateCodes,
+            @Value("${causelist.district.state-codes:Gurugram=14,Faridabad=14,Gautam Buddha Nagar=13}") String stateCodes,
             @Value("${causelist.district.session-ttl-minutes:10}") int ttlMinutes) {
         this.caseRepo = caseRepo;
         this.hearingRepo = hearingRepo;
@@ -309,7 +309,7 @@ public class DistrictCauseListRelayService {
             try {
                 Pending held = prepareForList(run, task);
 
-                if (solver.available()) {
+                if (solver.available() && !DistrictSiteUrls.captchaByHand(task.district())) {
                     Auto auto = readAutomatically(held);
 
                     if (auto != null) {
@@ -438,7 +438,7 @@ public class DistrictCauseListRelayService {
 
         if (tasks.isEmpty()) return UnattendedResult.EMPTY;
 
-        if (!solver.available()) {
+        if (!solver.available() && tasks.stream().noneMatch(t -> DistrictSiteUrls.captchaByHand(t.district()))) {
             note.accept("CAPTCHA solver unavailable: " + tasks.size() + " court room(s) left for an admin or the next run");
             return new UnattendedResult(tasks.size(), 0, tasks.size(), 0, 0);
         }
@@ -454,6 +454,12 @@ public class DistrictCauseListRelayService {
                 note.accept("Time limit reached, " + left + " court room(s) left for the next run");
                 needCaptcha += left;
                 break;
+            }
+
+            if (DistrictSiteUrls.captchaByHand(task.district()) || !solver.available()) {
+                needCaptcha++;
+                note.accept(label(task) + ": the CAPTCHA has to be typed, left for an admin");
+                continue;
             }
 
             try {
@@ -530,13 +536,15 @@ public class DistrictCauseListRelayService {
 
         try {
             Pending held = prepareForOne(run, task);
-            Auto auto = solver.available() ? readAutomatically(held) : null;
+            boolean byHand = DistrictSiteUrls.captchaByHand(task.district());
+            Auto auto = solver.available() && !byHand ? readAutomatically(held) : null;
 
             if (auto == null) {
                 Ticket ticket = new Ticket(() -> captchaOf(held),
                         captcha -> submitOf(held, captcha),
                         result -> finishOne(held, c, result));
-                return new CaseRefresh(CaseOutcome.NEEDS_CAPTCHA, null, "The CAPTCHA could not be read automatically", ticket);
+                return new CaseRefresh(CaseOutcome.NEEDS_CAPTCHA, null,
+                        byHand ? "Type the CAPTCHA to look this case up" : "The CAPTCHA could not be read automatically", ticket);
             }
 
             if (auto.error() != null) {
@@ -988,14 +996,16 @@ public class DistrictCauseListRelayService {
     }
 
     private static Option pick(List<Option> options, String name) {
-        String wanted = squash(name);
+        String wanted = spelled(name);
+        String wantedWords = words(name);
 
         return options.stream()
                 .filter(o -> {
-                    String text = squash(o.text());
-                    return text.equals(wanted) || text.contains(wanted) || wanted.contains(text);
+                    String text = spelled(o.text());
+                    return text.equals(wanted) || text.contains(wanted) || wanted.contains(text)
+                            || words(o.text()).equals(wantedWords);
                 })
-                .min(Comparator.comparingInt((Option o) -> squash(o.text()).equals(wanted) ? 0 : 1)
+                .min(Comparator.comparingInt((Option o) -> spelled(o.text()).equals(wanted) ? 0 : 1)
                         .thenComparingInt(o -> o.text().length()))
                 .orElse(null);
     }
@@ -1005,6 +1015,18 @@ public class DistrictCauseListRelayService {
             return "the portal returned no " + what + ", it may be refusing requests from this server or its page changed";
         }
         return "the portal has: " + options.stream().map(Option::text).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private static String words(String text) {
+        return java.util.Arrays.stream((text == null ? "" : text).split("[^A-Za-z0-9]+"))
+                .map(DistrictCauseListRelayService::spelled)
+                .filter(w -> !w.isEmpty())
+                .sorted()
+                .collect(java.util.stream.Collectors.joining(" "));
+    }
+
+    private static String spelled(String text) {
+        return squash(text).replace("buddha", "budh").replace("budha", "budh");
     }
 
     private String stateOf(Task task) {

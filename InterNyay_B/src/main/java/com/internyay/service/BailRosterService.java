@@ -98,7 +98,7 @@ public class BailRosterService {
     private void applyDetails(BailRosterEntry entry, BailRosterRequest req) {
         String canonicalDistrict = courtService.requireDistrict(req.getDistrict());
         entry.setDistrict(canonicalDistrict);
-        entry.setCourt(courtService.courtOf(canonicalDistrict).orElse(req.getCourt().trim()));
+        entry.setCourt(courtService.courtFor(req.getCourt(), canonicalDistrict));
         entry.setPoliceStationAgencies(blankToNull(req.getPoliceStationAgencies()));
 
         if (req.getIssuedOn() != null) {

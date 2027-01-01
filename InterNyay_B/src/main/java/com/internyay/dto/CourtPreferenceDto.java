@@ -20,6 +20,7 @@ public class CourtPreferenceDto {
         public Long id;
         public String court;
         public String district;
+        public String state;
         public long cases;
     }
 }

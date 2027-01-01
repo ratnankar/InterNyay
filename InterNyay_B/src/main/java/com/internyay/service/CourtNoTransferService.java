@@ -206,7 +206,7 @@ public class CourtNoTransferService {
                 .filter(r -> r.getDistrict().equals(district) && r.getBuilding().equalsIgnoreCase(spelled) && r.getCourtNo().isEmpty())
                 .findFirst()
                 .orElseGet(() -> courtRepo.save(Court.builder().court(court).district(district).building(spelled)
-                        .floor("").courtNo("").highCourt(high).build()));
+                        .floor("").courtNo("").highCourt(high).state(stateOf(ofCourt)).build()));
     }
 
     private Court ensureFloor(String court, String district, String building, String floor, List<Court> ofCourt, boolean high) {
@@ -217,7 +217,11 @@ public class CourtNoTransferService {
                         && r.getFloor().equalsIgnoreCase(spelled) && r.getCourtNo().isEmpty())
                 .findFirst()
                 .orElseGet(() -> courtRepo.save(Court.builder().court(court).district(district).building(building)
-                        .floor(spelled).courtNo("").highCourt(high).build()));
+                        .floor(spelled).courtNo("").highCourt(high).state(stateOf(ofCourt)).build()));
+    }
+
+    private static String stateOf(List<Court> ofCourt) {
+        return ofCourt.isEmpty() ? "" : ofCourt.get(0).getState();
     }
 
     private static String floorSpellingIn(List<Court> ofCourt, String district, String building, String floor) {

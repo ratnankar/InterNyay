@@ -1,5 +1,7 @@
 package com.internyay.service;
 
+import com.internyay.dto.CaseDto;
+import com.internyay.dto.CaseRequest;
 import com.internyay.dto.MiscApplicationRequest;
 import com.internyay.entity.Case;
 import com.internyay.entity.MiscApplication;
@@ -11,6 +13,7 @@ import com.internyay.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -26,6 +29,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -131,5 +137,90 @@ class MiscApplicationServiceTest {
         assertThat(byDate).containsOnlyKeys("2026-10-21", "2026-10-25");
         assertThat(byDate.get("2026-10-21")).containsExactly(3L, 4L);
         assertThat(byDate.get("2026-10-25")).containsExactly(3L);
+    }
+
+    private MiscApplicationRequest ownCaseEdit(String fileNo) {
+        app.setCaseCreatedHere(true);
+        when(caseRepo.findById(3L)).thenReturn(Optional.of(app.getLegalCase()));
+        MiscApplicationRequest req = new MiscApplicationRequest();
+        req.setApplicationType("Bail Application");
+        req.setFileNo(fileNo);
+        return req;
+    }
+
+    private CaseRequest savedCase() {
+        ArgumentCaptor<CaseRequest> sent = ArgumentCaptor.forClass(CaseRequest.class);
+        verify(caseService).update(eq(3L), sent.capture(), eq(OWNER));
+        return sent.getValue();
+    }
+
+    @Test
+    void aTypedFileNumberIsSavedOnTheApplicationsOwnCase() {
+        service.update(1L, ownCaseEdit(" 42 "), OWNER);
+
+        CaseRequest sent = savedCase();
+        assertThat(sent.getFileNo()).isEqualTo("42");
+        assertThat(sent.getNoFileNumber()).isFalse();
+    }
+
+    @Test
+    void anEmptyFileNumberClearsIt() {
+        service.update(1L, ownCaseEdit(""), OWNER);
+
+        assertThat(savedCase().getNoFileNumber()).isTrue();
+    }
+
+    @Test
+    void aMissingFileNumberIsLeftAsItIs() {
+        service.update(1L, ownCaseEdit(null), OWNER);
+
+        CaseRequest sent = savedCase();
+        assertThat(sent.getFileNo()).isNull();
+        assertThat(sent.getNoFileNumber()).isNull();
+    }
+
+    @Test
+    void theFileNumberOfTheCaseIsShownOnTheApplication() {
+        app.getLegalCase().setFileNo("42");
+
+        assertThat(service.get(1L, OWNER).fileNo).isEqualTo("42");
+    }
+
+    @Test
+    void anApplicationReadFromEcourtsKeepsItsLookupAndTheHearingOfTheCase() {
+        Case own = app.getLegalCase();
+        User owner = new User();
+        owner.setId(OWNER);
+        own.setUser(owner);
+        own.setCnrNo("DLND020099992026");
+        own.setStatus("Pending");
+        own.setNextHearing(LocalDate.of(2027, 1, 9));
+        when(caseRepo.findById(3L)).thenReturn(Optional.of(own));
+        when(caseService.create(any(CaseRequest.class), eq(OWNER))).thenReturn(CaseDto.builder().id(3L).build());
+
+        MiscApplicationRequest req = new MiscApplicationRequest();
+        req.setCaseMode("NEW");
+        req.setClientId(5L);
+        req.setCaseTitle("Ramesh Kumar v. State");
+        req.setCourt("Patiala House");
+        req.setCnrNo("DLND020099992026");
+        req.setApplicationType("Bail Application");
+        req.setFileNo("42");
+        req.setLookupToken("token");
+
+        service.create(req, OWNER);
+
+        ArgumentCaptor<CaseRequest> sent = ArgumentCaptor.forClass(CaseRequest.class);
+        verify(caseService).create(sent.capture(), eq(OWNER));
+        assertThat(sent.getValue().isCnrMode()).isTrue();
+        assertThat(sent.getValue().isMiscOnly()).isTrue();
+        assertThat(sent.getValue().getLookupToken()).isEqualTo("token");
+        assertThat(sent.getValue().getFileNo()).isEqualTo("42");
+
+        ArgumentCaptor<MiscApplication> saved = ArgumentCaptor.forClass(MiscApplication.class);
+        verify(repo, atLeastOnce()).save(saved.capture());
+        assertThat(saved.getValue().getHearingDate()).isEqualTo(LocalDate.of(2027, 1, 9));
+        assertThat(saved.getValue().isPortalSynced()).isTrue();
+        verify(hearingRepo, never()).save(any());
     }
 }
