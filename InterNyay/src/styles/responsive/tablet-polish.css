@@ -83,7 +83,6 @@
 }
 @media (min-width: 861px) {
   .app-main { scroll-padding-bottom: 5rem; }
-  .app-main::after { content: ""; display: block; height: 4.5rem; }
 }
 @media (max-width: 1199px) {
   .ecs-modes, .ecs-tabs { flex-wrap: wrap; overflow: visible; }

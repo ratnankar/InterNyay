@@ -11,7 +11,7 @@ export const MOBILE_APPS = [
       'Cause list numbers, judges on leave and court notifications',
       'Ask the AI assistant about your own records, on plans that include it',
     ],
-    links: { playStore: '', appStore: '', apk: '' },
+    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1tdqaDGrEEJWtrvcqqclhJUBdCkE5v_6C/view?usp=sharing' },
   },
   {
     id: 'calendar', name: 'InterNyay Calendar', icon: 'calendar', logo: calendarLogo,
@@ -21,7 +21,7 @@ export const MOBILE_APPS = [
       'Last loaded hearings open without internet',
       'Private typed or handwritten notes, linked to a case',
     ],
-    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1pTCDL-u12Slx8JVUShrgIn7fqkDceY40/view?usp=sharing' },
+    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/14bHRTDF2vel1QmxqotKtX-PnCj90TTLP/view?usp=sharing' },
   },
   {
     id: 'scan', name: 'InterNyay Doc', icon: 'file', logo: scanLogo,
@@ -31,7 +31,7 @@ export const MOBILE_APPS = [
       'Read English and Hindi text on your phone (OCR)',
       'Upload straight to your InterNyay documents',
     ],
-    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1mIfRubWkK9u2a7aO9DarP8zOzzQU0eUb/view?usp=sharing' },
+    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1WsqEH9ESldqyxnnvFNDpCzX8mTGDnfdg/view?usp=sharing' },
   },
 ]
 

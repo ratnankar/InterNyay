@@ -1,18 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { IDLE, createDictation } from '../voice/dictation'
+import { available, createEngine } from '../voice/engine'
+import { VOICE_LANGUAGES } from '../voice/models'
 
-export const VOICE_LANGUAGES = [
-  { code: 'en-IN', label: 'English' },
-  { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
-  { code: 'pa-IN', label: 'ਪੰਜਾਬੀ (Punjabi)' },
-  { code: 'bn-IN', label: 'বাংলা (Bengali)' },
-  { code: 'mr-IN', label: 'मराठी (Marathi)' },
-  { code: 'gu-IN', label: 'ગુજરાતી (Gujarati)' },
-  { code: 'ta-IN', label: 'தமிழ் (Tamil)' },
-  { code: 'te-IN', label: 'తెలుగు (Telugu)' },
-  { code: 'kn-IN', label: 'ಕನ್ನಡ (Kannada)' },
-  { code: 'ml-IN', label: 'മലയാളം (Malayalam)' },
-  { code: 'ur-IN', label: 'اردو (Urdu)' },
-]
+export { VOICE_LANGUAGES }
 
 const LANG_KEY = 'internyay.voiceLang'
 const DEFAULT_LANG = 'en-IN'
@@ -25,81 +16,45 @@ function loadLang() {
   return DEFAULT_LANG
 }
 
-function describeError(code) {
-  switch (code) {
-    case 'not-allowed':
-    case 'service-not-allowed':
-    case 'NotAllowedError': return 'Microphone access is blocked. Allow the microphone for this site in the browser settings.'
-    case 'no-speech': return 'I did not hear anything. Tap the mic and try again.'
-    case 'audio-capture':
-    case 'NotFoundError': return 'No microphone was found.'
-    case 'network': return 'Voice needs an internet connection. Please try again.'
-    case 'language-not-supported': return 'This browser cannot listen in that language. Pick another language.'
-    default: return 'Voice input stopped. Please try again.'
-  }
-}
-
 export default function useVoiceInput(onText) {
-  const Recognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null
-  const secure = typeof window === 'undefined' || window.isSecureContext !== false
-
   const [lang, setLangState] = useState(loadLang)
-  const supported = secure && !!Recognition
+  const [supported] = useState(available)
+  const [state, setState] = useState(IDLE)
+  const latest = useRef(onText)
+  const session = useRef(null)
+  useEffect(() => { latest.current = onText }, [onText])
 
-  const [listening, setListening] = useState(false)
-  const [error, setError] = useState('')
-
-  const recognitionRef = useRef(null)
-  const onTextRef = useRef(onText)
-  useEffect(() => { onTextRef.current = onText }, [onText])
-
-  const startRecognition = useCallback(() => {
-    if (!Recognition || recognitionRef.current) return
-    const rec = new Recognition()
-    rec.lang = lang
-    rec.interimResults = true
-    rec.continuous = false
-    rec.maxAlternatives = 1
-    rec.onstart = () => setListening(true)
-    rec.onresult = e => {
-      let text = ''
-      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript
-      onTextRef.current?.(text.trim())
+  useEffect(() => {
+    if (!supported) return undefined
+    const engine = createEngine()
+    const dictation = createDictation({ engine, onText: text => latest.current?.(text), onState: setState })
+    const events = engine.subscribe(dictation.handle)
+    const hidden = () => { if (document.hidden) dictation.cancel() }
+    document.addEventListener('visibilitychange', hidden)
+    session.current = dictation
+    return () => {
+      dictation.cancel()
+      events.remove()
+      document.removeEventListener('visibilitychange', hidden)
+      session.current = null
     }
-    rec.onerror = e => { if (e.error !== 'aborted') setError(describeError(e.error)) }
-    rec.onend = () => { recognitionRef.current = null; setListening(false) }
-    recognitionRef.current = rec
-    try { rec.start() } catch { recognitionRef.current = null; setError(describeError('')) }
-  }, [Recognition, lang])
+  }, [supported])
 
-  const start = useCallback(() => {
-    setError('')
-    startRecognition()
-  }, [startRecognition])
-
-  const stop = useCallback(() => {
-    try { recognitionRef.current?.stop() } catch {}
-  }, [])
-
-  const cancel = useCallback(() => {
-    try { recognitionRef.current?.abort() } catch {}
-    setListening(false)
-  }, [])
+  const cancel = useCallback(() => { session.current?.cancel() }, [])
 
   const toggle = useCallback(() => {
-    if (listening) stop()
-    else start()
-  }, [listening, start, stop])
+    const dictation = session.current
+    if (!dictation) return
+    if (dictation.active()) dictation.stop()
+    else dictation.start(lang)
+  }, [lang])
 
   const setLang = useCallback(code => {
     if (!VOICE_LANGUAGES.some(l => l.code === code)) return
     cancel()
     setLangState(code)
-    setError('')
     try { window.localStorage.setItem(LANG_KEY, code) } catch {}
   }, [cancel])
 
-  useEffect(() => cancel, [cancel])
-
-  return { supported, listening, error, lang, setLang, toggle, cancel }
+  return { supported, ...state, lang, setLang, toggle, cancel }
 }

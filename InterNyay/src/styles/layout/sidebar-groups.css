@@ -26,6 +26,12 @@
     box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.3);
   }
   .topbar .topbar__hamburger { display: flex; }
+  body .topbar__hamburger,
+  body .sidebar__close {
+    translate: 0 min(var(--arrow-drag, 0px), calc(100vh - 10rem));
+    translate: 0 min(var(--arrow-drag, 0px), calc(100dvh - 10rem));
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
   body .sidebar__close {
     display: flex; position: fixed; z-index: 960; right: auto;
     top: calc(1.5rem + env(safe-area-inset-top, 0px)); left: calc(14rem - 1rem);

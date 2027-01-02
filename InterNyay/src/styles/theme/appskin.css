@@ -363,7 +363,7 @@ textarea {
   .admin__subtabs { width: fit-content; }
 }
 .brand-mark { display: block; flex: none; }
-.sidebar__brand { padding-left: 0.875rem; }
+.sidebar__brand { padding-left: 0.125rem; }
 .sidebar__brand-row, .topbar__brand, .lx .lx-brand, .errpage__brand, .invoice__brand, .lx .lx-footer__logo {
   display: inline-flex; align-items: center; line-height: 1.1;
 }

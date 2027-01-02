@@ -9,6 +9,7 @@ import BrandMark, { BrandLogo } from '../common/BrandMark'
 import Icon from '../common/Icon'
 import usePlanFeatures from '../../hooks/usePlanFeatures'
 import { useTheme } from '../../hooks/useTheme'
+import useDraggableArrow from '../../hooks/useDraggableArrow'
 import { preloadPage } from '../../routes/lazy'
 import { getAccounts, accountIdOf } from '../../utils/accounts'
 import FitLabel from '../common/FitLabel'
@@ -71,6 +72,7 @@ export default function Sidebar() {
   const { activeNav, setActiveNav, currentUser, handleLogout, switchAccount, addAccount, isAdmin, isAssociate } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
+  const arrow = useDraggableArrow()
   const [theme, toggleTheme] = useTheme()
 
   const [pendingNav, setPendingNav] = useState(null)
@@ -289,6 +291,7 @@ export default function Sidebar() {
       <div className="topbar">
         <button type="button"
           className="topbar__hamburger"
+          {...arrow}
           onClick={() => setMenuOpen(true)}
           aria-label="Open menu"
           aria-expanded={menuOpen}
@@ -312,6 +315,7 @@ export default function Sidebar() {
       {menuOpen && (
         <button type="button"
           className="sidebar__close"
+          {...arrow}
           onClick={() => setMenuOpen(false)}
           aria-label="Close menu"
         >

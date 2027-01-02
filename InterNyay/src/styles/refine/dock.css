@@ -74,5 +74,6 @@
 }
 
 @media (min-width: 861px) {
-  html body:has(.chat__launcher) .app-main { padding-bottom: 5.75rem; }
+  html body:has(.chat__launcher) .app-main { padding-bottom: 5rem; }
+  html body .app-main:has(.dashboard__grid) { padding-bottom: 2rem; }
 }

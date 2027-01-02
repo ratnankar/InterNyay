@@ -163,7 +163,7 @@ export default function ChatWidget() {
     removeAllConversations()
   }
 
-  const voiceStatus = voice.error || (voice.listening ? 'Listening… speak now' : '')
+  const voiceStatus = voice.error || voice.status
 
   return (
     <>
@@ -222,7 +222,7 @@ export default function ChatWidget() {
                       </select>
                     </label>
                     <p className="chat__settings-hint">
-                      {voice.supported ? 'The language you speak in when you use the mic.' : 'Voice input needs Chrome, Edge or Safari on a secure (https) page.'}
+                      {voice.supported ? 'The language you speak in when you use the mic.' : 'Voice input needs an up-to-date browser on a secure (https) page.'}
                     </p>
                   </div>
                 )}

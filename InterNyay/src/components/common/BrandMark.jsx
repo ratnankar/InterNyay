@@ -30,7 +30,7 @@ export function BrandName({ size = 'md', className = '' }) {
   )
 }
 
-const LOCKUP_SIZES = { sm: 26, md: 34, side: 40, lg: 50 }
+const LOCKUP_SIZES = { sm: 26, md: 34, side: 46, lg: 50 }
 
 export function BrandLogo({ size = 'md', tagline = true, className = '' }) {
   const alt = tagline ? 'InterNyay. Your chamber, in your pocket' : 'InterNyay'
