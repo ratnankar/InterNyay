@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { MOBILE_APPS, appDownloads } from '../../constants/appLinks'
+import { appDownloads } from '../../constants/appLinks'
+import useAppLinks from '../../hooks/useAppLinks'
 
 export default function MobileAppsCard() {
   const ref = useRef(null)
   const { hash, key } = useLocation()
+  const apps = useAppLinks()
 
   useEffect(() => {
     if (hash !== '#apps') return undefined
@@ -17,7 +19,7 @@ export default function MobileAppsCard() {
       <h3 className="section-title">Mobile Apps</h3>
       <p className="profile-note">Install on your phone and sign in with this same account.</p>
       <ul className="mobile-apps__list">
-        {MOBILE_APPS.map(app => {
+        {apps.map(app => {
           const { links, waiting } = appDownloads(app)
           return (
             <li key={app.id} className="mobile-apps__item">

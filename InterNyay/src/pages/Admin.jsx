@@ -36,6 +36,7 @@ import PlansAdmin from '../components/admin/PlansAdmin'
 import FeeCalculatorAdmin from '../components/admin/FeeCalculatorAdmin'
 import OptionsAdmin from '../components/admin/OptionsAdmin'
 import SchedulerAdmin from '../components/admin/SchedulerAdmin'
+import AppLinksAdmin from '../components/admin/AppLinksAdmin'
 import ChatInsightsAdmin from '../components/admin/ChatInsightsAdmin'
 
 import Icon from '../components/common/Icon'
@@ -106,6 +107,9 @@ const TAB_GROUPS = [
   ] },
   { id: 'forms', icon: 'clipboard', label: 'Legal Forms', tabs: [
     { id: 'forms', label: 'Legal Forms' },
+  ] },
+  { id: 'applinks', icon: 'download', label: 'App Links', tabs: [
+    { id: 'applinks', label: 'App Links' },
   ] },
   { id: 'contact', icon: 'mail', label: 'Contact Messages', tabs: [
     { id: 'contact', label: 'Contact Messages' },
@@ -1449,6 +1453,8 @@ export default function Admin() {
       {tab === 'schedulers' && <SchedulerAdmin key={refreshKey} />}
 
       {tab === 'assistant' && <ChatInsightsAdmin key={refreshKey} />}
+
+      {tab === 'applinks' && <AppLinksAdmin key={refreshKey} />}
 
       {tab === 'contact' && <ContactMessagesAdmin key={refreshKey} onLoaded={list => { writeContactSeen(currentUser?.id, list); setNewMessages(0) }} />}
 

@@ -11,7 +11,6 @@ export const MOBILE_APPS = [
       'Cause list numbers, judges on leave and court notifications',
       'Ask the AI assistant about your own records, on plans that include it',
     ],
-    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1tdqaDGrEEJWtrvcqqclhJUBdCkE5v_6C/view?usp=sharing' },
   },
   {
     id: 'calendar', name: 'InterNyay Calendar', icon: 'calendar', logo: calendarLogo,
@@ -21,7 +20,6 @@ export const MOBILE_APPS = [
       'Last loaded hearings open without internet',
       'Private typed or handwritten notes, linked to a case',
     ],
-    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/14bHRTDF2vel1QmxqotKtX-PnCj90TTLP/view?usp=sharing' },
   },
   {
     id: 'scan', name: 'InterNyay Doc', icon: 'file', logo: scanLogo,
@@ -31,11 +29,37 @@ export const MOBILE_APPS = [
       'Read English and Hindi text on your phone (OCR)',
       'Upload straight to your InterNyay documents',
     ],
-    links: { playStore: '', appStore: '', apk: 'https://drive.google.com/file/d/1WsqEH9ESldqyxnnvFNDpCzX8mTGDnfdg/view?usp=sharing' },
   },
 ]
 
-export function appDownloads({ links: { playStore, appStore, apk } }) {
+export const LINK_FIELDS = [
+  { key: 'playStore', label: 'Google Play link' },
+  { key: 'appStore', label: 'App Store link' },
+  { key: 'apk', label: 'Android APK link' },
+]
+
+export function withLinks(apps, saved) {
+  return apps.map(app => {
+    const found = Array.isArray(saved) && saved.find(item => item.appId === app.id)
+    if (!found) return app
+    return { ...app, links: Object.fromEntries(LINK_FIELDS.map(({ key }) => [key, found[key] || ''])) }
+  })
+}
+
+export function linkError(value) {
+  const text = value.trim()
+  if (!text) return ''
+  try {
+    if (/^https:\/\/\S+$/i.test(text) && new URL(text).hostname) return ''
+  } catch {
+    return 'This is not a valid address'
+  }
+  return 'Enter a full address starting with https://'
+}
+
+export function appDownloads({ links }) {
+  if (!links) return { links: [], waiting: [] }
+  const { playStore, appStore, apk } = links
   return {
     links: [
       playStore && { href: playStore, label: 'Get it on Google Play' },

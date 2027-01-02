@@ -5,6 +5,7 @@ import { BrandLogo } from '../components/common/BrandMark'
 import Icon from '../components/common/Icon'
 import ScrollToTopButton from '../components/common/ScrollToTopButton'
 import { MOBILE_APPS, appDownloads } from '../constants/appLinks'
+import useAppLinks from '../hooks/useAppLinks'
 import { getErrorMessage } from '../utils/errorMessages'
 
 const HERO_CHECKS = [
@@ -154,6 +155,7 @@ function AppCard({ app }) {
 }
 
 export default function LandingPage({ onSignIn, onRegister }) {
+  const apps = useAppLinks()
   const [plans, setPlans] = useState([])
   const [plansLoaded, setPlansLoaded] = useState(false)
   useEffect(() => {
@@ -602,7 +604,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
             <p>The InterNyay app and two companion apps, all on the same account.</p>
           </div>
           <div className="lx-apps__grid">
-            {MOBILE_APPS.map(app => <AppCard key={app.id} app={app} />)}
+            {apps.map(app => <AppCard key={app.id} app={app} />)}
           </div>
 
           <div className="lx-firms">

@@ -272,6 +272,7 @@ html[data-theme="dark"] .loginlog__pill--login_failed { background: #291212; }
 html[data-theme="dark"] .qa-tag--multi { background: #121b27; color: #5072e1; }
 html[data-theme="dark"] .qa-tag--released { background: #252110; color: #ea9b6b; }
 html[data-theme="dark"] .admin__open-icon { background: #161d29; }
+html[data-theme="dark"] .app-links__title { color: #eef2f9; }
 html[data-theme="dark"] .ql-admin__title { color: #eef2f9; }
 
 /* styles/components/hover.css */

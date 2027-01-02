@@ -617,6 +617,11 @@ const jurisdiction = {
 const admin = {
   stats: () => get('/admin/stats'),
 
+  appLinks: {
+    list: ()            => get('/admin/app-links'),
+    save: (appId, body) => put(`/admin/app-links/${appId}`, { body }),
+  },
+
   chat: {
     insights:        (days) => get('/admin/chat/insights', { params: { days } }),
     evalCases:       ()     => get('/admin/chat/eval/cases'),
@@ -702,6 +707,7 @@ const admin = {
 export const publicApi = {
   plans:     ()     => get('/public/plans'),
   options:   ()     => get('/public/options'),
+  appLinks:  ()     => get('/public/app-links'),
   contact:   (body) => post('/public/contact', { body }),
 }
 
